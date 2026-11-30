@@ -52,7 +52,13 @@ number.
   vocabulary; `format_delimiters` maps formats to delimiters, `format_tokens` decides
   whether a cell is a format at all (it holds non-type words: comma, delimited ...).
 - **Reach:** PENDING the pair check.
-- **Side effects:** PENDING the pair check.
+- **Side effects:** the question dialog's "Fills in the IIG" line for the file format
+  (post218) said "not written (SRC_FORMAT is the file pattern's extension)" - untrue for
+  a pattern without one. Caught by the full suites (`test_iig_answer_map.py`, the
+  measured map: SRC_FORMAT moved); fixed in the same version: `layout/hints.py ::
+  FILE_FORMAT_STATED_NOTE` where the template has the word list, the test now measures
+  exactly ADLS SRC_FORMAT moving without an extension and nothing with one. PENDING the
+  pair check for the rest.
 - **Unchanged:** a pattern with an extension (8 differing feeds keep the extension);
   fixed width (pair_13's cell stays blank - #9 / #10); a format naming no / two words;
   iig_v1 (`metadata_sheet`); SRC_FILE_DELIMITER; the verdicts.

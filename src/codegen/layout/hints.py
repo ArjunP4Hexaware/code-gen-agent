@@ -319,7 +319,8 @@ def _stated(frd_contract: dict, key: str) -> bool:
 # SUBJECT, BODY): summarised in one phrase, never listed. A field that is not here (the
 # feed name, the delimiter, the recycle rule: the CV pair cannot measure them) shows
 # no IIG line; NOT_IN_IIG lists the measured fields that fill no IIG cell (the file
-# format: iig_v2's SRC_FORMAT is the file pattern's extension, never the FRD format).
+# format: iig_v2's SRC_FORMAT is the file pattern's extension - post224: the stated
+# format fills it only for a pattern with NO extension, FILE_FORMAT_STATED_NOTE).
 _ADLS = "ADLS_DELTA_INGESTION_DETAILS"
 _STG = "STGDELTA_STDDELTA_INGESTION_DET"
 _SCHED = "DATA_FACTORY_PIPELINE_SCHEDULE"
@@ -356,6 +357,12 @@ NOT_IN_IIG: dict[str, str] = {
     "file_format": "not written (SRC_FORMAT is the file pattern's extension); used for the "
                    "run's checks and the DDL test text",
 }
+# post224: a template with ``src_format_stated_words`` writes the stated format into
+# ADLS SRC_FORMAT when the file pattern has no extension - a condition the dialog
+# cannot know per question, so it is said in words (no cell listed)
+FILE_FORMAT_STATED_NOTE = ("SRC_FORMAT only when the file name pattern has no extension "
+                           "(otherwise the extension is used); also used for the run's "
+                           "checks and the DDL test text")
 
 
 def iig_uses(key: str, config: Config, template: str | None = None) -> dict | None:
@@ -374,6 +381,8 @@ def iig_uses(key: str, config: Config, template: str | None = None) -> dict | No
         return None
     if name not in IIG_MEASURED_TEMPLATES or tpl is None:
         return None
+    if field == "file_format" and tpl.src_format_stated_words:
+        return {"cells": [], "text": False, "note": FILE_FORMAT_STATED_NOTE}
     if field in NOT_IN_IIG:
         return {"cells": [], "text": False, "note": NOT_IN_IIG[field]}
     entry = FRD_FIELD_IIG.get(field)

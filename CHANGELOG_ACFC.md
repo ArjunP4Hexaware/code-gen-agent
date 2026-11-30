@@ -18,8 +18,15 @@ nothing - 6 ADLS rows were blank + flagged although the feed's FRD states its fo
 - Unchanged: a pattern WITH an extension (the extension decides, as before); a fixed-width
   file, a format naming no word or two (blank + flagged - fixed width is tracker #9 / #10's
   question); iig_v1; the delimiter.
+- The question dialog's "Fills in the IIG" line for the file format (post218's measured
+  map, `layout/hints.py :: iig_uses`): "SRC_FORMAT only when the file name pattern has no
+  extension (otherwise the extension is used) ..." (`FILE_FORMAT_STATED_NOTE`) where the
+  template has the word list; the old "not written" note without it. No frontend change
+  (a note with no cells is shown as is).
 
-Tests: `tests/test_src_format_stated_post224.py` (18; 7 failed with the fix reverted).
+Tests: `tests/test_src_format_stated_post224.py` (18; 7 failed with the fix reverted);
+`tests/test_iig_answer_map.py` (the file-format measurement: no extension -> exactly ADLS
+SRC_FORMAT moves; the full suites caught the stale "not written" line).
 Pair check 1-17 vs post223: BUG_FIX_LOG post224.
 
 ## 0.5.8.post223 — 2026-11-25 (a stated delimiter the format / extension contradicts is flagged)

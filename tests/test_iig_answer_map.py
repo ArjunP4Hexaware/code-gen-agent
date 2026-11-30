@@ -19,7 +19,13 @@ from pathlib import Path
 import pytest
 
 from codegen.config import load_config
-from codegen.layout.hints import FRD_FIELD_IIG, IIG_TEXT_COLUMNS, NOT_IN_IIG, iig_uses
+from codegen.layout.hints import (
+    FILE_FORMAT_STATED_NOTE,
+    FRD_FIELD_IIG,
+    IIG_TEXT_COLUMNS,
+    NOT_IN_IIG,
+    iig_uses,
+)
 from codegen.metadata_sheet import metadata_sheet_payload
 from codegen.resolve.resolver import resolve_pair
 
@@ -120,15 +126,29 @@ def test_a_lob_answer_is_not_claimed_where_the_family_leaves_lob_blank(base_conf
     assert uses["note"].startswith("not written")
 
 
-@pytest.mark.parametrize("patterns", [None, ["extract_YYYY_MM"]],
-                         ids=["pattern_with_extension", "pattern_without_extension"])
-def test_the_file_format_fills_no_iig_cell(patterns, config, tmp_path):
+@pytest.mark.parametrize("patterns, moves", [
+    (None, set()),
+    # post224: a pattern with no extension takes the stated format - SRC_FORMAT only
+    (["extract_YYYY_MM"], {("ADLS_DELTA_INGESTION_DETAILS", "SRC_FORMAT")}),
+], ids=["pattern_with_extension", "pattern_without_extension"])
+def test_the_file_format_fills_src_format_only_without_an_extension(patterns, moves, config,
+                                                                    tmp_path):
     contract = json.loads(FRD.read_text(encoding="utf-8"))
     if patterns is not None:
         contract = _set(contract, "file_name_patterns", patterns)
     before = _cells(config, contract, tmp_path, "fmt_ref")
     after = _cells(config, _set(contract, "file_format", "json"), tmp_path, "fmt_alt")
-    assert _moved(before, after) == set()
+    assert _moved(before, after) == moves
+    uses = iig_uses("feeds[0].file_format", config, TEMPLATE)
+    assert uses == {"cells": [], "text": False, "note": FILE_FORMAT_STATED_NOTE}
+
+
+def test_without_the_word_list_the_file_format_fills_no_iig_cell(config):
+    _name, tpl = config.metadata.resolve(TEMPLATE)
+    off = tpl.model_copy(update={"src_format_stated_words": []})
+    templates = {**config.metadata.templates, TEMPLATE: off}
+    config = config.model_copy(update={
+        "metadata": config.metadata.model_copy(update={"templates": templates})})
     uses = iig_uses("feeds[0].file_format", config, TEMPLATE)
     assert uses == {"cells": [], "text": False, "note": NOT_IN_IIG["file_format"]}
 

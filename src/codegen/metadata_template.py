@@ -1770,6 +1770,10 @@ def _adls_delta(tab, feed, config, spec, faq, tpl) -> list[dict]:
         if extension:
             cells["SRC_FORMAT"] = _cell(extension, "from_frd" if feed.file_name_patterns
                                         else "from_sttm", "file pattern extension")
+        else:
+            stated = _stated_src_format(spec, tpl, config)
+            if stated is not None:
+                cells["SRC_FORMAT"] = stated
         landing = _landing(feed)
         if landing is not None:
             uri = bool(location_scheme(feed.landing_location))
@@ -2108,6 +2112,28 @@ def _segment_positions(segment: SegmentSpec) -> tuple[list[str], list[str], list
                     else str(f.byte_width))
         starts.append(f.source_start.strip())
     return cols, lens, starts
+
+
+def _stated_src_format(spec: ResolvedFeedSpec, tpl: MetadataTemplateConfig,
+                       config: Config) -> dict | None:
+    """post224: SRC_FORMAT for a file pattern with no extension - the ONE
+    ``src_format_stated_words`` word the feed's stated file format names, cited.
+    None (the cell stays blank and flagged) when the list is empty, the format
+    names none or two, or the file is fixed width (tracker #9 / #10)."""
+    text = (spec.file_format or "").strip()
+    if not tpl.src_format_stated_words or not text or _is_fixed_width_file(spec, config):
+        return None
+    lowered = text.lower()
+    found = {w.lower() for w in tpl.src_format_stated_words
+             if re.search(r"(?<![a-z0-9])" + re.escape(w.lower()) + r"(?![a-z0-9])", lowered)}
+    if len(found) != 1:
+        return None
+    value = found.pop()
+    used = next((f for f in spec.provenance_flags
+                 if f.startswith("frd_unstated:file_format ")), None)
+    source = used.split("source_used:", 1)[1].split(":", 1)[0] if used else "FRD file format"
+    return _cell(value, "from_sttm" if used else "from_frd",
+                 f"the file pattern has no extension; {source} {text!r} names {value!r}")
 
 
 def _is_fixed_width_file(spec: ResolvedFeedSpec, config: Config) -> bool:

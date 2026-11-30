@@ -1419,6 +1419,10 @@ metadata:
       data_type_style: base                # SRC_DATA_TYPE 'String:Decimal', 'Decimal:Decimal'
       rows_per_file_pattern: true          # one ADLS_DELTA / DQ object per file pattern
       object_name_from_pattern: true       # 'I_ACCUM_*_TO_CLIENT_*.csv' -> I_ACCUM_TO_CLIENT
+      # post224: SRC_FORMAT is the file pattern's extension; a pattern with none takes
+      # the ONE of these words its stated file format names ("CSV" -> csv, ".xlsx" ->
+      # xlsx). Fixed width stays blank (tracker #9 / #10).
+      src_format_stated_words: [csv, psv, tsv, txt, dat, xlsx, xls, json, xml, parquet, avro, orc]
       reject_table_suffix: "_reject"       # TGT_RJT_TABLE_NAME = <stage table>_reject
       segment_filter_pattern: "value like '{value}%'"   # from the FAQ's confirmed discriminators
       # Multi-table step 4: header_trailer_split fires only when the header /

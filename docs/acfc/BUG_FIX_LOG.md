@@ -29,6 +29,57 @@ number.
 
 ---
 
+## 0.5.8.post224 — SRC_FORMAT blank although the FRD states the format (no extension)
+
+- **Symptom:** ADLS_DELTA SRC_FORMAT blank + `iig_blank` on feeds whose file pattern has
+  no extension, although the FRD's file format names the file type ("csv", ".xlsx").
+- **Reproduced:** the file-format measurement 2026-11-30 (pairs 1-17, post223, mock,
+  counts only; words masked to the config vocabulary): of 33 feeds, 13 format and
+  extension agree, 8 differ (the extension written - 2 are fixed-width `.txt`, tracker
+  #9 / #10), 9 state a format with no extension (3 database tables, no ADLS row); 6
+  combined-IIG ADLS rows blank: pair_11 4 ("csv"), pair_04 1 (".xlsx"), pair_13 1 (fixed
+  width).
+- **Root cause:** `metadata_template.py :: _adls_delta` wrote SRC_FORMAT from
+  `PurePosixPath(pattern).suffix` only; nothing read the stated format for it.
+- **Change:** `metadata_template.py :: _stated_src_format` (new; called only when the
+  pattern has no extension) + `MetadataTemplateConfig.src_format_stated_words`
+  (config.yaml iig_v2: csv psv tsv txt dat xlsx xls json xml parquet avro orc; empty =
+  off). The resolved `file_format` must name exactly ONE word (whole word, case-
+  insensitive); `_is_fixed_width_file` (the existing helper, no new fixed-width reader)
+  excludes fixed width. Badge `from_frd`, or `from_sttm` citing the gap-fill cell when
+  the format came from `frd_unstated:file_format`. Why a new rule and not an existing
+  reader (READER_GENERALIZATION): no reader mapped a stated format to the SRC_FORMAT
+  vocabulary; `format_delimiters` maps formats to delimiters, `format_tokens` decides
+  whether a cell is a format at all (it holds non-type words: comma, delimited ...).
+- **Reach:** pair check 1-17 (post223 a8e5434 vs post224 659190b, mock, framework, alone):
+  outcomes unchanged (7 PASS_WITH_OPEN_INPUTS, 6 NEEDS_ANSWERS, 2 GATE_FAIL, 2 FAIL),
+  394 / 394 files. REAL only in pair_11 (4 feeds) and pair_04 (1 feed): ADLS_DELTA
+  SRC_FORMAT 5 cells filled (each in the combined + per-feed IIG, review copy,
+  config_inserts, config_rows + its _provenance sheet); the review copy's REVIEW_SUMMARY
+  one row fewer per feed (the SRC_FORMAT blank line; the rows below shift = 3,058 cell
+  differences); CODEGEN_STAGES iig_cells empty_other / template_blanks -1 per feed; the
+  report's iig_blank list one column shorter, its iig_single_line count line. pair_13's
+  fixed-width cell stays blank (as designed). Every other pair: only the report's
+  "Produced by" path line (17 lines, every check).
+- **Side effects:** the question dialog's "Fills in the IIG" line for the file format
+  (post218) said "not written (SRC_FORMAT is the file pattern's extension)" - untrue for
+  a pattern without one. Caught by the full suites (`test_iig_answer_map.py`, the
+  measured map: SRC_FORMAT moved); fixed in the same version: `layout/hints.py ::
+  FILE_FORMAT_STATED_NOTE` where the template has the word list, the test now measures
+  exactly ADLS SRC_FORMAT moving without an extension and nothing with one. Nothing
+  else moved in the pair check.
+- **Unchanged:** a pattern with an extension (8 differing feeds keep the extension);
+  fixed width (pair_13's cell stays blank - #9 / #10); a format naming no / two words;
+  iig_v1 (`metadata_sheet`); SRC_FILE_DELIMITER; the verdicts.
+- **Tests:** `tests/test_src_format_stated_post224.py` (18): 7 failed with ONLY
+  `metadata_template.py` reverted (the 6 fill cases + the STTM citation); the other 11
+  pin what must not move.
+- **Verified:** both suites on the committed tree (`.venv` 2833 passed, `.venv-d1` 2466
+  passed); ruff clean; scrub clean; the pair check above, run alone.
+- **Revert:** `src_format_stated_words: []` on the iig_v2 template (config or an overlay),
+  or revert the post224 commit.
+- **Deployed:** not yet.
+
 ## 0.5.8.post223 — a stated delimiter the file's extension contradicts went unflagged
 
 - **Symptom:** pair_02: one feed's file pattern is a `.psv` (pipe-separated) file, the IIG's
@@ -58,7 +109,7 @@ number.
   check above.
 - **Revert:** drop the `_flag_implied_delimiter` call in `_resolve_delimiter` (and the
   function) and the test's expectation.
-- **Deployed:** not yet
+- **Deployed:** staging 00ac166 2026-11-25 (dev STOPPED)
 
 ## 0.5.8.post222 — a type spelled with spaces passed the extractor but not the DDL
 
@@ -87,7 +138,7 @@ number.
 - **Verified:** `.venv` 2807 passed, `.venv-d1` 2440 passed (the committed tree); the pair
   check above.
 - **Revert:** restore `sql_type`'s single lookup and `_is_data_type`'s spelling loop.
-- **Deployed:** not yet
+- **Deployed:** staging 00ac166 2026-11-25 (dev STOPPED)
 
 ## 0.5.8.post221 — P4: one STTM asked the same standard-type question 34 times
 

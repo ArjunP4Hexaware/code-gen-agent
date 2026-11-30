@@ -52,9 +52,18 @@ number.
   the next row. `_parse_version_history`: `header_key` comparison. Why no new reader
   (READER_GENERALIZATION): both reuse the existing generic key (post198) and the existing
   scan depth - no field-specific pass, no new config.
-- **Reach:** PENDING the pair check (expected: none on the unedited pairs - every File
-  Details header there is in row 1 and matched before).
-- **Side effects:** PENDING the pair check.
+- **Reach:** pair check 1-17 (post224 e1304d0 vs post225 4b2e3f5, mock, framework, alone):
+  outcomes unchanged (7 PASS_WITH_OPEN_INPUTS, 6 NEEDS_ANSWERS, 2 GATE_FAIL, 2 FAIL),
+  394 / 394 files, no artefact change (17 report lines = the "Produced by" path). The
+  robustness re-run on post225 (base + the 3 edit sets that broke them): pair_02 and
+  pair_15 now give the unedited outcome AND identical combined DDL / IIG values under
+  "labels upper-cased with a colon", "3 empty rows on top" and "a title row on top".
+- **Side effects:** none found. Still open from the same check (not this fix): pair_01 /
+  pair_13 CRASH (TemplateGapError) whenever the STTM is re-saved by a script - its formula
+  cells lose their saved results (fix 3: a question, not a crash); pair_12's GATE_FAIL
+  under the header edit is the edit tool renaming a column whose name equals a label
+  word (the gate is right); small value differences under the header edit on pairs
+  01 / 05 / 11 / 13 not yet classified (possibly value cells equal to a label word).
 - **Unchanged:** the "exactly one header per role" and "both Version and Date" guards
   (tests pin both); `_find_bands`; the general reader; File Details VALUES (read as
   before); a header below `scan_rows` is not searched for.
@@ -62,7 +71,8 @@ number.
   reverted (title / empty rows above the header x3, header case + punctuation, two
   Version spellings); 6 pin the unchanged layout and the guards. The four real failing
   cases (pair_02 / pair_15 x 2 edits) run through (mock, /tmp).
-- **Verified:** PENDING.
+- **Verified:** both suites on the committed tree (`.venv` 2845 passed, `.venv-d1` 2478
+  passed); ruff clean; scrub clean; the pair check and the robustness re-run above.
 - **Revert:** revert the post225 commit (no config switch: a header found in row 1 reads
   exactly as before).
 - **Deployed:** not yet.

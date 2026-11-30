@@ -175,6 +175,8 @@ as the Databricks App `codegen-agent` and through the container harness (`docs/R
   script, before its cleanup (kinds and counts only; a changed contract moves every
   banner sha256, so separate "sha only" from real changes). A notebook change runs the
   check in notebook mode (`PAIR_CHECK_MODE=notebook tools/check/pair_check.sh run`).
+  Name a break's cause only after tracing the frame that raised it (a wrapper on
+  `run_errors.located`, file::function only) - 2026-11-30's first guess was wrong.
   Reproduce a tester's bug on THEIR documents first (mock, /tmp); a pair worth keeping
   for re-tests goes to the Workspace `frd_sttm_pairs/pair_<n>` with a README (pair_13 =
   2026-11-16), never the repo. A UI bug found by reading code is confirmed only after

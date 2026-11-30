@@ -2085,6 +2085,11 @@ class MetadataTemplateConfig(BaseModel):
     compression_values: dict[Literal["stated", "negated"], str] = Field(
         default_factory=dict)
     object_name_from_pattern: bool = False
+    # post224: ADLS SRC_FORMAT when the file pattern has NO extension - the ONE of these
+    # file-type words the feed's stated file format names (whole word; '.xlsx' counts).
+    # Two words, none, or a fixed-width file = blank and flagged as before (fixed width
+    # is tracker #9 / #10's question). Empty = off (the extension only).
+    src_format_stated_words: list[str] = Field(default_factory=list)
     reject_table_suffix: str | None = None
     segment_filter_pattern: str | None = None
     # 2026-10-14 (D1 post44 item 5): the corpus's classes from the STTM —

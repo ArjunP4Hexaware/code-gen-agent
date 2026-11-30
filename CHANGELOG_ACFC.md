@@ -4,6 +4,24 @@ What each version marker changes for a run inside ACFC. Newest first. Values tha
 must not enter git (storage account, containers, notebook names, status sets) are
 named by field only — see `docs/acfc/OVERLAY_FIELDS.md`.
 
+## 0.5.8.post224 — 2026-11-30 (SRC_FORMAT from the stated format when the pattern has no extension)
+
+From the file-format measurement of 2026-11-30 (`docs/acfc/READER_GENERALIZATION.md` §5,
+pairs 1-17, mock, counts only): ADLS SRC_FORMAT was the file pattern's extension or
+nothing - 6 ADLS rows were blank + flagged although the feed's FRD states its format
+(pair_11 4 "csv", pair_04 1 ".xlsx", pair_13 1 fixed width).
+- `metadata_template.py :: _stated_src_format` (new, from `_adls_delta` when the pattern
+  has no extension): the ONE `src_format_stated_words` word (iig_v2 template, config.yaml)
+  the resolved file format names as a whole word, cited ("the file pattern has no
+  extension; FRD file format '<text>' names '<word>'"); `from_sttm` + the STTM / VDD cell
+  when the format was gap-filled (`frd_unstated:file_format`).
+- Unchanged: a pattern WITH an extension (the extension decides, as before); a fixed-width
+  file, a format naming no word or two (blank + flagged - fixed width is tracker #9 / #10's
+  question); iig_v1; the delimiter.
+
+Tests: `tests/test_src_format_stated_post224.py` (18; 7 failed with the fix reverted).
+Pair check 1-17 vs post223: BUG_FIX_LOG post224.
+
 ## 0.5.8.post223 — 2026-11-25 (a stated delimiter the format / extension contradicts is flagged)
 
 From the reader inventory of 2026-11-25: pair_02 writes a `.psv` file's delimiter as `,`

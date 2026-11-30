@@ -29,6 +29,41 @@ number.
 
 ---
 
+## 0.5.8.post224 — SRC_FORMAT blank although the FRD states the format (no extension)
+
+- **Symptom:** ADLS_DELTA SRC_FORMAT blank + `iig_blank` on feeds whose file pattern has
+  no extension, although the FRD's file format names the file type ("csv", ".xlsx").
+- **Reproduced:** the file-format measurement 2026-11-30 (pairs 1-17, post223, mock,
+  counts only; words masked to the config vocabulary): of 33 feeds, 13 format and
+  extension agree, 8 differ (the extension written - 2 are fixed-width `.txt`, tracker
+  #9 / #10), 9 state a format with no extension (3 database tables, no ADLS row); 6
+  combined-IIG ADLS rows blank: pair_11 4 ("csv"), pair_04 1 (".xlsx"), pair_13 1 (fixed
+  width).
+- **Root cause:** `metadata_template.py :: _adls_delta` wrote SRC_FORMAT from
+  `PurePosixPath(pattern).suffix` only; nothing read the stated format for it.
+- **Change:** `metadata_template.py :: _stated_src_format` (new; called only when the
+  pattern has no extension) + `MetadataTemplateConfig.src_format_stated_words`
+  (config.yaml iig_v2: csv psv tsv txt dat xlsx xls json xml parquet avro orc; empty =
+  off). The resolved `file_format` must name exactly ONE word (whole word, case-
+  insensitive); `_is_fixed_width_file` (the existing helper, no new fixed-width reader)
+  excludes fixed width. Badge `from_frd`, or `from_sttm` citing the gap-fill cell when
+  the format came from `frd_unstated:file_format`. Why a new rule and not an existing
+  reader (READER_GENERALIZATION): no reader mapped a stated format to the SRC_FORMAT
+  vocabulary; `format_delimiters` maps formats to delimiters, `format_tokens` decides
+  whether a cell is a format at all (it holds non-type words: comma, delimited ...).
+- **Reach:** PENDING the pair check.
+- **Side effects:** PENDING the pair check.
+- **Unchanged:** a pattern with an extension (8 differing feeds keep the extension);
+  fixed width (pair_13's cell stays blank - #9 / #10); a format naming no / two words;
+  iig_v1 (`metadata_sheet`); SRC_FILE_DELIMITER; the verdicts.
+- **Tests:** `tests/test_src_format_stated_post224.py` (18): 7 failed with ONLY
+  `metadata_template.py` reverted (the 6 fill cases + the STTM citation); the other 11
+  pin what must not move.
+- **Verified:** PENDING.
+- **Revert:** `src_format_stated_words: []` on the iig_v2 template (config or an overlay),
+  or revert the post224 commit.
+- **Deployed:** not yet.
+
 ## 0.5.8.post223 — a stated delimiter the file's extension contradicts went unflagged
 
 - **Symptom:** pair_02: one feed's file pattern is a `.psv` (pipe-separated) file, the IIG's

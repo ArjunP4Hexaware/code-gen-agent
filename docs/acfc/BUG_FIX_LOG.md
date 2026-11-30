@@ -78,7 +78,8 @@ number.
   passed); ruff clean; scrub clean; the pair check above, run alone.
 - **Revert:** `src_format_stated_words: []` on the iig_v2 template (config or an overlay),
   or revert the post224 commit.
-- **Deployed:** not yet.
+- **Deployed:** dev ec1f3e3 2026-11-30; staging 69b1c05 (`main`) 2026-11-30 - health
+  post224 + smoke green on both.
 
 ## 0.5.8.post223 — a stated delimiter the file's extension contradicts went unflagged
 

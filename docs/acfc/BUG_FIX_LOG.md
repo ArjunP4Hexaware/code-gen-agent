@@ -29,6 +29,44 @@ number.
 
 ---
 
+## 0.5.8.post225 — robustness check: an STTM's helper sheets broke on a title row or "LABEL:"
+
+- **Symptom:** extract-sttm FAIL (`sttm.header`) on two real pairs once their STTM's labels
+  were upper-cased with a colon, or a title / empty rows were added above a table - edits
+  a reader would not notice. Found by the robustness check, not a tester.
+- **Reproduced:** the robustness check 2026-11-30 (post224, mock; the 17 pairs copied to
+  /tmp, 11 meaning-preserving edit sets, outcomes and values compared with the unedited
+  run; counts only). pair_02 + pair_15 PASS_WITH_OPEN_INPUTS -> FAIL on "labels upper-
+  cased with a colon" and on "title row / 3 empty rows on top". The raising frame was
+  traced in-process (a wrapper on `run_errors.located` recording file::function only):
+  `workbook.py :: _parse_version_history` (header edit) and `_parse_file_details._find`
+  (rows on top). The legacy `_find_bands` also refuses those sheets, but the general
+  reader already reads them (post-Chunk A routing) - not the failure.
+- **Root cause:** `_parse_file_details` read its header from row 1 only and compared by
+  `_norm` (case + whitespace only); `_parse_version_history` compared "version" / "date"
+  exactly. The MAPPING- sheets moved to the general reader long ago; these two helper
+  sheets of the flat IR never did.
+- **Change:** `extract/workbook.py :: _parse_file_details`: header row = the first row
+  within `extractor.discovery.scan_rows` naming every required header (vendor, file name,
+  frequency) by `layout.discover.header_key`; columns matched by `header_key`; data from
+  the next row. `_parse_version_history`: `header_key` comparison. Why no new reader
+  (READER_GENERALIZATION): both reuse the existing generic key (post198) and the existing
+  scan depth - no field-specific pass, no new config.
+- **Reach:** PENDING the pair check (expected: none on the unedited pairs - every File
+  Details header there is in row 1 and matched before).
+- **Side effects:** PENDING the pair check.
+- **Unchanged:** the "exactly one header per role" and "both Version and Date" guards
+  (tests pin both); `_find_bands`; the general reader; File Details VALUES (read as
+  before); a header below `scan_rows` is not searched for.
+- **Tests:** `tests/test_helper_sheets_post225.py` (12): 6 failed with ONLY `workbook.py`
+  reverted (title / empty rows above the header x3, header case + punctuation, two
+  Version spellings); 6 pin the unchanged layout and the guards. The four real failing
+  cases (pair_02 / pair_15 x 2 edits) run through (mock, /tmp).
+- **Verified:** PENDING.
+- **Revert:** revert the post225 commit (no config switch: a header found in row 1 reads
+  exactly as before).
+- **Deployed:** not yet.
+
 ## 0.5.8.post224 — SRC_FORMAT blank although the FRD states the format (no extension)
 
 - **Symptom:** ADLS_DELTA SRC_FORMAT blank + `iig_blank` on feeds whose file pattern has

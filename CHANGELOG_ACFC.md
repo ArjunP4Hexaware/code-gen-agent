@@ -4,6 +4,27 @@ What each version marker changes for a run inside ACFC. Newest first. Values tha
 must not enter git (storage account, containers, notebook names, status sets) are
 named by field only — see `docs/acfc/OVERLAY_FIELDS.md`.
 
+## 0.5.8.post225 — 2026-11-30 (the MAPPING- workbook's File Details / Version History read by content)
+
+From the robustness check of 2026-11-30 (pairs 1-17, mock, meaning-preserving edits:
+labels upper-cased with a colon, a title / empty rows above a table): pair_02 and pair_15
+FAILED at extract-sttm on either edit. The general reader already reads their MAPPING-
+sheets by content (the legacy band reader's refusal is routed, as before); the two helper
+sheets the flat IR still reads were position- and spelling-bound.
+- `extract/workbook.py :: _parse_file_details`: the header row is the first row within
+  `extractor.discovery.scan_rows` that names every required header (vendor, file name,
+  frequency); headers match by `layout.discover.header_key` (post198's key: case, spaces,
+  punctuation ignored); data from the row below. No such row = the old "expected exactly
+  one ... header" error (now naming row 1 still).
+- `_parse_version_history`: "Version" / "Date" matched by `header_key` (it already
+  located its header row by content).
+- Unchanged: the guards (exactly one header per role; both Version and Date); the legacy
+  band reader `_find_bands` (refuses, the general reader reads the sheet - as before);
+  every workbook whose File Details header is in row 1.
+
+Tests: `tests/test_helper_sheets_post225.py` (12; 6 failed with the fix reverted).
+Pair check 1-17 vs post224: BUG_FIX_LOG post225.
+
 ## 0.5.8.post224 — 2026-11-30 (SRC_FORMAT from the stated format when the pattern has no extension)
 
 From the file-format measurement of 2026-11-30 (`docs/acfc/READER_GENERALIZATION.md` §5,

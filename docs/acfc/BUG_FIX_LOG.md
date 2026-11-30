@@ -51,21 +51,31 @@ number.
   reader (READER_GENERALIZATION): no reader mapped a stated format to the SRC_FORMAT
   vocabulary; `format_delimiters` maps formats to delimiters, `format_tokens` decides
   whether a cell is a format at all (it holds non-type words: comma, delimited ...).
-- **Reach:** PENDING the pair check.
+- **Reach:** pair check 1-17 (post223 a8e5434 vs post224 659190b, mock, framework, alone):
+  outcomes unchanged (7 PASS_WITH_OPEN_INPUTS, 6 NEEDS_ANSWERS, 2 GATE_FAIL, 2 FAIL),
+  394 / 394 files. REAL only in pair_11 (4 feeds) and pair_04 (1 feed): ADLS_DELTA
+  SRC_FORMAT 5 cells filled (each in the combined + per-feed IIG, review copy,
+  config_inserts, config_rows + its _provenance sheet); the review copy's REVIEW_SUMMARY
+  one row fewer per feed (the SRC_FORMAT blank line; the rows below shift = 3,058 cell
+  differences); CODEGEN_STAGES iig_cells empty_other / template_blanks -1 per feed; the
+  report's iig_blank list one column shorter, its iig_single_line count line. pair_13's
+  fixed-width cell stays blank (as designed). Every other pair: only the report's
+  "Produced by" path line (17 lines, every check).
 - **Side effects:** the question dialog's "Fills in the IIG" line for the file format
   (post218) said "not written (SRC_FORMAT is the file pattern's extension)" - untrue for
   a pattern without one. Caught by the full suites (`test_iig_answer_map.py`, the
   measured map: SRC_FORMAT moved); fixed in the same version: `layout/hints.py ::
   FILE_FORMAT_STATED_NOTE` where the template has the word list, the test now measures
-  exactly ADLS SRC_FORMAT moving without an extension and nothing with one. PENDING the
-  pair check for the rest.
+  exactly ADLS SRC_FORMAT moving without an extension and nothing with one. Nothing
+  else moved in the pair check.
 - **Unchanged:** a pattern with an extension (8 differing feeds keep the extension);
   fixed width (pair_13's cell stays blank - #9 / #10); a format naming no / two words;
   iig_v1 (`metadata_sheet`); SRC_FILE_DELIMITER; the verdicts.
 - **Tests:** `tests/test_src_format_stated_post224.py` (18): 7 failed with ONLY
   `metadata_template.py` reverted (the 6 fill cases + the STTM citation); the other 11
   pin what must not move.
-- **Verified:** PENDING.
+- **Verified:** both suites on the committed tree (`.venv` 2833 passed, `.venv-d1` 2466
+  passed); ruff clean; scrub clean; the pair check above, run alone.
 - **Revert:** `src_format_stated_words: []` on the iig_v2 template (config or an overlay),
   or revert the post224 commit.
 - **Deployed:** not yet.

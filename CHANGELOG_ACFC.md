@@ -4,6 +4,20 @@ What each version marker changes for a run inside ACFC. Newest first. Values tha
 must not enter git (storage account, containers, notebook names, status sets) are
 named by field only — see `docs/acfc/OVERLAY_FIELDS.md`.
 
+## 0.5.8.post226 — 2026-12-01 (an FRD LOB table's headers matched by the shared header key)
+
+From the robustness check of 2026-11-30: an FRD LOB table whose headers are written with a
+colon or other punctuation ("LOB:", "PLAN_ID", "Region #") was not recognised and the LOB
+lookup dropped it silently (pair_12 under "labels upper-cased with a colon": 91 IIG cells).
+- `resolve/files.py :: _norm_header` = `layout.discover.header_key` (post198's key: case,
+  spaces, punctuation ignored) - one key for every LOB-table header lookup
+  (`lob_column`, `lob_table_from_rows`, `lob_table_from_lines`, `_columns`).
+- Unchanged: the table rules (exactly one LOB column, at least one other, whole rows);
+  the configured headers (`lob_table_*_headers`); file-token keys (`_key`).
+
+Tests: `tests/test_robustness_lob_headers.py` (6; 5 failed with the fix reverted).
+Pair check 1-17 vs post225: BUG_FIX_LOG post226.
+
 ## 0.5.8.post225 — 2026-11-30 (the MAPPING- workbook's File Details / Version History read by content)
 
 From the robustness check of 2026-11-30 (pairs 1-17, mock, meaning-preserving edits:

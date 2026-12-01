@@ -4,6 +4,27 @@ What each version marker changes for a run inside ACFC. Newest first. Values tha
 must not enter git (storage account, containers, notebook names, status sets) are
 named by field only — see `docs/acfc/OVERLAY_FIELDS.md`.
 
+## 0.5.8.post227 — 2026-12-01 (a fixed-width STTM with no start positions stops clearly)
+
+From the robustness check of 2026-11-30: a fixed-width STTM whose Start column is formulas
+saved without their results (a re-save by a script, not Excel) left 55 of 70 fields with
+no start on pair_01 / pair_13; the layout asked nothing (its width question needs an
+integer start) and generate CRASHED in `emit/context.py :: _segment_context`.
+Soham (2026-12-01): stop clearly, never compute a start.
+- `resolve/resolver.py :: check_fixed_width_starts`: a fixed-width feed
+  (`emit.context.is_fixed_width`) with fields lacking an integer start raises
+  `FixedWidthStartError` located at the feed, reason `sttm.missing`, the message naming
+  the count, the first field and the fix (save the STTM in Excel).
+- `generate_run.py :: GenerateRun.feed` calls it when a feed's generation starts: that
+  feed is FAIL, nothing written, the pair's other feeds still generate. Not in the
+  resolver: a raise there failed the whole pair and stopped resolve-only callers (a
+  synthetic feed with no delimiter in `test_one_sheet_tables_split`).
+- Unchanged: the template's own guard (`_segment_context`'s TemplateGapError); the width
+  chain and its question (a start but no width); delimited feeds.
+
+Tests: `tests/test_robustness_fixed_width_starts.py` (6; the generate test failed with
+only `generate_run.py` reverted - CRASHED, TemplateGapError). Pair check 1-17 vs post226: BUG_FIX_LOG post227.
+
 ## 0.5.8.post226 — 2026-12-01 (an FRD LOB table's headers matched by the shared header key)
 
 From the robustness check of 2026-11-30: an FRD LOB table whose headers are written with a

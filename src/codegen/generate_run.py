@@ -165,6 +165,22 @@ class GenerateRun:
         run_stages.clear_quarantine(feed_dir)
         before = run_stages.snapshot(feed_dir)
         where = Coord("feed", n=feed_no, of=of)
+        from codegen.resolve.resolver import FixedWidthStartError, check_fixed_width_starts
+
+        try:
+            check_fixed_width_starts(spec, config, feed_no - 1)
+        except FixedWidthStartError as exc:
+            # post227: no start positions in a fixed-width STTM - this feed FAILs before
+            # anything is written (never CRASHED at the template); the others go on
+            if self._fail is not None:
+                self._fail(self.command, f"{spec.feed_id} — {exc}", "sttm.missing", where,
+                           exc=exc)
+            self.hard_failed = True
+            self.errors[spec.feed_id] = f"{type(exc).__name__}: {exc}"
+            self.feed_entries.append(run_stages.feed_entry(
+                self.out_root, feed_no, of, "FAIL", {}, nothing_written=True))
+            self._exclude(sttm_path, spec, "failed: the STTM states no start positions")
+            return None
         try:
             result = produce(faq_answers)
             gate = getattr(result, "gate", result)

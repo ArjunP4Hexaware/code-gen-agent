@@ -526,6 +526,11 @@ SEGMENTED_FAMILY_NOTE = (
     "matches the segmented (metadata-block + band-row) layout family — see "
     "docs/SEGMENTED_MODE_DESIGN.md"
 )
+# post230 (robustness check, 2026-11-30): the diagnostic of a sheet that MATCHED the
+# segmented family signature but that the segmented extractor could not resolve - the
+# content reader takes it and reads recycle / audit order differently (pair_12 + a Notes
+# column: 414 IIG cells, no flag). extract.generic turns it into a review flag.
+SEGMENTED_FALLBACK_NOTE = "segmented family signature matched but the segmented extractor"
 
 
 def _segmented_family(workbook, config: ExtractorConfig, name: str, digest: str,
@@ -575,8 +580,8 @@ def _segmented_family(workbook, config: ExtractorConfig, name: str, digest: str,
         blocks = legacy._resolve_blocks(header, band_starts, max_col, seg, ws.title)
     except WorkbookParseError as exc:
         diagnostics.append(
-            f"sheet {ws.title!r}: segmented family signature matched but the segmented "
-            f"extractor cannot resolve it ({exc}); routed to content-driven discovery")
+            f"sheet {ws.title!r}: {SEGMENTED_FALLBACK_NOTE} cannot resolve it ({exc}); "
+            f"routed to content-driven discovery")
         return None
     del facts
     stage_end = band_starts.get("standard", max_col + 1)

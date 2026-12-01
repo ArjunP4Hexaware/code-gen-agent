@@ -4,6 +4,25 @@ What each version marker changes for a run inside ACFC. Newest first. Values tha
 must not enter git (storage account, containers, notebook names, status sets) are
 named by field only — see `docs/acfc/OVERLAY_FIELDS.md`.
 
+## 0.5.8.post230 — 2026-12-01 (the general reader taking a segmented-family STTM is flagged)
+
+From the robustness check of 2026-11-30 (RESTART -10 (c2); Soham 2026-12-01: "do 1" - the
+flag first): a segmented-family STTM the segmented reader cannot resolve (e.g. a "Notes"
+column inside a band) is read by the general reader, which reads the recycle rule and
+the audit columns' order differently - pair_12 moved 414 IIG cells and 32 DDL lines with
+only a diagnostic.
+- `layout/discover.py :: SEGMENTED_FALLBACK_NOTE`: the diagnostic of a sheet that MATCHED
+  the family signature but the segmented extractor could not resolve (the wording as
+  before). A band row that only shares some labels ("not this family") is not it.
+- `extract/generic.py`: such a workbook's feeds each get `SEGMENTED_FALLBACK_FLAG`
+  (`segmented_family_fallback:` - a fixed sentence, no document text): the gate's flags
+  (PASS_WITH_FLAGS) and, via `iig_review.review_flag_prefixes` (config.yaml), one summary
+  row of the IIG review copy for the data engineer.
+- Unchanged: which reader reads the workbook, and every value; the content reader.
+
+Tests: `tests/test_segmented_fallback_flag.py` (4; the flag test failed with the flag
+block disabled). Pair check 1-17 vs post229: BUG_FIX_LOG post230.
+
 ## 0.5.8.post229 — 2026-12-01 (a segmented-family STTM's metadata block read wherever it starts)
 
 From the robustness check of 2026-11-30: with an empty column A, pair_12's segmented-family

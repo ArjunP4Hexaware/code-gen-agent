@@ -47,7 +47,13 @@ from codegen.extract.audit_types import audit_datatype
 from codegen.extract.audit_types import expectation as audit_expectation
 from codegen.extract.type_format import split_type
 from codegen.layout.answers import blank_answer
-from codegen.layout.discover import Discovery, is_blank_placeholder, normalize, text
+from codegen.layout.discover import (
+    SEGMENTED_FALLBACK_NOTE,
+    Discovery,
+    is_blank_placeholder,
+    normalize,
+    text,
+)
 from codegen.layout.profile import LayoutProfile, Role, SheetProfile
 from codegen.run_errors import Coord, located, sheet_number
 
@@ -133,6 +139,15 @@ def layout_summary(profile: LayoutProfile) -> LayoutSummary:
 
 
 # ----------------------------------------------------------------- reading
+
+
+# post230: one review flag per feed when the general reader took a segmented-family STTM
+# (iig_review.review_flag_prefixes lists the prefix: a summary row in the review copy).
+SEGMENTED_FALLBACK_FLAG = (
+    "segmented_family_fallback: the STTM matches the segmented (metadata block + band row) "
+    "layout, but the segmented reader could not read it (e.g. a column the layout does not "
+    "expect inside a band), so the general reader did - check the recycle rule and the "
+    "audit columns' order against the STTM, or fix the sheet and run again")
 
 
 def read_workbook(found: Discovery, name: str, config: Config) -> GenericIR:
@@ -1211,6 +1226,11 @@ def build_generic_contract(ir: GenericIR, frd: FrdContract, config: Config, *,
             "`codegen layout --frd-contract-out` (it splits one FRD block into a feed per "
             "sheet, named by the sheet's own File Name row, else the sheet), or give each "
             "sheet its own file / table"), _at(ir, first_shared[-1]), "sttm.conflict")
+    if any(SEGMENTED_FALLBACK_NOTE in d for d in ir.diagnostics):
+        # post230: the general reader took a segmented-family workbook - say so in the
+        # review copy (the segmented reader's recycle / audit-order reading is not used)
+        feeds = [f.model_copy(update={"extraction_flags": [
+            *f.extraction_flags, SEGMENTED_FALLBACK_FLAG]}) for f in feeds]
     if ir.annotations:
         from codegen.extract.annotations import flag
 

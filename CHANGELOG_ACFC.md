@@ -4,6 +4,22 @@ What each version marker changes for a run inside ACFC. Newest first. Values tha
 must not enter git (storage account, containers, notebook names, status sets) are
 named by field only — see `docs/acfc/OVERLAY_FIELDS.md`.
 
+## 0.5.8.post228 — 2026-12-01 (an STTM's side sheets read at their headers' columns)
+
+From the robustness check of 2026-11-30: an STTM whose DQ rules / File Details / Table
+Details sheet has an empty column A (or a gap between its headers) was read one column
+off - pair_11 lost its 3 NullCheckRule rows (24 IIG cells), File Details rows dropped,
+nothing flagged. The auxiliary profile keeps only the header row's filled cells, and
+`extract/generic.py :: _read_auxiliary` sliced each row from column A.
+- `_auxiliary_columns`: each header's column is read from the header row (its filled
+  cells, when they are exactly the profile's headers); rows are taken at those columns.
+  Otherwise (a profile cached from another file) the first columns, as before.
+- Unchanged: the profile format (no cached profile moves); the annotation rules; a sheet
+  whose headers start in column A with no gap reads exactly as before.
+
+Tests: `tests/test_robustness_aux_columns.py` (6; 4 failed with the fix reverted).
+Pair check 1-17 vs post227: BUG_FIX_LOG post228.
+
 ## 0.5.8.post227 — 2026-12-01 (a fixed-width STTM with no start positions stops clearly)
 
 From the robustness check of 2026-11-30: a fixed-width STTM whose Start column is formulas

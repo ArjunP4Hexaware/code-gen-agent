@@ -157,6 +157,19 @@ def read_workbook(found: Discovery, name: str, config: Config) -> GenericIR:
                      sheetnames=list(getattr(workbook, "sheetnames", None) or []))
 
 
+def _auxiliary_columns(ws, header_row: int, headers: list[str]) -> list[int]:
+    """The column index of each of ``headers`` (an auxiliary profile keeps only the header
+    row's FILLED cells): the header row's filled cells, when they are exactly ``headers``;
+    else the first ``len(headers)`` columns (the pre-2026-12-01 reading - a profile cached
+    from another file). Robustness check 2026-11-30: an empty column A (or a gap between
+    headers) shifted every row, so the DQ rules / File Details rows were misread silently."""
+    row = next(ws.iter_rows(min_row=header_row, max_row=header_row), ())
+    filled = [i for i, c in enumerate(row) if text(c.value) is not None]
+    if [str(text(row[i].value)) for i in filled] == [str(h) for h in headers]:
+        return filled
+    return list(range(len(headers)))
+
+
 def _read_auxiliary(ws, sp: SheetProfile, annotations: list[str] | None = None
                     ) -> AuxiliarySheet:
     from codegen.extract.annotations import annotation_reason, describe, file_name_index
@@ -164,11 +177,12 @@ def _read_auxiliary(ws, sp: SheetProfile, annotations: list[str] | None = None
     header_row = sp.header_row or 1
     name_col = (file_name_index([normalize(h) for h in sp.headers])
                 if sp.kind == "file_details" else None)
+    columns = _auxiliary_columns(ws, header_row, sp.headers)
     rows = []
     for row_number, row in enumerate(ws.iter_rows(min_row=header_row + 1),
                                      start=header_row + 1):
-        styled = row[: len(sp.headers)]
-        cells = [text(c.value) for c in styled]
+        styled = [row[i] if i < len(row) else None for i in columns]
+        cells = [text(c.value) if c is not None else None for c in styled]
         if sp.kind == "file_details":
             # Guidance written into the table ("DataType = …", a note row, an
             # italic example) is not a file: skipped and reported.

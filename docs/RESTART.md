@@ -42,21 +42,19 @@ restored checkout comes back on `main`: read RESTART AFTER the bootstrap. `git f
   comparisons = `docs/MODEL_COMPARISON.md`. Text Soham pastes: plain paragraphs, his voice.
 
 **Open, in order:**
--10. **The robustness check (2026-11-30; CLAUDE_HISTORY §[H34]) - mine, in this order,
-   each its own version:** meaning-preserving edits of the 17 pairs (mock, /tmp; the tools
-   are in `tools/check/robustness/` since 2026-12-01 - `run.sh all`, then `run.sh errors
-   <m>`, `diag.py` for the raising frame, `run.sh cleanup`). Left after
-   post225: (a) FRD LOB-table headers matched by `resolve/files.py :: _norm_header`
-   (whitespace + case only) - "LOB:" drops the LOB table silently (pair_12, 91 IIG
-   cells): use the shared key; (b) a blank cell only an answer can fill ends CRASHED
-   (`emit/context.py :: _segment_context`, TemplateGapError, pairs 01 / 13 once a script
-   re-saves the STTM and formula results are lost) - a question, never a crash; (c)
-   TRACE FIRST: an extra column (empty column A, or a Notes column) silently moves
-   pair_12's DDL (32 lines) + IIG (414 cells) and pair_11's DQ rows (24) - the worst
-   finding (no flag); (d) classify the header-edit value differences on pairs 01 / 05 /
-   11 / 13 (may be the edit tool touching value cells equal to a label word). Diagnose by
-   the raising frame (`diag.py`: a wrapper on `run_errors.located`), not by guess - the
-   first diagnosis of 2026-11-30 ("fixed positions in the MAPPING- reader") was wrong.
+-10. **The robustness check (2026-11-30; CLAUDE_HISTORY §[H34]):** meaning-preserving edits of
+   the 17 pairs (mock, /tmp; `tools/check/robustness/run.sh all`, `run.sh errors <m>`,
+   `diag.py` for the raising frame, `run.sh cleanup`). Fixed 2026-12-01 (pushed, NOT
+   deployed): post226 LOB-table headers by the shared key, post227 a fixed-width STTM with
+   no starts = FAIL with a clear message (Soham: "stop clearly"), post228 side sheets read at
+   their headers' columns, post229 the segmented metadata block wherever it starts.
+   Left: (c2) THE FALLBACK - an unknown header inside a band (a "Notes" column) routes a
+   segmented-family STTM to the content reader with a diagnostic only, and the two readers
+   disagree (recycle rule, audit order: pair_12 414 IIG cells, 32 DDL lines, no flag) - a
+   visible flag on the fallback, or the content reader reading recycle: Soham's call;
+   (d) classify the header-edit value differences on pairs 01 / 05 / 11 / 13. Note: every
+   openpyxl edit drops formula results, so pairs 01 / 13 FAIL (post227) under any STTM edit
+   but the sharedStrings one - read their other differences against "re-save", not base.
 -9. **Soham's two defaults to decide again** (the 2026-11-23 review; explained 2026-11-30):
    post214's MandatoryColumnCheckRule on every feed (9 of 12 pairs, INPUT_PARAM open where
    no FRD error table) and 212 #18's standard reject table in every ACFC DDL (one tracker

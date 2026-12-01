@@ -29,6 +29,126 @@ number.
 
 ---
 
+## 0.5.8.post229 — robustness check: an empty column A made a segmented STTM read by the other reader
+
+- **Symptom:** none visible - no flag, same outcome; pair_12's IIG moved by 414 cells (the
+  36 DATA_QUALITY_RULES recycle rows and the ADLS RECYCL_* cells gone) and its DDL by 32
+  lines (audit columns reordered) once an empty column A was inserted in the STTM.
+- **Reproduced:** robustness check 2026-11-30 / 2026-12-01 (mock, pairs 11 + 12 copied to
+  /tmp, edit "an empty column A", vs the unedited run). The contract's first NOTE showed
+  the content-driven reader instead of the segmented dialect.
+- **Root cause:** `extract/segmented.py :: _find_mapping_sheet` (the family signature, also
+  called by `layout.discover._segmented_family`) and `_parse_metadata_block` read the
+  metadata block's label / value from columns A / B only; with column A empty the sheet
+  was no segmented-family sheet and discovery fell through to the content reader, which
+  reads recycle and audit order differently.
+- **Change:** `segmented._label_pair` - a row's first filled cell and the cell right after
+  it - in both functions. The same adjacent-pair shape as before, wherever the row starts.
+- **Reach:** 17-pair check: no artefact change (no unedited pair has a leading empty column).
+  Robustness re-run: pair_11 and pair_12 identical to unedited under the empty column A.
+- **Side effects:** none found. A row whose first filled cell is not in column A can now be a
+  metadata row (only rows above the band row; a key outside `metadata_keys` is ignored).
+- **Unchanged:** the band row / band columns (already by content); the fallback itself - an
+  unknown header in a band (a "Notes" column) still routes the workbook to the content
+  reader with a diagnostic only: pair_12 still moves 414 cells under that edit (RESTART -10,
+  open: a flag on the fallback, or the content reader reading recycle - Soham's call).
+- **Tests:** `tests/test_robustness_segmented_offset.py` (9); the 2 column-offset tests failed
+  with only the call sites reverted (helper kept).
+- **Verified:** both suites on the committed tree (post229: `.venv` 2878 passed, `.venv-d1` 2511
+  passed); ruff clean; the 17-pair check alone post225 vs post229: same outcomes (7
+  PASS_WITH_OPEN_INPUTS, 6 NEEDS_ANSWERS, 2 GATE_FAIL, 2 FAIL), 394 / 394 files, no artefact
+  change (the 17 report "produced by" lines = each side's code path; 13 build stamps);
+  robustness re-run as above.
+- **Revert:** restore `row[0]` / `row[1]` in the two functions (drop `_label_pair`).
+- **Deployed:** not yet.
+
+## 0.5.8.post228 — robustness check: an STTM side sheet read one column off
+
+- **Symptom:** none visible; pair_11 lost its 3 NullCheckRule rows (24 IIG cells) once an
+  empty column A was inserted in the STTM; its File Details rows were dropped too.
+- **Reproduced:** robustness check (mock, /tmp), edit "an empty column A": the contract's
+  dq_rules rows kept their headers but every cell was shifted one column (File Details 0
+  rows).
+- **Root cause:** `extract/generic.py :: _read_auxiliary` sliced each row from column A for
+  `len(headers)` cells; the auxiliary profile keeps only the header row's FILLED cells
+  (three builders in `layout/discover.py`), so a leading empty column or a gap between
+  headers misaligned every row.
+- **Change:** `generic._auxiliary_columns`: each header's column from the header row's filled
+  cells when they are exactly the profile's headers; else the first columns (a profile
+  cached from another file - the old reading).
+- **Reach:** 17-pair check: no artefact change (every unedited side sheet starts in column A
+  with no gap). Robustness re-run: pair_11 identical to unedited under the empty column A.
+- **Side effects:** none found.
+- **Unchanged:** the profile format (no cached profile or fixture moves); annotation rules;
+  the dq_rules matching (`sttm_dq_null_columns`).
+- **Tests:** `tests/test_robustness_aux_columns.py` (6; 4 failed with the fix reverted - the 2
+  that pass are the no-change cases).
+- **Verified:** both suites on the committed tree (post229: `.venv` 2878 passed, `.venv-d1` 2511
+  passed); ruff clean; the 17-pair check alone post225 vs post229: same outcomes (7
+  PASS_WITH_OPEN_INPUTS, 6 NEEDS_ANSWERS, 2 GATE_FAIL, 2 FAIL), 394 / 394 files, no artefact
+  change (the 17 report "produced by" lines = each side's code path; 13 build stamps);
+  robustness re-run as above.
+- **Revert:** `_read_auxiliary` back to `row[: len(sp.headers)]` (drop `_auxiliary_columns`).
+- **Deployed:** not yet.
+
+## 0.5.8.post227 — robustness check: a fixed-width STTM with no start positions CRASHED
+
+- **Symptom:** generate CRASHED (`TemplateGapError`, `answers.missing`) with no question
+  asked, on pair_01 / pair_13 once a script re-saved the STTM (formula results lost: 55 of 70
+  fields with no start).
+- **Reproduced:** robustness check (mock, /tmp, edit "re-save"); `tools/check/robustness/
+  diag.py` named the raising frame `emit/context.py::_segment_context` (the fixed-width
+  width / start guard).
+- **Root cause:** the width chain asks only for fields WITH an integer start
+  (`layout/resolve._width_questions`, `resolver._resolve_widths`); a field with no start fell
+  through to the template's guard.
+- **Change:** `resolve/resolver.py :: check_fixed_width_starts` + `FixedWidthStartError`
+  (ValueError, `sttm.missing`, located at the feed): the count, the first field, the fix
+  (save the STTM in Excel). Called by `generate_run.GenerateRun.feed` when a feed's
+  generation starts: that feed FAIL, nothing written, the pair's other feeds go on. Soham
+  (2026-12-01): stop clearly - never a computed start, never one question per field.
+- **Reach:** 17-pair check: no artefact change. Robustness re-run: pair_01 / pair_13 under
+  "re-save" CRASHED -> FAIL with the message.
+- **Side effects:** the first placement (in `_resolve_one`) failed the whole pair and stopped
+  resolve-only callers (`test_one_sheet_tables_split`: a synthetic feed with no delimiter)
+  - caught by the suite before any push, moved to `GenerateRun.feed`.
+- **Unchanged:** the template guard; the width question (a start but no width); delimited
+  feeds.
+- **Tests:** `tests/test_robustness_fixed_width_starts.py` (6); the generate test failed with
+  only `generate_run.py` reverted (CRASHED, TemplateGapError).
+- **Verified:** both suites on the committed tree (post229: `.venv` 2878 passed, `.venv-d1` 2511
+  passed); ruff clean; the 17-pair check alone post225 vs post229: same outcomes (7
+  PASS_WITH_OPEN_INPUTS, 6 NEEDS_ANSWERS, 2 GATE_FAIL, 2 FAIL), 394 / 394 files, no artefact
+  change (the 17 report "produced by" lines = each side's code path; 13 build stamps);
+  robustness re-run as above.
+- **Revert:** remove the `check_fixed_width_starts` block in `GenerateRun.feed`.
+- **Deployed:** not yet.
+
+## 0.5.8.post226 — robustness check: an FRD LOB table with "LOB:" headers dropped silently
+
+- **Symptom:** none visible; pair_12's LOB cells moved (91 IIG cells) once the FRD's labels
+  were upper-cased with a colon.
+- **Reproduced:** robustness check 2026-11-30 (mock, /tmp, edit "labels upper-cased with a
+  colon").
+- **Root cause:** `resolve/files.py :: _norm_header` ignored whitespace and case only, so
+  "LOB:" was no LOB header and the table was not a LOB table.
+- **Change:** `_norm_header` = `layout.discover.header_key` (post198: case, spaces,
+  punctuation ignored) for every LOB-table header lookup.
+- **Reach:** 17-pair check: no artefact change. Robustness re-run: all 4 re-run pairs (1, 11,
+  12, 13) identical to unedited under that edit.
+- **Side effects:** none found; no configured LOB / plan / region headers share a key across
+  roles ("Region #" and "Region" are one role).
+- **Unchanged:** the table rules (one LOB column, another column, whole rows); `_key` (file
+  tokens).
+- **Tests:** `tests/test_robustness_lob_headers.py` (6; 5 failed with the fix reverted).
+- **Verified:** both suites on the committed tree (post229: `.venv` 2878 passed, `.venv-d1` 2511
+  passed); ruff clean; the 17-pair check alone post225 vs post229: same outcomes (7
+  PASS_WITH_OPEN_INPUTS, 6 NEEDS_ANSWERS, 2 GATE_FAIL, 2 FAIL), 394 / 394 files, no artefact
+  change (the 17 report "produced by" lines = each side's code path; 13 build stamps);
+  robustness re-run as above.
+- **Revert:** `_norm_header` back to `re.sub(r"\s+", "", text).casefold()`.
+- **Deployed:** not yet.
+
 ## 0.5.8.post225 — robustness check: an STTM's helper sheets broke on a title row or "LABEL:"
 
 - **Symptom:** extract-sttm FAIL (`sttm.header`) on two real pairs once their STTM's labels

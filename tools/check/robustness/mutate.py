@@ -207,26 +207,69 @@ SI = re.compile(r"<si>.*?</si>", re.S)
 XT = re.compile(r"(<t(?:\s[^>]*)?>)(.*?)(</t>)", re.S)
 
 
+ROW = re.compile(r"<row\b[^>]*>(.*?)</row>", re.S)
+CELL = re.compile(r"<c\b([^>]*)>(.*?)</c>", re.S)
+VAL = re.compile(r"<v>(\d+)</v>")
+
+
+def label_only_strings(zin, strings):
+    """Shared-string indexes whose EVERY use is a label position: a header row (3+ label
+    strings) or the first filled cell of its row (a metadata label). A shared string is
+    shared by every cell holding that text, so editing one that is also a VALUE somewhere
+    (a segment name "Header", a field name "Record Type", an audit column "LOB") moves
+    values - the 2026-12-01 classification of item (d): every header-edit difference on
+    pairs 01 / 05 / 11 / 13 and pair_12's GATE_FAIL were such value cells."""
+    uses, ok = {}, {}
+    for name in zin.namelist():
+        if not (name.startswith("xl/worksheets/") and name.endswith(".xml")):
+            continue
+        for row in ROW.findall(zin.read(name).decode("utf-8", errors="replace")):
+            cells = []
+            for attrs, body in CELL.findall(row):
+                v = VAL.search(body)
+                filled = bool(v) or "<is>" in body or "<f" in body
+                index = int(v.group(1)) if v and 't="s"' in attrs else None
+                if filled:
+                    cells.append(index)
+            labels = sum(1 for i in cells if i is not None and i < len(strings)
+                         and is_label(strings[i]))
+            for position, index in enumerate(cells):
+                if index is None:
+                    continue
+                uses[index] = True
+                fine = labels >= 3 or position == 0
+                ok[index] = ok.get(index, True) and fine
+    return {i for i in uses if ok.get(i)}
+
+
 def edit_xlsx_strings(path, fn):
-    """Label edits in the shared-strings table only (fast, nothing else re-saved)."""
+    """Label edits in the shared-strings table only (fast, nothing else re-saved), and only
+    on strings used solely as labels (label_only_strings)."""
     data = path.read_bytes()
     zin = zipfile.ZipFile(io.BytesIO(data))
     out = io.BytesIO()
     hits = [0]
+    if "xl/sharedStrings.xml" not in zin.namelist():
+        path.write_bytes(data)
+        return 0
+    table = zin.read("xl/sharedStrings.xml").decode("utf-8")
+    strings = ["".join(unxml(t[1]) for t in XT.findall(si)).strip() for si in SI.findall(table)]
+    allowed = label_only_strings(zin, strings)
+    counter = iter(range(len(strings)))
 
     def one(m):
-        si = m.group(0)
-        full = "".join(unxml(t[1]) for t in XT.findall(si))
-        if not is_label(full.strip()):
+        si, index = m.group(0), next(counter)
+        full = strings[index]
+        if index not in allowed or not is_label(full):
             return si
         hits[0] += 1
-        return f'<si><t xml:space="preserve">{xml(fn(full.strip()))}</t></si>'
+        return f'<si><t xml:space="preserve">{xml(fn(full))}</t></si>'
 
     with zipfile.ZipFile(out, "w", zipfile.ZIP_DEFLATED) as zout:
         for item in zin.infolist():
             raw = zin.read(item.filename)
             if item.filename == "xl/sharedStrings.xml":
-                raw = SI.sub(one, raw.decode("utf-8")).encode("utf-8")
+                raw = SI.sub(one, table).encode("utf-8")
             zout.writestr(item, raw)
     path.write_bytes(out.getvalue())
     return hits[0]

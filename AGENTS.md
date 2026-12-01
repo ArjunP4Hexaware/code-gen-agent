@@ -86,7 +86,9 @@ as the Databricks App `codegen-agent` and through the container harness (`docs/R
   line (or every word not found in the repo's own `src/` / `config/` - those are
   already public; 2026-11-24), or print counts only. An answer KEY is client text too
   (`<sheet>/<layer>/<role>` and `sheets[...]` keys carry the STTM's sheet name): print
-  its pattern (`[n]` for indices, the sheet masked), never the key raw (2026-11-24). `scripts/scrub_check.py` must report zero NEW
+  its pattern (`[n]` for indices, the sheet masked), never the key raw (2026-11-24). Pipe
+  such output through `tools/check/mask.py` (`mask_line` in a script) - never a hand-written
+  `sed` mask (2026-12-01). `scripts/scrub_check.py` must report zero NEW
   hits over tracked files (`docs/acfc/LEAK_LEDGER.md` holds the known ones;
   `tests/test_tracked_scrub.py`). Client terms never in the repo — the leak gate
   (`codegen.leakgate`) reads its denylist from the state volume.
@@ -226,7 +228,10 @@ as the Databricks App `codegen-agent` and through the container harness (`docs/R
   `setup_bootstrap.sh`: git login via gh, clones this repo on `feature/multi-table`, runs
   `scripts/dev_bootstrap.sh`). Work not ready for `feature/multi-table` (unchecked,
   unreviewed) is pushed to its own `wip/<x>` branch before a close / reset, never left
-  local (2026-11-20: post216 on `wip/post216-p2`).
+  local (2026-11-20: post216 on `wip/post216-p2`). **A check script used twice goes into
+  `tools/check/`** (no client text in it), never /tmp only: three resets in two weeks lost
+  the robustness tools, the manual / deck builders and a measuring script (2026-12-01).
+  Reach scans: `tools/check/reach/`; the robustness check: `tools/check/robustness/run.sh`.
 - **Multi-agent workflows / fan-outs:** never without a hard token budget and effort
   caps — an uncapped audit burned 1.7M tokens on 7 of 18 finders (2026-10-26).
   Deterministic tools first (coverage with test contexts, static graph), agents only on

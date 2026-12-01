@@ -43,9 +43,9 @@ restored checkout comes back on `main`: read RESTART AFTER the bootstrap. `git f
 
 **Open, in order:**
 -10. **The robustness check (2026-11-30; CLAUDE_HISTORY §[H34]) - mine, in this order,
-   each its own version:** meaning-preserving edits of the 17 pairs (mock, /tmp; tools
-   were /tmp only - rebuild `mutate.py` / `compare.py` / `diag.py` into
-   `tools/check/robustness/` FIRST so the check re-runs beside the pair check). Left after
+   each its own version:** meaning-preserving edits of the 17 pairs (mock, /tmp; the tools
+   are in `tools/check/robustness/` since 2026-12-01 - `run.sh all`, then `run.sh errors
+   <m>`, `diag.py` for the raising frame, `run.sh cleanup`). Left after
    post225: (a) FRD LOB-table headers matched by `resolve/files.py :: _norm_header`
    (whitespace + case only) - "LOB:" drops the LOB table silently (pair_12, 91 IIG
    cells): use the shared key; (b) a blank cell only an answer can fill ends CRASHED

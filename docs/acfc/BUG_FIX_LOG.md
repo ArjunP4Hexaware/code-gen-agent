@@ -29,6 +29,62 @@ number.
 
 ---
 
+## 0.5.8.post231 — robustness check: "FIELD_NAME:"-style labels made a segmented STTM fall back
+
+- **Symptom:** none visible before post230 (then its flag); pair_12 moved 414 IIG cells / 32
+  DDL lines once the STTM's labels were upper-cased with underscores and a colon.
+- **Reproduced:** robustness check 2026-12-01 (mock, /tmp), the case edit after its tool fix
+  (`f48352b`: label-only strings) - pairs 01 / 05 / 11 / 13 identical, pair_12 fell back.
+- **Root cause:** the segmented reader's header / label comparisons used
+  `extract/workbook.py :: _norm` (keeps punctuation): "FIELD_NAME:" is no "Field Name",
+  "FILE(S):" no "File(s)".
+- **Change:** `extract/segmented.py :: _hkey` (post198's `header_key`; the old form when
+  empty, "#") in `_find_mapping_sheet` (band row, Segment header), `_parse_metadata_block`,
+  `_resolve_blocks` (source headers: full key, or the name before " (" as a prefix - the
+  old rule; table headers stored under the old keys); `layout/discover.py ::
+  _segmented_family` band labels. And post230's flag narrowed: only a sheet whose metadata
+  block reads but whose band headers fail (see post230).
+- **Reach:** 17-pair check post229 vs post231: same outcomes, 394 / 394 files, no artefact
+  change; pair_05 / pair_16's layout diagnostic reworded ("not this family"). Robustness:
+  pair_12 identical to unedited under the case edit; under the Notes column it still falls
+  back - flagged.
+- **Side effects:** none found. Source-header prefixes now compare without spaces ("start
+  position" -> "startposition"); no configured synonym pair collides (checked).
+- **Unchanged:** value comparisons (segment names, yes words, audit markers, member field).
+- **Tests:** `tests/test_robustness_segmented_headers.py` (7; the reading test failed with
+  only the comparisons reverted, `_hkey` kept); `test_segmented_fallback_flag.py ::
+  test_a_band_row_without_the_metadata_block_is_not_this_family` (failed with the
+  narrowing reverted).
+- **Verified:** both suites on the committed tree (`.venv` 2890 passed, `.venv-d1` 2523);
+  ruff clean; the 17-pair check alone as above; robustness as above.
+- **Revert:** `_hkey` -> `_norm` in the listed functions; for the narrowing, merge the two
+  `try` blocks of `_segmented_family` back into one.
+- **Deployed:** not yet.
+
+## 0.5.8.post230 — robustness check: the general reader taking a segmented STTM was silent
+
+- **Symptom:** none visible; pair_12 moved 414 IIG cells / 32 DDL lines (recycle rule and
+  audit order) with a "Notes" column inside a band - only a layout diagnostic said why.
+- **Reproduced:** robustness check (mock, /tmp), edit "a Notes column".
+- **Root cause:** by design: the segmented reader refuses an unknown band header and
+  `layout.discover` routes the workbook to the content reader; nothing told the reviewer.
+- **Change:** `discover.SEGMENTED_FALLBACK_NOTE` marks that diagnostic;
+  `extract/generic.py` adds `SEGMENTED_FALLBACK_FLAG` (`segmented_family_fallback:`, a fixed
+  sentence, no document text) to each feed; `config.yaml iig_review.review_flag_prefixes`
+  lists it - one row in the IIG review copy's summary, and the gate's PASS_WITH_FLAGS.
+  Soham (2026-12-01): option 1 of the ranked choices (the flag first).
+- **Reach:** the first pair check (post229 vs the first post231) found the flag on pair_05
+  and pair_16's UNEDITED documents - false alarms: no metadata block, so not this family
+  (pair_16's template is shared by several staging uploads). Narrowed in post231 before
+  any push; final: no flag on any unedited pair.
+- **Side effects:** the false alarms above, fixed in post231.
+- **Unchanged:** which reader reads a workbook; every value.
+- **Tests:** `tests/test_segmented_fallback_flag.py` (5); the flag test failed with the flag
+  block disabled.
+- **Verified:** as post231 (shipped together).
+- **Revert:** drop the `SEGMENTED_FALLBACK_NOTE` block in `generic.py` and the config prefix.
+- **Deployed:** not yet.
+
 ## 0.5.8.post229 — robustness check: an empty column A made a segmented STTM read by the other reader
 
 - **Symptom:** none visible - no flag, same outcome; pair_12's IIG moved by 414 cells (the

@@ -48,13 +48,14 @@ restored checkout comes back on `main`: read RESTART AFTER the bootstrap. `git f
    deployed): post226 LOB-table headers by the shared key, post227 a fixed-width STTM with
    no starts = FAIL with a clear message (Soham: "stop clearly"), post228 side sheets read at
    their headers' columns, post229 the segmented metadata block wherever it starts.
-   Left: (c2) THE FALLBACK - an unknown header inside a band (a "Notes" column) routes a
-   segmented-family STTM to the content reader with a diagnostic only, and the two readers
-   disagree (recycle rule, audit order: pair_12 414 IIG cells, 32 DDL lines, no flag) - a
-   visible flag on the fallback, or the content reader reading recycle: Soham's call;
-   (d) classify the header-edit value differences on pairs 01 / 05 / 11 / 13. Note: every
-   openpyxl edit drops formula results, so pairs 01 / 13 FAIL (post227) under any STTM edit
-   but the sharedStrings one - read their other differences against "re-save", not base.
+   Then (2026-12-01, pushed, NOT deployed): post230 flags the fallback
+   (`segmented_family_fallback:` in the review copy; Soham picked option 1 of the ranking),
+   post231 matches the segmented reader's headers by the shared key and narrows the flag to
+   a sheet whose metadata block reads (pair_05 / pair_16 were false alarms); (d) DONE - every
+   header-edit difference was the edit tool rewriting VALUE cells (fixed: label-only strings,
+   `f48352b`). Left: option 2 of the ranking - the general reader reading recycle + audit
+   order the segmented way (measure reach on the staging uploads first; Soham's call); a
+   full `run.sh all` re-run on all 17 pairs with the fixed tool.
 -9. **Soham's two defaults to decide again** (the 2026-11-23 review; explained 2026-11-30):
    post214's MandatoryColumnCheckRule on every feed (9 of 12 pairs, INPUT_PARAM open where
    no FRD error table) and 212 #18's standard reject table in every ACFC DDL (one tracker

@@ -4,42 +4,50 @@ Where the work is now. Update this file at the end of a session; when a block st
 being current, move it to `docs/CLAUDE_HISTORY.md` (rules still in force go to
 `AGENTS.md`, the rules file - `CLAUDE.md` until 2026-11-03). What each version did: `CHANGELOG_ACFC.md`.
 
-## Start here (2026-11-30 - staging = post224 (main 69b1c05); feature = post225 + docs; dev STOPPED on post224)
+## Start here (2026-12-01 - staging = post224 (main 69b1c05); feature = post231 + docs; dev STOPPED on post224)
 
 **Who uses the agent: a data engineer, not a BSA** (the CodeGen Data Engineer Agent;
 AGENTS.md "Purpose") - write App text, review notes and manuals for that reader.
 
 **First check:** after a reset: `~/bootstrap` (clones `feature/multi-table`), then the
 OAuth login (recipe below; a login code expires in minutes - paste the `localhost:8020`
-URL back at once; the first code of 2026-11-30 was refused, a second login worked). A
-restored checkout comes back on `main`: read RESTART AFTER the bootstrap. `git fetch` -
-`origin/feature/multi-table` = post225 + docs (no wip branches).
+URL back at once). A restored checkout comes back on `main`: read RESTART AFTER the
+bootstrap. `git fetch` - `origin/feature/multi-table` = post231 + docs (no wip branches,
+no worktrees).
 - **staging `codegen-agent-staging` = post224** (`main` = 69b1c05, 2026-11-30, identical-tree
-  merge; health + smoke green; before: post223 00ac166).
-  **dev `codegen-agent`:** post224 (ec1f3e3, health + smoke green 2026-11-30), then
-  STOPPED (starting it bills compute - Soham's call; right after `apps start` the API
-  needs ~1 min before `ship.sh` sees it - retry, never route around).
-- **post225 is pushed, NOT deployed** (dev / staging on Soham's word; he may ship it with
-  the next robustness fixes): the MAPPING- workbook's File Details / Version History
-  read by content (BUG_FIX_LOG post225).
-- **The last session (2026-11-30): new VM set up; the efficiency sheet; post224 (SRC_FORMAT
-  from the stated format, staging); the robustness check; post225** - what it did:
-  CHANGELOG_ACFC; why / decisions: CLAUDE_HISTORY §[H34] (before: §[H33], §[H32]).
-- **Every shipped version:** both suites green on the pushed tree (2026-11-30: 2845 /
-  2478), the pair check alone where output can move. Pairs 1-17 by default: 7
-  PASS_WITH_OPEN_INPUTS, 6 NEEDS_ANSWERS, 2 GATE_FAIL, 2 FAIL.
-- **The efficiency sheet** = Workspace `STTM_to_Artefacts_Agent_Delegation (1).xlsx`
-  (backup beside it `..._backup_2026-11-30.xlsx`): 2026-11-30 the first data engineer's
-  ESTIMATE added as notes (row 27 + sheet "Measured", section 5: by hand 2-3 days for
-  IIG + DDL, with the agent 2-3 h incl. DQ rules / email_config by hand; hours columns NOT
-  changed - not timed) and the wording fixed (review copy for the data engineer; no
-  insert SQL). The time-savings deck (69 / 49 / 40 h) unchanged until timed hours arrive.
+  merge; health + smoke green). **dev `codegen-agent`:** post224, STOPPED (starting it
+  bills compute - Soham's call; right after `apps start` the API needs ~1 min before
+  `ship.sh` sees it - retry, never route around).
+- **post225-post231 are pushed, NOT deployed** (dev / staging on Soham's word: `/ship-dev`,
+  then `/ship-staging`): the robustness fixes - post225 MAPPING- helper sheets by content,
+  post226 LOB-table headers by the shared key, post227 a fixed-width STTM with no starts =
+  that feed FAIL with a clear message, post228 side sheets at their headers' columns,
+  post229 the segmented metadata block wherever it starts, post230 the fallback flag
+  (`segmented_family_fallback:`), post231 segmented headers by the shared key + the flag
+  narrowed. Each: BUG_FIX_LOG entry (reach, revert).
+- **The last session (2026-12-01): the two defaults + the DQ rules explained, a DQ-codeflow
+  bug ranking (nothing to fix), the two-week workflow review, the tools into
+  `tools/check/` (robustness, reach, mask), post226-post231** - what it did:
+  CHANGELOG_ACFC; why / decisions: CLAUDE_HISTORY §[H35] (before: §[H34], §[H33]).
+- **Every shipped version:** both suites green on the pushed tree (2026-12-01: 2890 /
+  2523), the pair check alone where output can move. Pairs 1-17 by default: 7
+  PASS_WITH_OPEN_INPUTS, 6 NEEDS_ANSWERS, 2 GATE_FAIL, 2 FAIL (unchanged by post226-231).
+- **The tools (2026-12-01):** `tools/check/mask.py` for EVERY diagnostic over client files
+  (AGENTS.md); `tools/check/robustness/run.sh` (prepare / one / all / compare / errors /
+  cleanup; `diag.py` names the raising frame, `coldiff.py` the moved columns);
+  `tools/check/reach/` (counts-only reach scans; `dq_rules.py`). A check script used twice
+  goes there (AGENTS.md).
+- **The efficiency sheet** = Workspace `STTM_to_Artefacts_Agent_Delegation (1).xlsx` (the
+  first data engineer's estimate as notes, 2026-11-30; hours columns unchanged until
+  timed). The time-savings deck (69 / 49 / 40 h) unchanged until timed hours arrive.
 - **Testers' documents** (staging uploads, `/Workspace/Users/<me>/codegen/inputs/
   codegen-agent-staging/uploads`): mock only, /tmp, delete after. pairs 13-17 =
   Workspace `frd_sttm_pairs/pair_13..17`.
 - **Tracker:** `tools/tracker/` (update scripts quote client text - chat + /tmp only).
 - **Docs out:** the user manual = Workspace `code-gen-agent-documentation.docx`; model
-  comparisons = `docs/MODEL_COMPARISON.md`. Text Soham pastes: plain paragraphs, his voice.
+  comparisons = `docs/MODEL_COMPARISON.md`. Text Soham pastes: plain paragraphs, his voice;
+  his daily update = "MM/DD/YYYY Updates:" / "MM/DD/YYYY Action Items:" lines, no
+  container / VM chatter (2026-12-01).
 
 **Open, in order:**
 -10. **The robustness check (2026-11-30; CLAUDE_HISTORY §[H34]):** meaning-preserving edits of
@@ -56,11 +64,19 @@ restored checkout comes back on `main`: read RESTART AFTER the bootstrap. `git f
    `f48352b`). Left: option 2 of the ranking - the general reader reading recycle + audit
    order the segmented way (measure reach on the staging uploads first; Soham's call); a
    full `run.sh all` re-run on all 17 pairs with the fixed tool.
--9. **Soham's two defaults to decide again** (the 2026-11-23 review; explained 2026-11-30):
-   post214's MandatoryColumnCheckRule on every feed (9 of 12 pairs, INPUT_PARAM open where
-   no FRD error table) and 212 #18's standard reject table in every ACFC DDL (one tracker
-   line). Recommended: ask Lokesh whether the framework treats each as standard; if not,
-   only when a document asks. Revert lines in BUG_FIX_LOG post214 / post212.
+-9. **Soham's two defaults - now two confirmations for Lokesh** (the 2026-11-23 review;
+   explained again 2026-12-01, Soham leans to keeping both): post214's
+   MandatoryColumnCheckRule on every feed - the tester asked for it as a standard rule on
+   every ingestion (the framework checks mandatory fields on all; her answers 2026-11-19 /
+   20), INPUT_PARAM open where no FRD error table (all 17 pairs today); 212 #18's standard
+   reject table in every ACFC DDL - a bug report (the IIG names `<table>_reject`, the DDL
+   created none). Ask Lokesh: (1) does the framework expect the reject table in our DDL or
+   create it itself; (2) MandatoryColumnCheckRule beside NullCheckRule or instead (the
+   tester's unanswered question; they overlap on required fields - pair_11 carries both on
+   1 column). Revert lines in BUG_FIX_LOG post214 / post212. The DQ codeflow bug ranking
+   (2026-12-01, reach on pairs 1-17): nothing to fix now; notebook v2 runs the rule as the
+   null check (no literal "NULL" reject - only if the notebook is used for loads); the
+   error-code reader reads its header in row 1 only (0 of 17 FRDs have an error table).
 -8. **post220 (a standard COMMENT for each audit column; the tester's request, Soham's
    yes 2026-11-24) - ON STAGING (13cd550, health + smoke green; post219 with it):** acfc_prx `audit_column_comments` (LOB
    'Line of Business'; SRC_FILE_NAME / REC_* = the SFMC production DDL's wording).
@@ -91,18 +107,8 @@ restored checkout comes back on `main`: read RESTART AFTER the bootstrap. `git f
    content pairing pairs with one FRD (READMEs: shas + rule; NOT necessarily pairs A / B / C,
    which were never recorded); 9 more uploads match several FRDs - pair them only on
    Soham's / the testers' word.
--5. **The review of the week's fixes (2026-11-23; an independent agent on BUG_FIX_LOG,
-   claims verified):** most fixed real problems; Soham's calls: (a) post214's
-   MandatoryColumnCheckRule as a default (432 lines, 9 of 12 pairs moved, its error-code
-   reader reaches none; revert = drop `std_mandatory_check` from the overlay's `dq_rules`)
-   and (b) 212 #18's standard reject table in every ACFC DDL (one tracker line is its only
-   source; revert = `standard_reject_table: null`) - both his own decisions, to decide
-   again. Mine, no decision: post195's dead `fieldname` synonym - DONE (post219); the other
-   one-word duplicates (`columnname`, `tablename`, `datatype`, `schemaname`) stay - code
-   looks some up by that spelling; fold the two archive label lists (`requirement_archive_labels`,
-   `archive_line_labels`) and post196 / post197's passes into READER_GENERALIZATION Phase 1.
-   The review's own flaw (Soham caught it): "0 of 12 pairs moved" was read as "unneeded" -
-   the rubric fixed in AGENTS.md ("Tester feedback is sorted BEFORE any code").
+-5. **The 2026-11-23 review of the week's fixes:** its two calls = item -9; left: fold the two
+   archive label lists and post196 / post197's passes into READER_GENERALIZATION Phase 1.
 -4. **post215 (Feedback on the App) ON STAGING:** no submissions yet (2026-11-23: no
    `app_feedback/` folder); no admins - the staging state root needs `feedback_admins.txt`
    (one address per line; Soham to give the addresses).

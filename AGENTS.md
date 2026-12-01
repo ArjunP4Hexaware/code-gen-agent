@@ -7,7 +7,7 @@ Session state goes elsewhere:
 - **Where the work is now** (state, next up, open items, container recipes):
   `docs/RESTART.md` — read it first, update it at the end of a session.
 - **What each version did:** `CHANGELOG_ACFC.md`.
-- **Older notes, verbatim:** `docs/CLAUDE_HISTORY.md` (§[H2]–§[H27], one per session; §[H9] = everything
+- **Older notes, verbatim:** `docs/CLAUDE_HISTORY.md` (§[H2]–§[H35], one per session; §[H9] = everything
   this file carried before the 2026-10-23 clean-up, §[H10] = retired RESTART.md blocks).
   The pre-clean-up file itself: `git show fa79a28:CLAUDE.md`.
 
@@ -177,6 +177,9 @@ as the Databricks App `codegen-agent` and through the container harness (`docs/R
   script, before its cleanup (kinds and counts only; a changed contract moves every
   banner sha256, so separate "sha only" from real changes). A notebook change runs the
   check in notebook mode (`PAIR_CHECK_MODE=notebook tools/check/pair_check.sh run`).
+  A NEW FLAG's hits on the unedited pairs are read as false alarms first (post230 fired on
+  2 of 17 real pairs that were not its case, 2026-12-01). A stop sits where it fails one
+  feed, never the pair (post227's first placement).
   Name a break's cause only after tracing the frame that raised it (a wrapper on
   `run_errors.located`, file::function only) - 2026-11-30's first guess was wrong.
   Reproduce a tester's bug on THEIR documents first (mock, /tmp); a pair worth keeping

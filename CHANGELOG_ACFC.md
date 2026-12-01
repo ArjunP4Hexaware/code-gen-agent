@@ -4,6 +4,29 @@ What each version marker changes for a run inside ACFC. Newest first. Values tha
 must not enter git (storage account, containers, notebook names, status sets) are
 named by field only — see `docs/acfc/OVERLAY_FIELDS.md`.
 
+## 0.5.8.post231 — 2026-12-01 (a segmented-family STTM's headers matched by the shared header key)
+
+From the robustness check (re-run 2026-12-01 with the fixed case edit): a segmented-family
+STTM whose labels are written "FIELD_NAME:" / "SOURCE_LAYOUT:" was refused by the segmented
+reader - `extract/workbook.py :: _norm` keeps punctuation - and the general reader took it
+(pair_12: 414 IIG cells, 32 DDL lines; post230's flag fired).
+- `extract/segmented.py :: _hkey` = `layout.discover.header_key` (post198), or the old form
+  when that is empty ("#"): the band row (family signature), the Segment header, the
+  metadata keys, the source-band headers (full name, or the name before " (" as a prefix -
+  the old rule) and the table-band headers (stored under the old keys the reader uses).
+  `layout/discover.py :: _segmented_family`'s band labels likewise.
+- post230's flag narrowed (the pair check found it on pair_05 / pair_16's UNEDITED
+  documents - false alarms): `layout/discover.py :: _segmented_family` now flags only a
+  sheet whose metadata block reads (the family's File(s) / File Generator / File type) but
+  whose band headers fail; no metadata block = "not this family", no flag (as the
+  band-labels-incomplete case).
+- Unchanged: every VALUE comparison (segment names, yes words, audit markers, the member
+  field) keeps `_norm`; which reader reads a workbook.
+
+Tests: `tests/test_robustness_segmented_headers.py` (7; the reading test failed with only
+the comparisons reverted); `test_segmented_fallback_flag.py` + 1 (failed with the
+narrowing reverted). Pair check 1-17 vs post230: BUG_FIX_LOG post231.
+
 ## 0.5.8.post230 — 2026-12-01 (the general reader taking a segmented-family STTM is flagged)
 
 From the robustness check of 2026-11-30 (RESTART -10 (c2); Soham 2026-12-01: "do 1" - the
@@ -13,7 +36,8 @@ the audit columns' order differently - pair_12 moved 414 IIG cells and 32 DDL li
 only a diagnostic.
 - `layout/discover.py :: SEGMENTED_FALLBACK_NOTE`: the diagnostic of a sheet that MATCHED
   the family signature but the segmented extractor could not resolve (the wording as
-  before). A band row that only shares some labels ("not this family") is not it.
+  before). A band row that only shares some labels ("not this family") is not it; nor
+  (post231's narrowing) a sheet with no metadata block.
 - `extract/generic.py`: such a workbook's feeds each get `SEGMENTED_FALLBACK_FLAG`
   (`segmented_family_fallback:` - a fixed sentence, no document text): the gate's flags
   (PASS_WITH_FLAGS) and, via `iig_review.review_flag_prefixes` (config.yaml), one summary

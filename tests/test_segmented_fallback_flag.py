@@ -59,3 +59,21 @@ def test_the_flag_reaches_the_review_copy_summary(config):
 def test_the_flag_names_no_document_text():
     # a fixed sentence: no sheet, field or cell text can reach the review copy through it
     assert "{" not in SEGMENTED_FALLBACK_FLAG
+
+
+def test_a_band_row_without_the_metadata_block_is_not_this_family(config, tmp_path, frd_path):
+    """pair_05 / pair_16 (2026-12-01 pair check): a band row and label rows but none of the
+    family's metadata keys - the general reader is its reader, no fallback flag."""
+    wb = build_workbook()
+    ws = wb.worksheets[0]
+    header_row = next(r for r in range(1, 30) if ws.cell(r, 1).value == "#")
+    for r in range(1, header_row - 1):              # the metadata rows above the band row
+        ws.cell(r, 1).value = f"Note {r}"
+    ws.cell(header_row, ws.max_column + 1, "Notes")
+    path = tmp_path / "no_metadata_block.xlsx"
+    wb.save(path)
+    found = discover(path, config.extractor)
+    assert found.profile.strategy == "content"
+    assert not any("not this family" not in d and "signature matched" in d
+                   for d in found.diagnostics)
+    assert _flags(extract_contract(path, frd_path, config, generated_date="2026-01-01")) == []

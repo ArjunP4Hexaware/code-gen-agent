@@ -4,6 +4,25 @@ What each version marker changes for a run inside ACFC. Newest first. Values tha
 must not enter git (storage account, containers, notebook names, status sets) are
 named by field only — see `docs/acfc/OVERLAY_FIELDS.md`.
 
+## 0.5.8.post229 — 2026-12-01 (a segmented-family STTM's metadata block read wherever it starts)
+
+From the robustness check of 2026-11-30: with an empty column A, pair_12's segmented-family
+STTM was no longer recognised - `extract/segmented.py` read the metadata block from
+columns A / B only - and the content reader took it silently: the recycle rule was lost
+(36 DATA_QUALITY_RULES rows, the ADLS RECYCL_* cells), the audit columns reordered (the
+DDL, 32 lines). 414 IIG cells, no flag.
+- `_label_pair`: a metadata row's label / value = its first filled cell and the cell right
+  after it; used by `_find_mapping_sheet` (the family signature, also called by
+  `layout.discover._segmented_family`) and `_parse_metadata_block`. The same adjacent-
+  pair shape as before, wherever the row starts.
+- Unchanged: the band row and the band columns (already found by content); the content
+  reader; the fallback itself - an unknown header inside a band (a "Notes" column at the
+  end) still routes the workbook to the content reader with a diagnostic only
+  (RESTART -10: open).
+
+Tests: `tests/test_robustness_segmented_offset.py` (9; the 2 column-offset tests failed
+with only the call sites reverted). Pair check 1-17 vs post228: BUG_FIX_LOG post229.
+
 ## 0.5.8.post228 — 2026-12-01 (an STTM's side sheets read at their headers' columns)
 
 From the robustness check of 2026-11-30: an STTM whose DQ rules / File Details / Table

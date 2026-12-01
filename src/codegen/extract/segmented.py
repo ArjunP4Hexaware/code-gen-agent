@@ -93,6 +93,18 @@ def _canonical_file_name(name: str) -> str:
     return name.strip().lower().replace("ccyy", "yyyy")
 
 
+def _label_pair(row) -> tuple[object, object] | None:
+    """A metadata row's (label, value): its first filled cell and the cell right after it
+    (both filled), wherever the row starts. Robustness check 2026-11-30: columns A / B
+    only - an empty column A made the sheet no segmented mapping sheet and the content
+    reader took it, silently dropping the recycle rule (pair_12)."""
+    cells = list(row or ())
+    first = next((i for i, c in enumerate(cells) if c is not None and str(c).strip()), None)
+    if first is None or first + 1 >= len(cells) or cells[first + 1] is None:
+        return None
+    return cells[first], cells[first + 1]
+
+
 def _find_mapping_sheet(workbook, seg_config: SegmentedExtractorConfig,
                         band_vocabulary: set[str], name: str):
     """(worksheet, band_row_index, rows) — the one sheet matching the family
@@ -105,10 +117,7 @@ def _find_mapping_sheet(workbook, seg_config: SegmentedExtractorConfig,
             found = {v for v in (_norm(c) for c in row) if v in band_vocabulary}
             if len(found) < 2:
                 continue
-            metadata_above = any(
-                r[0] is not None and len(r) > 1 and r[1] is not None
-                for r in rows[:index]
-            )
+            metadata_above = any(_label_pair(r) is not None for r in rows[:index])
             header_row = rows[index + 1] if index + 1 < len(rows) else ()
             segment_header = any(_norm(c).startswith("segment") for c in header_row)
             if metadata_above or segment_header:
@@ -132,15 +141,17 @@ def _parse_metadata_block(rows, band_row: int, seg_config: SegmentedExtractorCon
     wanted = {_norm(label): logical for logical, label in seg_config.metadata_keys.items()}
     facts: dict[str, str] = {}
     for row in rows[:band_row]:
-        if not row or row[0] is None:
+        pair = _label_pair(row)
+        if pair is None:
             continue
-        key = _norm(row[0])
-        value = _text(row[1]) if len(row) > 1 else None
+        label, cell = pair
+        key = _norm(label)
+        value = _text(cell)
         if key in wanted and value is not None:
             logical = wanted[key]
             if logical in facts:
                 raise located(WorkbookParseError(
-                    f"{sheet}: metadata key {row[0]!r} appears more than once"),
+                    f"{sheet}: metadata key {label!r} appears more than once"),
                         Coord("STTM"), "sttm.duplicate")
             facts[logical] = value
     missing = {"files", "generator", "file_type"} - set(facts)

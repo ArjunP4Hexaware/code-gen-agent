@@ -25,6 +25,14 @@ no worktrees).
   `segmented_family_fallback:`, post231 segmented headers by the shared key + the flag
   narrowed) and post232 (a typed load strategy read by the one reader; an unreadable one
   asked again - it crashed the run). Each: BUG_FIX_LOG entry (reach, revert).
+- **DAB request (Nikshit, 2026-12-02) - ASSESSED, NOT BUILT** (a request: build on Soham's /
+  the framework owner's written yes). Workflow (WF_) runs only; the ADF / WF option stays.
+  ACFC deploys its Workflow jobs from bundles; the model bundle and the per-workspace
+  facts (Genie Code, read-only, D1 / A2 / PR) are in the STATE folder,
+  `codegen-state/notes/` (client terms - never git). Likely shape: one job file per feed
+  for the existing ingestion bundle, the feed chosen by a process name (no IDs). Open
+  for Nikshit: job file vs whole bundle, process name = the IIG's PROCESS_NAME?, the
+  job-name rule. `environments/*.yaml` take no host / run_as keys yet (extra=forbid).
 - **Open from 2026-12-02 (for Soham):** the tester's staging run of 2026-11-30 was abandoned
   at a SECOND layout dialog - by design the questions left blank are asked again, but the
   dialog does not say so; a note there is a UX REQUEST (build only on Soham's yes). That

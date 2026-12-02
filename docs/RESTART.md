@@ -12,19 +12,25 @@ AGENTS.md "Purpose") - write App text, review notes and manuals for that reader.
 **First check:** after a reset: `~/bootstrap` (clones `feature/multi-table`), then the
 OAuth login (recipe below; a login code expires in minutes - paste the `localhost:8020`
 URL back at once). A restored checkout comes back on `main`: read RESTART AFTER the
-bootstrap. `git fetch` - `origin/feature/multi-table` = post231 + docs (no wip branches,
+bootstrap. `git fetch` - `origin/feature/multi-table` = post232 + docs (no wip branches,
 no worktrees).
-- **staging `codegen-agent-staging` = post224** (`main` = 69b1c05, 2026-11-30, identical-tree
-  merge; health + smoke green). **dev `codegen-agent`:** post231 (ccd6da5, 2026-12-02,
-  health + smoke green), RUNNING - it bills while up; stopping it is Soham's call (starting it
-  bills compute - Soham's call too; right after `apps start` the API needs ~1 min before
-  `ship.sh` sees it - retry, never route around).
-- **post225-post231 are on dev, NOT on staging** (staging on Soham's word: `/ship-staging`): the robustness fixes - post225 MAPPING- helper sheets by content,
-  post226 LOB-table headers by the shared key, post227 a fixed-width STTM with no starts =
-  that feed FAIL with a clear message, post228 side sheets at their headers' columns,
-  post229 the segmented metadata block wherever it starts, post230 the fallback flag
-  (`segmented_family_fallback:`), post231 segmented headers by the shared key + the flag
-  narrowed. Each: BUG_FIX_LOG entry (reach, revert).
+- **staging `codegen-agent-staging` = post232** (`main` = c46686f, 2026-12-02, identical-tree
+  merge; health + smoke green). **dev `codegen-agent`:** post232 (9174559, 2026-12-02, health
+  + smoke + `ui_run` / `ui_walk` green), RUNNING - it bills while up; stopping it is Soham's
+  call (starting it bills compute - Soham's call too; right after `apps start` the API needs
+  ~1 min before `ship.sh` sees it - retry, never route around).
+- **Shipped 2026-12-02: post225-post232** - the robustness fixes (post225 MAPPING- helper
+  sheets by content, post226 LOB-table headers by the shared key, post227 a fixed-width STTM
+  with no starts = that feed FAIL with a clear message, post228 side sheets at their headers'
+  columns, post229 the segmented metadata block wherever it starts, post230 the fallback flag
+  `segmented_family_fallback:`, post231 segmented headers by the shared key + the flag
+  narrowed) and post232 (a typed load strategy read by the one reader; an unreadable one
+  asked again - it crashed the run). Each: BUG_FIX_LOG entry (reach, revert).
+- **Open from 2026-12-02 (for Soham):** the tester's staging run of 2026-11-30 was abandoned
+  at a SECOND layout dialog - by design the questions left blank are asked again, but the
+  dialog does not say so; a note there is a UX REQUEST (build only on Soham's yes). That
+  paused run was cancelled before staging's deploy (its answers lived in memory only).
+  To re-run a tester's case locally: `tools/check/staging_repro.sh fetch /tmp/t/rp`.
 - **The last session (2026-12-01): the two defaults + the DQ rules explained, a DQ-codeflow
   bug ranking (nothing to fix), the two-week workflow review, the tools into
   `tools/check/` (robustness, reach, mask), post226-post231** - what it did:

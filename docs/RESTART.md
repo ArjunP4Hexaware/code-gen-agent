@@ -32,6 +32,7 @@ no worktrees).
 - **Every shipped version:** both suites green on the pushed tree (2026-12-01: 2890 /
   2523), the pair check alone where output can move. Pairs 1-17 by default: 7
   PASS_WITH_OPEN_INPUTS, 6 NEEDS_ANSWERS, 2 GATE_FAIL, 2 FAIL (unchanged by post226-231).
+- **Browser checks of a deployed App (2026-12-02):** `tools/check/ui_walk.cjs` (read-only: every page, feed and tab, light + dark) and `tools/check/ui_run.cjs` (one UI run of the App's current selection, then Results); `CODEGEN_BEARER` + the Chromium env from "Browser checks" below; pipe through `mask.py`. Dev post231: run PASS_WITH_OPEN_INPUTS, 0 model calls, walk 18 views clean.
 - **The tools (2026-12-01):** `tools/check/mask.py` for EVERY diagnostic over client files
   (AGENTS.md); `tools/check/robustness/run.sh` (prepare / one / all / compare / errors /
   cleanup; `diag.py` names the raising frame, `coldiff.py` the moved columns);

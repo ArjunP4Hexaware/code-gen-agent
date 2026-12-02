@@ -16,8 +16,7 @@ bootstrap. `git fetch` - `origin/feature/multi-table` = post232 + docs (no wip b
 no worktrees).
 - **staging `codegen-agent-staging` = post232** (`main` = c46686f, 2026-12-02, identical-tree
   merge; health + smoke green). **dev `codegen-agent`:** post232 (9174559, 2026-12-02, health
-  + smoke + `ui_run` / `ui_walk` green), RUNNING - it bills while up; stopping it is Soham's
-  call (starting it bills compute - Soham's call too; right after `apps start` the API needs
+  + smoke + `ui_run` / `ui_walk` green), STOPPED 2026-12-02 on Soham's word (starting it bills compute - Soham's call too; right after `apps start` the API needs
   ~1 min before `ship.sh` sees it - retry, never route around).
 - **Shipped 2026-12-02: post225-post232** - the robustness fixes (post225 MAPPING- helper
   sheets by content, post226 LOB-table headers by the shared key, post227 a fixed-width STTM

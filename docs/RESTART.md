@@ -15,11 +15,11 @@ URL back at once). A restored checkout comes back on `main`: read RESTART AFTER 
 bootstrap. `git fetch` - `origin/feature/multi-table` = post231 + docs (no wip branches,
 no worktrees).
 - **staging `codegen-agent-staging` = post224** (`main` = 69b1c05, 2026-11-30, identical-tree
-  merge; health + smoke green). **dev `codegen-agent`:** post224, STOPPED (starting it
-  bills compute - Soham's call; right after `apps start` the API needs ~1 min before
+  merge; health + smoke green). **dev `codegen-agent`:** post231 (ccd6da5, 2026-12-02,
+  health + smoke green), RUNNING - it bills while up; stopping it is Soham's call (starting it
+  bills compute - Soham's call too; right after `apps start` the API needs ~1 min before
   `ship.sh` sees it - retry, never route around).
-- **post225-post231 are pushed, NOT deployed** (dev / staging on Soham's word: `/ship-dev`,
-  then `/ship-staging`): the robustness fixes - post225 MAPPING- helper sheets by content,
+- **post225-post231 are on dev, NOT on staging** (staging on Soham's word: `/ship-staging`): the robustness fixes - post225 MAPPING- helper sheets by content,
   post226 LOB-table headers by the shared key, post227 a fixed-width STTM with no starts =
   that feed FAIL with a clear message, post228 side sheets at their headers' columns,
   post229 the segmented metadata block wherever it starts, post230 the fallback flag

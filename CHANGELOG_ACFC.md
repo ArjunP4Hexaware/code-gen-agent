@@ -4,6 +4,155 @@ What each version marker changes for a run inside ACFC. Newest first. Values tha
 must not enter git (storage account, containers, notebook names, status sets) are
 named by field only — see `docs/acfc/OVERLAY_FIELDS.md`.
 
+## 0.5.8.post232 — 2026-12-02 (a typed load strategy is read by the one reader)
+
+From a tester's paused staging run (2026-11-30): a load strategy TYPED in the layout
+dialog was written into the FRD feed as typed, so any spelling but the exact literal -
+"Full Load" (already a config synonym), "Merge", "truncate and load" - crashed the run at
+extraction with a raw FrdContract ValidationError. `layout/resolve.py ::
+_FeedGapFiller.run` now reads a typed stage / standard / both-layers strategy with
+`gapfill.strategy_reading` and `extractor.frd.load_strategy_synonyms` (post199's one
+reader). A value it cannot read ("Incremental" - a load type) is asked again for that
+layer with a reason naming Append / Truncate and Load / Upsert, never written. The
+contract's Literal is unchanged. No pair's output moves (17-pair check).
+
+`tools/check/staging_repro.sh`: copy the pair staging has selected, its state config
+and layout cache into a local mock App dir, to reproduce a tester's run.
+
+## 0.5.8.post231 — 2026-12-01 (a segmented-family STTM's headers matched by the shared header key)
+
+From the robustness check (re-run 2026-12-01 with the fixed case edit): a segmented-family
+STTM whose labels are written "FIELD_NAME:" / "SOURCE_LAYOUT:" was refused by the segmented
+reader - `extract/workbook.py :: _norm` keeps punctuation - and the general reader took it
+(pair_12: 414 IIG cells, 32 DDL lines; post230's flag fired).
+- `extract/segmented.py :: _hkey` = `layout.discover.header_key` (post198), or the old form
+  when that is empty ("#"): the band row (family signature), the Segment header, the
+  metadata keys, the source-band headers (full name, or the name before " (" as a prefix -
+  the old rule) and the table-band headers (stored under the old keys the reader uses).
+  `layout/discover.py :: _segmented_family`'s band labels likewise.
+- post230's flag narrowed (the pair check found it on pair_05 / pair_16's UNEDITED
+  documents - false alarms): `layout/discover.py :: _segmented_family` now flags only a
+  sheet whose metadata block reads (the family's File(s) / File Generator / File type) but
+  whose band headers fail; no metadata block = "not this family", no flag (as the
+  band-labels-incomplete case).
+- Unchanged: every VALUE comparison (segment names, yes words, audit markers, the member
+  field) keeps `_norm`; which reader reads a workbook.
+
+Tests: `tests/test_robustness_segmented_headers.py` (7; the reading test failed with only
+the comparisons reverted); `test_segmented_fallback_flag.py` + 1 (failed with the
+narrowing reverted). Pair check 1-17 vs post230: BUG_FIX_LOG post231.
+
+## 0.5.8.post230 — 2026-12-01 (the general reader taking a segmented-family STTM is flagged)
+
+From the robustness check of 2026-11-30 (RESTART -10 (c2); Soham 2026-12-01: "do 1" - the
+flag first): a segmented-family STTM the segmented reader cannot resolve (e.g. a "Notes"
+column inside a band) is read by the general reader, which reads the recycle rule and
+the audit columns' order differently - pair_12 moved 414 IIG cells and 32 DDL lines with
+only a diagnostic.
+- `layout/discover.py :: SEGMENTED_FALLBACK_NOTE`: the diagnostic of a sheet that MATCHED
+  the family signature but the segmented extractor could not resolve (the wording as
+  before). A band row that only shares some labels ("not this family") is not it; nor
+  (post231's narrowing) a sheet with no metadata block.
+- `extract/generic.py`: such a workbook's feeds each get `SEGMENTED_FALLBACK_FLAG`
+  (`segmented_family_fallback:` - a fixed sentence, no document text): the gate's flags
+  (PASS_WITH_FLAGS) and, via `iig_review.review_flag_prefixes` (config.yaml), one summary
+  row of the IIG review copy for the data engineer.
+- Unchanged: which reader reads the workbook, and every value; the content reader.
+
+Tests: `tests/test_segmented_fallback_flag.py` (4; the flag test failed with the flag
+block disabled). Pair check 1-17 vs post229: BUG_FIX_LOG post230.
+
+## 0.5.8.post229 — 2026-12-01 (a segmented-family STTM's metadata block read wherever it starts)
+
+From the robustness check of 2026-11-30: with an empty column A, pair_12's segmented-family
+STTM was no longer recognised - `extract/segmented.py` read the metadata block from
+columns A / B only - and the content reader took it silently: the recycle rule was lost
+(36 DATA_QUALITY_RULES rows, the ADLS RECYCL_* cells), the audit columns reordered (the
+DDL, 32 lines). 414 IIG cells, no flag.
+- `_label_pair`: a metadata row's label / value = its first filled cell and the cell right
+  after it; used by `_find_mapping_sheet` (the family signature, also called by
+  `layout.discover._segmented_family`) and `_parse_metadata_block`. The same adjacent-
+  pair shape as before, wherever the row starts.
+- Unchanged: the band row and the band columns (already found by content); the content
+  reader; the fallback itself - an unknown header inside a band (a "Notes" column at the
+  end) still routes the workbook to the content reader with a diagnostic only
+  (RESTART -10: open).
+
+Tests: `tests/test_robustness_segmented_offset.py` (9; the 2 column-offset tests failed
+with only the call sites reverted). Pair check 1-17 vs post228: BUG_FIX_LOG post229.
+
+## 0.5.8.post228 — 2026-12-01 (an STTM's side sheets read at their headers' columns)
+
+From the robustness check of 2026-11-30: an STTM whose DQ rules / File Details / Table
+Details sheet has an empty column A (or a gap between its headers) was read one column
+off - pair_11 lost its 3 NullCheckRule rows (24 IIG cells), File Details rows dropped,
+nothing flagged. The auxiliary profile keeps only the header row's filled cells, and
+`extract/generic.py :: _read_auxiliary` sliced each row from column A.
+- `_auxiliary_columns`: each header's column is read from the header row (its filled
+  cells, when they are exactly the profile's headers); rows are taken at those columns.
+  Otherwise (a profile cached from another file) the first columns, as before.
+- Unchanged: the profile format (no cached profile moves); the annotation rules; a sheet
+  whose headers start in column A with no gap reads exactly as before.
+
+Tests: `tests/test_robustness_aux_columns.py` (6; 4 failed with the fix reverted).
+Pair check 1-17 vs post227: BUG_FIX_LOG post228.
+
+## 0.5.8.post227 — 2026-12-01 (a fixed-width STTM with no start positions stops clearly)
+
+From the robustness check of 2026-11-30: a fixed-width STTM whose Start column is formulas
+saved without their results (a re-save by a script, not Excel) left 55 of 70 fields with
+no start on pair_01 / pair_13; the layout asked nothing (its width question needs an
+integer start) and generate CRASHED in `emit/context.py :: _segment_context`.
+Soham (2026-12-01): stop clearly, never compute a start.
+- `resolve/resolver.py :: check_fixed_width_starts`: a fixed-width feed
+  (`emit.context.is_fixed_width`) with fields lacking an integer start raises
+  `FixedWidthStartError` located at the feed, reason `sttm.missing`, the message naming
+  the count, the first field and the fix (save the STTM in Excel).
+- `generate_run.py :: GenerateRun.feed` calls it when a feed's generation starts: that
+  feed is FAIL, nothing written, the pair's other feeds still generate. Not in the
+  resolver: a raise there failed the whole pair and stopped resolve-only callers (a
+  synthetic feed with no delimiter in `test_one_sheet_tables_split`).
+- Unchanged: the template's own guard (`_segment_context`'s TemplateGapError); the width
+  chain and its question (a start but no width); delimited feeds.
+
+Tests: `tests/test_robustness_fixed_width_starts.py` (6; the generate test failed with
+only `generate_run.py` reverted - CRASHED, TemplateGapError). Pair check 1-17 vs post226: BUG_FIX_LOG post227.
+
+## 0.5.8.post226 — 2026-12-01 (an FRD LOB table's headers matched by the shared header key)
+
+From the robustness check of 2026-11-30: an FRD LOB table whose headers are written with a
+colon or other punctuation ("LOB:", "PLAN_ID", "Region #") was not recognised and the LOB
+lookup dropped it silently (pair_12 under "labels upper-cased with a colon": 91 IIG cells).
+- `resolve/files.py :: _norm_header` = `layout.discover.header_key` (post198's key: case,
+  spaces, punctuation ignored) - one key for every LOB-table header lookup
+  (`lob_column`, `lob_table_from_rows`, `lob_table_from_lines`, `_columns`).
+- Unchanged: the table rules (exactly one LOB column, at least one other, whole rows);
+  the configured headers (`lob_table_*_headers`); file-token keys (`_key`).
+
+Tests: `tests/test_robustness_lob_headers.py` (6; 5 failed with the fix reverted).
+Pair check 1-17 vs post225: BUG_FIX_LOG post226.
+
+## 0.5.8.post225 — 2026-11-30 (the MAPPING- workbook's File Details / Version History read by content)
+
+From the robustness check of 2026-11-30 (pairs 1-17, mock, meaning-preserving edits:
+labels upper-cased with a colon, a title / empty rows above a table): pair_02 and pair_15
+FAILED at extract-sttm on either edit. The general reader already reads their MAPPING-
+sheets by content (the legacy band reader's refusal is routed, as before); the two helper
+sheets the flat IR still reads were position- and spelling-bound.
+- `extract/workbook.py :: _parse_file_details`: the header row is the first row within
+  `extractor.discovery.scan_rows` that names every required header (vendor, file name,
+  frequency); headers match by `layout.discover.header_key` (post198's key: case, spaces,
+  punctuation ignored); data from the row below. No such row = the old "expected exactly
+  one ... header" error (now naming row 1 still).
+- `_parse_version_history`: "Version" / "Date" matched by `header_key` (it already
+  located its header row by content).
+- Unchanged: the guards (exactly one header per role; both Version and Date); the legacy
+  band reader `_find_bands` (refuses, the general reader reads the sheet - as before);
+  every workbook whose File Details header is in row 1.
+
+Tests: `tests/test_helper_sheets_post225.py` (12; 6 failed with the fix reverted).
+Pair check 1-17 vs post224: BUG_FIX_LOG post225.
+
 ## 0.5.8.post224 — 2026-11-30 (SRC_FORMAT from the stated format when the pattern has no extension)
 
 From the file-format measurement of 2026-11-30 (`docs/acfc/READER_GENERALIZATION.md` §5,

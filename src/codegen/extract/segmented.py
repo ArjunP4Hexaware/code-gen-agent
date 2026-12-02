@@ -54,6 +54,7 @@ from codegen.extract.audit_types import audit_datatype
 from codegen.extract.audit_types import expectation as audit_expectation
 from codegen.extract.workbook import SegmentedWorkbookError, WorkbookParseError, _norm, _text
 from codegen.faq import load_faq
+from codegen.layout.discover import header_key
 from codegen.layout.profile import LayoutProfile, SheetProfile
 from codegen.resolve.resolver import delimiter_char, normalize_feed_name
 from codegen.run_errors import Coord, located
@@ -93,24 +94,41 @@ def _canonical_file_name(name: str) -> str:
     return name.strip().lower().replace("ccyy", "yyyy")
 
 
+def _hkey(value: object) -> str:
+    """post231: a HEADER / label cell's lookup key - the shared post198 header key (case,
+    spaces, punctuation ignored: "FIELD_NAME:" is "Field Name"), or the old form when that
+    is empty ("#"). Values (segment names, yes words, markers) keep ``_norm``."""
+    return header_key(value) or _norm(value)
+
+
+def _label_pair(row) -> tuple[object, object] | None:
+    """A metadata row's (label, value): its first filled cell and the cell right after it
+    (both filled), wherever the row starts. Robustness check 2026-11-30: columns A / B
+    only - an empty column A made the sheet no segmented mapping sheet and the content
+    reader took it, silently dropping the recycle rule (pair_12)."""
+    cells = list(row or ())
+    first = next((i for i, c in enumerate(cells) if c is not None and str(c).strip()), None)
+    if first is None or first + 1 >= len(cells) or cells[first + 1] is None:
+        return None
+    return cells[first], cells[first + 1]
+
+
 def _find_mapping_sheet(workbook, seg_config: SegmentedExtractorConfig,
                         band_vocabulary: set[str], name: str):
     """(worksheet, band_row_index, rows) — the one sheet matching the family
     signature (band row + metadata block above and/or Segment header below)."""
     candidates = []
+    vocabulary = {_hkey(v) for v in band_vocabulary}
     for sheet_name in workbook.sheetnames:
         ws = workbook[sheet_name]
         rows = list(ws.iter_rows(values_only=True))
         for index, row in enumerate(rows):
-            found = {v for v in (_norm(c) for c in row) if v in band_vocabulary}
+            found = {v for v in (_hkey(c) for c in row) if v in vocabulary}
             if len(found) < 2:
                 continue
-            metadata_above = any(
-                r[0] is not None and len(r) > 1 and r[1] is not None
-                for r in rows[:index]
-            )
+            metadata_above = any(_label_pair(r) is not None for r in rows[:index])
             header_row = rows[index + 1] if index + 1 < len(rows) else ()
-            segment_header = any(_norm(c).startswith("segment") for c in header_row)
+            segment_header = any(_hkey(c).startswith("segment") for c in header_row)
             if metadata_above or segment_header:
                 candidates.append((ws, index, rows))
             break
@@ -129,18 +147,20 @@ def _find_mapping_sheet(workbook, seg_config: SegmentedExtractorConfig,
 
 def _parse_metadata_block(rows, band_row: int, seg_config: SegmentedExtractorConfig,
                           sheet: str) -> dict[str, str]:
-    wanted = {_norm(label): logical for logical, label in seg_config.metadata_keys.items()}
+    wanted = {_hkey(label): logical for logical, label in seg_config.metadata_keys.items()}
     facts: dict[str, str] = {}
     for row in rows[:band_row]:
-        if not row or row[0] is None:
+        pair = _label_pair(row)
+        if pair is None:
             continue
-        key = _norm(row[0])
-        value = _text(row[1]) if len(row) > 1 else None
+        label, cell = pair
+        key = _hkey(label)
+        value = _text(cell)
         if key in wanted and value is not None:
             logical = wanted[key]
             if logical in facts:
                 raise located(WorkbookParseError(
-                    f"{sheet}: metadata key {row[0]!r} appears more than once"),
+                    f"{sheet}: metadata key {label!r} appears more than once"),
                         Coord("STTM"), "sttm.duplicate")
             facts[logical] = value
     missing = {"files", "generator", "file_type"} - set(facts)
@@ -158,18 +178,20 @@ def _resolve_blocks(header: list, band_starts: dict[str, int], max_col: int,
     stage_start = band_starts["stage"]
     standard_start = band_starts.get("standard")
 
+    # (full key, prefix key) per synonym: the prefix is the name before " (" (the old rule)
     source_synonyms = {
-        logical: {_norm(s) for s in names}
+        logical: [(_hkey(s), _hkey(_norm(s).split(" (")[0])) for s in names]
         for logical, names in seg_config.source_headers.items()
     }
     source: dict[str, int] = {}
     for index in range(source_start, stage_start):
-        text = _norm(header[index]) if index < len(header) else ""
+        text = _hkey(header[index]) if index < len(header) else ""
         if not text:
             continue
         matches = [
             logical for logical, names in source_synonyms.items()
-            if text in names or any(text.startswith(n.split(" (")[0]) for n in names)
+            if any(text == full or (prefix and text.startswith(prefix))
+                   for full, prefix in names)
         ]
         if not matches:
             raise located(WorkbookParseError(
@@ -184,10 +206,11 @@ def _resolve_blocks(header: list, band_starts: dict[str, int], max_col: int,
                 Coord("STTM"), "sttm.missing", role=sorted(required)[0])
 
     def _table_block(start: int, end: int, band: str) -> dict[str, int]:
-        known = {_norm(h): h for h in seg_config.table_headers}
+        # matched by _hkey, stored under the old key ("mandatory column") the reader uses
+        known = {_hkey(h): _norm(h) for h in seg_config.table_headers}
         resolved: dict[str, int] = {}
         for index in range(start, end):
-            text = _norm(header[index]) if index < len(header) else ""
+            text = _hkey(header[index]) if index < len(header) else ""
             if not text:
                 continue
             if text not in known:
@@ -195,7 +218,7 @@ def _resolve_blocks(header: list, band_starts: dict[str, int], max_col: int,
                     f"{sheet}: unrecognized {band}-block header {header[index]!r} "
                     f"(column {index + 1}); expected one of {seg_config.table_headers}"
                 ), Coord("STTM", col=index + 1), "sttm.header")
-            resolved.setdefault(text, index)
+            resolved.setdefault(known[text], index)
         missing = {"schema", "tablename", "columnname", "datatype"} - set(resolved)
         if missing:
             raise located(WorkbookParseError(

@@ -274,6 +274,36 @@ def check_table_names(spec: ResolvedFeedSpec, feed_index: int) -> None:
             Coord("feed", n=feed_index + 1), "sttm.value")
 
 
+class FixedWidthStartError(ValueError):
+    """Robustness check (2026-11-30; Soham 2026-12-01: "stop clearly"): a fixed-width
+    feed whose STTM states no start position for some fields - typically a Start column
+    of formulas saved without their results (a file written by a script, not Excel).
+    Checked per feed when generation starts (``GenerateRun.feed``): that feed FAILs before
+    anything is written, the pair's other feeds still generate - never a crash at the
+    template and never a computed start (a value no document states)."""
+
+
+def check_fixed_width_starts(spec: ResolvedFeedSpec, config: Config, feed_index: int) -> None:
+    """A fixed-width feed (``emit.context.is_fixed_width``) whose positional fields lack an
+    integer start: raise :class:`FixedWidthStartError` located at the feed (coordinates
+    only). A field with a start but no width is the layout's width question, not this."""
+    from codegen.emit.context import is_fixed_width
+    from codegen.resolve.widths import as_integer
+
+    if not is_fixed_width(spec, config):
+        return
+    fields = [f for segment in spec.segments for f in segment.fields]
+    missing = [f for f in fields if as_integer(f.source_start) is None]
+    if not missing:
+        return
+    raise located(FixedWidthStartError(
+        f"feed {spec.feed_id!r}: fixed-width file, but the STTM states no start position "
+        f"for {len(missing)} of {len(fields)} field(s) (first: {missing[0].source_column!r}). "
+        "If the Start column holds formulas, the file was saved without their results: "
+        "open the STTM in Excel, save it, and run again; otherwise fill the Start cells"),
+        Coord("feed", n=feed_index + 1), "sttm.missing")
+
+
 def normalize_feed_name(name: str) -> str:
     """FRD display name -> join key: lowercase, runs of non-alphanumerics -> _."""
     return re.sub(r"[^a-z0-9]+", "_", name.lower()).strip("_")

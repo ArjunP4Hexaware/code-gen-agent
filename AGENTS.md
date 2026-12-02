@@ -7,7 +7,7 @@ Session state goes elsewhere:
 - **Where the work is now** (state, next up, open items, container recipes):
   `docs/RESTART.md` — read it first, update it at the end of a session.
 - **What each version did:** `CHANGELOG_ACFC.md`.
-- **Older notes, verbatim:** `docs/CLAUDE_HISTORY.md` (§[H2]–§[H27], one per session; §[H9] = everything
+- **Older notes, verbatim:** `docs/CLAUDE_HISTORY.md` (§[H2]–§[H35], one per session; §[H9] = everything
   this file carried before the 2026-10-23 clean-up, §[H10] = retired RESTART.md blocks).
   The pre-clean-up file itself: `git show fa79a28:CLAUDE.md`.
 
@@ -86,7 +86,9 @@ as the Databricks App `codegen-agent` and through the container harness (`docs/R
   line (or every word not found in the repo's own `src/` / `config/` - those are
   already public; 2026-11-24), or print counts only. An answer KEY is client text too
   (`<sheet>/<layer>/<role>` and `sheets[...]` keys carry the STTM's sheet name): print
-  its pattern (`[n]` for indices, the sheet masked), never the key raw (2026-11-24). `scripts/scrub_check.py` must report zero NEW
+  its pattern (`[n]` for indices, the sheet masked), never the key raw (2026-11-24). Pipe
+  such output through `tools/check/mask.py` (`mask_line` in a script) - never a hand-written
+  `sed` mask (2026-12-01). `scripts/scrub_check.py` must report zero NEW
   hits over tracked files (`docs/acfc/LEAK_LEDGER.md` holds the known ones;
   `tests/test_tracked_scrub.py`). Client terms never in the repo — the leak gate
   (`codegen.leakgate`) reads its denylist from the state volume.
@@ -175,6 +177,11 @@ as the Databricks App `codegen-agent` and through the container harness (`docs/R
   script, before its cleanup (kinds and counts only; a changed contract moves every
   banner sha256, so separate "sha only" from real changes). A notebook change runs the
   check in notebook mode (`PAIR_CHECK_MODE=notebook tools/check/pair_check.sh run`).
+  A NEW FLAG's hits on the unedited pairs are read as false alarms first (post230 fired on
+  2 of 17 real pairs that were not its case, 2026-12-01). A stop sits where it fails one
+  feed, never the pair (post227's first placement).
+  Name a break's cause only after tracing the frame that raised it (a wrapper on
+  `run_errors.located`, file::function only) - 2026-11-30's first guess was wrong.
   Reproduce a tester's bug on THEIR documents first (mock, /tmp); a pair worth keeping
   for re-tests goes to the Workspace `frd_sttm_pairs/pair_<n>` with a README (pair_13 =
   2026-11-16), never the repo. A UI bug found by reading code is confirmed only after
@@ -224,7 +231,10 @@ as the Databricks App `codegen-agent` and through the container harness (`docs/R
   `setup_bootstrap.sh`: git login via gh, clones this repo on `feature/multi-table`, runs
   `scripts/dev_bootstrap.sh`). Work not ready for `feature/multi-table` (unchecked,
   unreviewed) is pushed to its own `wip/<x>` branch before a close / reset, never left
-  local (2026-11-20: post216 on `wip/post216-p2`).
+  local (2026-11-20: post216 on `wip/post216-p2`). **A check script used twice goes into
+  `tools/check/`** (no client text in it), never /tmp only: three resets in two weeks lost
+  the robustness tools, the manual / deck builders and a measuring script (2026-12-01).
+  Reach scans: `tools/check/reach/`; the robustness check: `tools/check/robustness/run.sh`.
 - **Multi-agent workflows / fan-outs:** never without a hard token budget and effort
   caps — an uncapped audit burned 1.7M tokens on 7 of 18 finders (2026-10-26).
   Deterministic tools first (coverage with test contexts, static graph), agents only on

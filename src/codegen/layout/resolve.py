@@ -2358,6 +2358,11 @@ class GapFillResult:
 
 _GAP_FIELDS = ("file_format", "delimiter", "frequency", "stage_target.load_strategy",
                "standard_target.load_strategy")
+# post232: a typed load strategy the ONE reader cannot read is asked again with this
+# (vocabulary only - the typed text never reaches a reason).
+_UNREAD_STRATEGY_REASON = ("the typed value is not a load strategy - type Append, "
+                           "Truncate and Load or Upsert (or a spelling in "
+                           "extractor.frd.load_strategy_synonyms)")
 _STTM_AUTHORITATIVE = ("stage_target.schema", "stage_target.tables")
 # Round 7: the file-name extensions that state a format (_FeedGapFiller._file_format).
 _FORMAT_EXTENSIONS = ("csv", "psv", "tsv")
@@ -3634,6 +3639,7 @@ class _FeedGapFiller:
             parse_load_strategy_text,
             same_value,
             strategy_from_faq,
+            strategy_reading,
         )
         from codegen.resolve.resolver import normalize_feed_name
 
@@ -3653,11 +3659,21 @@ class _FeedGapFiller:
                 self.result.handled.add(key)
                 continue
             statement = Statement(choice["value"], "user", f"chosen from {choice['source']}")
-            if dotted == "load_strategy":
-                layers = (("stage", "standard") if choice.get("layer") in (None, "both")
+            if dotted == "load_strategy" or dotted.endswith("_target.load_strategy"):
+                # post232: a typed strategy goes through the ONE reader (post199) -
+                # written as typed, "Full Load" / "merge" failed the contract's Literal
+                # later; a value it cannot read is asked again, never written
+                layers = ((dotted.split("_target.", 1)[0],) if dotted != "load_strategy"
+                          else ("stage", "standard") if choice.get("layer") in (None, "both")
                           else (choice["layer"],))
+                strategy = strategy_reading(choice["value"], self.config.extractor.frd
+                                            .load_strategy_synonyms)[0]
                 for layer in layers:
-                    self.record_fill(f"{layer}_target.load_strategy", statement)
+                    field = f"{layer}_target.load_strategy"
+                    if strategy is None:
+                        self.ask(field, "role", [], _UNREAD_STRATEGY_REASON)
+                    else:
+                        self.record_fill(field, Statement(strategy, "user", statement.cell))
                 self.result.handled.add(key)
             elif dotted in _GAP_FIELDS or dotted in _ANSWERED_TEXT_FIELDS:
                 self.record_fill(dotted, statement)

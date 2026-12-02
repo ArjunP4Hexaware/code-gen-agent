@@ -47,7 +47,13 @@ from codegen.extract.audit_types import audit_datatype
 from codegen.extract.audit_types import expectation as audit_expectation
 from codegen.extract.type_format import split_type
 from codegen.layout.answers import blank_answer
-from codegen.layout.discover import Discovery, is_blank_placeholder, normalize, text
+from codegen.layout.discover import (
+    SEGMENTED_FALLBACK_NOTE,
+    Discovery,
+    is_blank_placeholder,
+    normalize,
+    text,
+)
 from codegen.layout.profile import LayoutProfile, Role, SheetProfile
 from codegen.run_errors import Coord, located, sheet_number
 
@@ -135,6 +141,15 @@ def layout_summary(profile: LayoutProfile) -> LayoutSummary:
 # ----------------------------------------------------------------- reading
 
 
+# post230: one review flag per feed when the general reader took a segmented-family STTM
+# (iig_review.review_flag_prefixes lists the prefix: a summary row in the review copy).
+SEGMENTED_FALLBACK_FLAG = (
+    "segmented_family_fallback: the STTM matches the segmented (metadata block + band row) "
+    "layout, but the segmented reader could not read it (e.g. a column the layout does not "
+    "expect inside a band), so the general reader did - check the recycle rule and the "
+    "audit columns' order against the STTM, or fix the sheet and run again")
+
+
 def read_workbook(found: Discovery, name: str, config: Config) -> GenericIR:
     disc = config.extractor.discovery
     workbook = found.workbook
@@ -157,6 +172,19 @@ def read_workbook(found: Discovery, name: str, config: Config) -> GenericIR:
                      sheetnames=list(getattr(workbook, "sheetnames", None) or []))
 
 
+def _auxiliary_columns(ws, header_row: int, headers: list[str]) -> list[int]:
+    """The column index of each of ``headers`` (an auxiliary profile keeps only the header
+    row's FILLED cells): the header row's filled cells, when they are exactly ``headers``;
+    else the first ``len(headers)`` columns (the pre-2026-12-01 reading - a profile cached
+    from another file). Robustness check 2026-11-30: an empty column A (or a gap between
+    headers) shifted every row, so the DQ rules / File Details rows were misread silently."""
+    row = next(ws.iter_rows(min_row=header_row, max_row=header_row), ())
+    filled = [i for i, c in enumerate(row) if text(c.value) is not None]
+    if [str(text(row[i].value)) for i in filled] == [str(h) for h in headers]:
+        return filled
+    return list(range(len(headers)))
+
+
 def _read_auxiliary(ws, sp: SheetProfile, annotations: list[str] | None = None
                     ) -> AuxiliarySheet:
     from codegen.extract.annotations import annotation_reason, describe, file_name_index
@@ -164,11 +192,12 @@ def _read_auxiliary(ws, sp: SheetProfile, annotations: list[str] | None = None
     header_row = sp.header_row or 1
     name_col = (file_name_index([normalize(h) for h in sp.headers])
                 if sp.kind == "file_details" else None)
+    columns = _auxiliary_columns(ws, header_row, sp.headers)
     rows = []
     for row_number, row in enumerate(ws.iter_rows(min_row=header_row + 1),
                                      start=header_row + 1):
-        styled = row[: len(sp.headers)]
-        cells = [text(c.value) for c in styled]
+        styled = [row[i] if i < len(row) else None for i in columns]
+        cells = [text(c.value) if c is not None else None for c in styled]
         if sp.kind == "file_details":
             # Guidance written into the table ("DataType = …", a note row, an
             # italic example) is not a file: skipped and reported.
@@ -1197,6 +1226,11 @@ def build_generic_contract(ir: GenericIR, frd: FrdContract, config: Config, *,
             "`codegen layout --frd-contract-out` (it splits one FRD block into a feed per "
             "sheet, named by the sheet's own File Name row, else the sheet), or give each "
             "sheet its own file / table"), _at(ir, first_shared[-1]), "sttm.conflict")
+    if any(SEGMENTED_FALLBACK_NOTE in d for d in ir.diagnostics):
+        # post230: the general reader took a segmented-family workbook - say so in the
+        # review copy (the segmented reader's recycle / audit-order reading is not used)
+        feeds = [f.model_copy(update={"extraction_flags": [
+            *f.extraction_flags, SEGMENTED_FALLBACK_FLAG]}) for f in feeds]
     if ir.annotations:
         from codegen.extract.annotations import flag
 

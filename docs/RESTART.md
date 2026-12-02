@@ -4,67 +4,80 @@ Where the work is now. Update this file at the end of a session; when a block st
 being current, move it to `docs/CLAUDE_HISTORY.md` (rules still in force go to
 `AGENTS.md`, the rules file - `CLAUDE.md` until 2026-11-03). What each version did: `CHANGELOG_ACFC.md`.
 
-## Start here (2026-11-25 - staging = post223 (main 00ac166); feature = post223 + docs; dev STOPPED on post194)
+## Start here (2026-12-01 - staging = post224 (main 69b1c05); feature = post231 + docs; dev STOPPED on post224)
 
 **Who uses the agent: a data engineer, not a BSA** (the CodeGen Data Engineer Agent;
 AGENTS.md "Purpose") - write App text, review notes and manuals for that reader.
 
 **First check:** after a reset: `~/bootstrap` (clones `feature/multi-table`), then the
 OAuth login (recipe below; a login code expires in minutes - paste the `localhost:8020`
-URL back at once). A restored checkout comes back on `main` (the staging copy of this
-file): read RESTART AFTER the bootstrap. `git fetch` - `origin/feature/multi-table` =
-post223 + docs (no wip branches).
-- **staging `codegen-agent-staging` = post223** (`main` = 00ac166, 2026-11-25; before: post221 a3ad97f, post220 13cd550, post218 05f9139; post217 = 3fb28aa first, one change per deploy; identical-tree merges,
-  2026-11-23; health + smoke green; the proxy's `x-forwarded-email` reaches the App).
-  **dev `codegen-agent`:** STOPPED on post194 (starting it bills compute - Soham's call).
-- **The last session (2026-11-25): post222 + post223 (the reader inventory) built and
-  shipped to staging; WSR / tracker / time-savings deck; a bug scan (no live bug)** -
-  what it did: CHANGELOG_ACFC + the two bullets below; why / decisions: CLAUDE_HISTORY
-  §[H33] (the sessions before: §[H32], §[H31]). **Thanksgiving (Soham's call, open):**
-  advice given - stop the coding App; keep staging up Thu-Fri (ACFC's global staff; no
-  tester upload was ever on a Sat / Sun, 2026-11-10..24), a weekend stop saves ~$20; after
-  a restart check health = post223 + the smoke.
-  **Waiting on:** the testers' re-runs of post217-223; the first tester's measured hours
-  (asked 2026-11-25) -> the delegation sheet + the time-savings deck. Every shipped version: both suites green on the pushed tree, the
-  pair check alone where output can move. SINCE 2026-11-23 it runs pairs 1-17 by default
-  (1-12 + the tester pairs 13-17, Workspace `frd_sttm_pairs`): outcomes 7
-  PASS_WITH_OPEN_INPUTS, 6 NEEDS_ANSWERS, 2 GATE_FAIL, 2 FAIL (1-12 as always 5 / 3 / 2 / 2;
-  13 + 15 PASS_WITH_OPEN_INPUTS, 14 / 16 / 17 NEEDS_ANSWERS - no answers stored).
+URL back at once). A restored checkout comes back on `main`: read RESTART AFTER the
+bootstrap. `git fetch` - `origin/feature/multi-table` = post231 + docs (no wip branches,
+no worktrees).
+- **staging `codegen-agent-staging` = post224** (`main` = 69b1c05, 2026-11-30, identical-tree
+  merge; health + smoke green). **dev `codegen-agent`:** post231 (ccd6da5, 2026-12-02,
+  health + smoke green), RUNNING - it bills while up; stopping it is Soham's call (starting it
+  bills compute - Soham's call too; right after `apps start` the API needs ~1 min before
+  `ship.sh` sees it - retry, never route around).
+- **post225-post231 are on dev, NOT on staging** (staging on Soham's word: `/ship-staging`): the robustness fixes - post225 MAPPING- helper sheets by content,
+  post226 LOB-table headers by the shared key, post227 a fixed-width STTM with no starts =
+  that feed FAIL with a clear message, post228 side sheets at their headers' columns,
+  post229 the segmented metadata block wherever it starts, post230 the fallback flag
+  (`segmented_family_fallback:`), post231 segmented headers by the shared key + the flag
+  narrowed. Each: BUG_FIX_LOG entry (reach, revert).
+- **The last session (2026-12-01): the two defaults + the DQ rules explained, a DQ-codeflow
+  bug ranking (nothing to fix), the two-week workflow review, the tools into
+  `tools/check/` (robustness, reach, mask), post226-post231** - what it did:
+  CHANGELOG_ACFC; why / decisions: CLAUDE_HISTORY §[H35] (before: §[H34], §[H33]).
+- **Every shipped version:** both suites green on the pushed tree (2026-12-01: 2890 /
+  2523), the pair check alone where output can move. Pairs 1-17 by default: 7
+  PASS_WITH_OPEN_INPUTS, 6 NEEDS_ANSWERS, 2 GATE_FAIL, 2 FAIL (unchanged by post226-231).
+- **Browser checks of a deployed App (2026-12-02):** `tools/check/ui_walk.cjs` (read-only: every page, feed and tab, light + dark) and `tools/check/ui_run.cjs` (one UI run of the App's current selection, then Results); `CODEGEN_BEARER` + the Chromium env from "Browser checks" below; pipe through `mask.py`. Dev post231: run PASS_WITH_OPEN_INPUTS, 0 model calls, walk 18 views clean.
+- **The tools (2026-12-01):** `tools/check/mask.py` for EVERY diagnostic over client files
+  (AGENTS.md); `tools/check/robustness/run.sh` (prepare / one / all / compare / errors /
+  cleanup; `diag.py` names the raising frame, `coldiff.py` the moved columns);
+  `tools/check/reach/` (counts-only reach scans; `dq_rules.py`). A check script used twice
+  goes there (AGENTS.md).
+- **The efficiency sheet** = Workspace `STTM_to_Artefacts_Agent_Delegation (1).xlsx` (the
+  first data engineer's estimate as notes, 2026-11-30; hours columns unchanged until
+  timed). The time-savings deck (69 / 49 / 40 h) unchanged until timed hours arrive.
 - **Testers' documents** (staging uploads, `/Workspace/Users/<me>/codegen/inputs/
-  codegen-agent-staging/uploads`, 14 STTMs on 2026-11-23): pair A / B = the first
-  tester's (two vendors of one program), pair C = the second tester's; the first tester's
-  template (FieldDescription in the source band) = 6 of the 14. No /tmp copies left
-  (deleted 2026-11-23); re-export when needed (mock only, /tmp, delete after). pair_13
-  (the Accumulators pair) = Workspace `frd_sttm_pairs/pair_13` (`--pairs 13`).
-- **Tracker:** `tools/tracker/` (export script tracked; per-change update scripts quote
-  client text - chat + /tmp only). Office Scripts compile stricter than tsc
-  (`tools/tracker/README.md`, `check_office_script.py`).
-- **Docs out:** the user manual = Workspace `code-gen-agent-documentation.docx`; the WSR
-  deck `AI_in_Engineering_ WSR_Nov 27.pptx` (slides 4 / 6 updated 2026-11-25); model comparisons = `docs/MODEL_COMPARISON.md`.
-  The note to Nikshit / Raj on feedback triage and the 11/23 report: sent 2026-11-23.
-  Text Soham pastes goes in a code block, short, one line per item, no blank lines.
-- **post222 + post223 ON STAGING 2026-11-25 (main 00ac166, health + smoke green):** post222 = one
-  data-type rule (`sql_type` reads "BIG INT"; `_is_data_type` asks it - pair_09's 8 cells;
-  no artefact moved); post223 = a stated delimiter that the format / a file extension
-  contradicts gets `delimiter_implied_differs:` (pair_02's `.psv` + "Comma"; one report
-  line, nothing else). Both suites green on each (2807 / 2440; 2814 / 2447), pair check
-  1-17 alone each. The decimal normaliser was NOT built: measured, no pair states a
-  non-Spark decimal in the stage / standard layers (source types go only to the VDD check).
-  The fixed-width readers (4 copies, two token lists) agree on every pair; their
-  no-delimiter difference is tracker #9 / #10's question - left for that decision.
-- **2026-11-25 (no code change; CLAUDE_HISTORY §[H33]):** the Nov 27 WSR deck's CodeGen
-  boxes (slides 4 / 6) updated; the tracker update script given (8 rows: #11 #13 #18 #19
-  #20 Resolved, #3 re-opened - stage / stage-reject TBLPROPERTIES, #5 #7 update lines;
-  Soham ran it 2026-11-25); a time-savings deck from the delegation sheet = Workspace
-  `CodeGen_Agent_Time_Savings.pptx` (69 / 49 / 40 h per feed; regenerate when the testers'
-  measured hours arrive - the builder was /tmp only). The efficiency sheet =
-  Workspace `STTM_to_Artefacts_Agent_Delegation (1).xlsx` (still says "BSA review copy" /
-  `metadata_inserts.sql`). Bug scan of post212-221: both suites green, no live bug; kept
-  in mind: the reject table's suffix is set twice (`standard_reject_table.suffix` vs
-  iig_v2 `reject_table_suffix`; iig_v1 = `_errors`) - fold into the #18 re-decision;
-  the stated archive path's environment rewrite raises no mismatch flag (0 of 17 pairs).
+  codegen-agent-staging/uploads`): mock only, /tmp, delete after. pairs 13-17 =
+  Workspace `frd_sttm_pairs/pair_13..17`.
+- **Tracker:** `tools/tracker/` (update scripts quote client text - chat + /tmp only).
+- **Docs out:** the user manual = Workspace `code-gen-agent-documentation.docx`; model
+  comparisons = `docs/MODEL_COMPARISON.md`. Text Soham pastes: plain paragraphs, his voice;
+  his daily update = "MM/DD/YYYY Updates:" / "MM/DD/YYYY Action Items:" lines, no
+  container / VM chatter (2026-12-01).
 
 **Open, in order:**
+-10. **The robustness check (2026-11-30; CLAUDE_HISTORY §[H34]):** meaning-preserving edits of
+   the 17 pairs (mock, /tmp; `tools/check/robustness/run.sh all`, `run.sh errors <m>`,
+   `diag.py` for the raising frame, `run.sh cleanup`). Fixed 2026-12-01 (pushed, NOT
+   deployed): post226 LOB-table headers by the shared key, post227 a fixed-width STTM with
+   no starts = FAIL with a clear message (Soham: "stop clearly"), post228 side sheets read at
+   their headers' columns, post229 the segmented metadata block wherever it starts.
+   Then (2026-12-01, pushed, NOT deployed): post230 flags the fallback
+   (`segmented_family_fallback:` in the review copy; Soham picked option 1 of the ranking),
+   post231 matches the segmented reader's headers by the shared key and narrows the flag to
+   a sheet whose metadata block reads (pair_05 / pair_16 were false alarms); (d) DONE - every
+   header-edit difference was the edit tool rewriting VALUE cells (fixed: label-only strings,
+   `f48352b`). Left: option 2 of the ranking - the general reader reading recycle + audit
+   order the segmented way (measure reach on the staging uploads first; Soham's call); a
+   full `run.sh all` re-run on all 17 pairs with the fixed tool.
+-9. **Soham's two defaults - now two confirmations for Lokesh** (the 2026-11-23 review;
+   explained again 2026-12-01, Soham leans to keeping both): post214's
+   MandatoryColumnCheckRule on every feed - the tester asked for it as a standard rule on
+   every ingestion (the framework checks mandatory fields on all; her answers 2026-11-19 /
+   20), INPUT_PARAM open where no FRD error table (all 17 pairs today); 212 #18's standard
+   reject table in every ACFC DDL - a bug report (the IIG names `<table>_reject`, the DDL
+   created none). Ask Lokesh: (1) does the framework expect the reject table in our DDL or
+   create it itself; (2) MandatoryColumnCheckRule beside NullCheckRule or instead (the
+   tester's unanswered question; they overlap on required fields - pair_11 carries both on
+   1 column). Revert lines in BUG_FIX_LOG post214 / post212. The DQ codeflow bug ranking
+   (2026-12-01, reach on pairs 1-17): nothing to fix now; notebook v2 runs the rule as the
+   null check (no literal "NULL" reject - only if the notebook is used for loads); the
+   error-code reader reads its header in row 1 only (0 of 17 FRDs have an error table).
 -8. **post220 (a standard COMMENT for each audit column; the tester's request, Soham's
    yes 2026-11-24) - ON STAGING (13cd550, health + smoke green; post219 with it):** acfc_prx `audit_column_comments` (LOB
    'Line of Business'; SRC_FILE_NAME / REC_* = the SFMC production DDL's wording).
@@ -95,18 +108,8 @@ post223 + docs (no wip branches).
    content pairing pairs with one FRD (READMEs: shas + rule; NOT necessarily pairs A / B / C,
    which were never recorded); 9 more uploads match several FRDs - pair them only on
    Soham's / the testers' word.
--5. **The review of the week's fixes (2026-11-23; an independent agent on BUG_FIX_LOG,
-   claims verified):** most fixed real problems; Soham's calls: (a) post214's
-   MandatoryColumnCheckRule as a default (432 lines, 9 of 12 pairs moved, its error-code
-   reader reaches none; revert = drop `std_mandatory_check` from the overlay's `dq_rules`)
-   and (b) 212 #18's standard reject table in every ACFC DDL (one tracker line is its only
-   source; revert = `standard_reject_table: null`) - both his own decisions, to decide
-   again. Mine, no decision: post195's dead `fieldname` synonym - DONE (post219); the other
-   one-word duplicates (`columnname`, `tablename`, `datatype`, `schemaname`) stay - code
-   looks some up by that spelling; fold the two archive label lists (`requirement_archive_labels`,
-   `archive_line_labels`) and post196 / post197's passes into READER_GENERALIZATION Phase 1.
-   The review's own flaw (Soham caught it): "0 of 12 pairs moved" was read as "unneeded" -
-   the rubric fixed in AGENTS.md ("Tester feedback is sorted BEFORE any code").
+-5. **The 2026-11-23 review of the week's fixes:** its two calls = item -9; left: fold the two
+   archive label lists and post196 / post197's passes into READER_GENERALIZATION Phase 1.
 -4. **post215 (Feedback on the App) ON STAGING:** no submissions yet (2026-11-23: no
    `app_feedback/` folder); no admins - the staging state root needs `feedback_admins.txt`
    (one address per line; Soham to give the addresses).
@@ -127,8 +130,8 @@ post223 + docs (no wip branches).
 2. **DECIDE (Soham): `docs/acfc/READER_GENERALIZATION.md`** - phases 0-3 (0-1 change no
    output). §5 cheap wins DONE: post198 (STTM headers), post199 (load strategy), post200
    (FRD labels), post204 (delimiters), post205 (one "states nothing" list,
-   `extractor.blank_words`). NEXT value normalisers (mine, no decision needed): file
-   format, decimal.
+   `extractor.blank_words`). Value normalisers DONE: decimal measured, reaches nothing (not
+   built, 2026-11-25); file format -> post224 (2026-11-30).
    Pairing is Phase 2 (6 matchers differ on purpose).
 3. **Tracker decisions (Soham)** (export: `tools/tracker/export_incident_tracker.ts`; the
    2026-11-19 update script set #5 #7 #11 #13 #18-#22 Resolved, #3 Open - confirm Soham
@@ -158,7 +161,7 @@ post223 + docs (no wip branches).
 12. **`codingapp` deploy** (bootstrap patch imported) - on Soham's word, last in a session.
 13. The STTM cell locator step 3; BSA questions (pairs 05 / 11 DQ sheet, pair_12 recycle);
     the Apps stop / start schedule (CLAUDE_HISTORY, blocks retired 2026-11-10).
-14. **AGENTS.md is 270 lines** (target ~200, /handoff): move procedures to skills /
+14. **AGENTS.md is ~310 lines** (target ~200, /handoff): move procedures to skills /
     `.claude/rules/` in a quiet session.
 15. **Model comparisons** (other vendors vs Opus 5.5): `docs/MODEL_COMPARISON.md` -
     Gemini 4 Neon (2026-11-20) and the GPT-6.2 Astra summary (2026-11-19); verdict both
@@ -262,6 +265,11 @@ With the App bootstrap patch deployed (State 2026-11-04), the routine is:
 Without the patch: clone, then `scripts/dev_bootstrap.sh` (idempotent; `--no-d1` /
 `--no-browser` / `--no-hooks`), `databricks aitools install`, delete the MLflow Stop hook.
 The manual recipe stays here for when it fails.
+- **Chromium step stops on a 404** (2026-11-30: a stale apt index): `apt-get update` into
+  a private dir (`-o Dir::State::Lists=/tmp/apt/lists -o Dir::Cache=/tmp/apt/cache`),
+  `apt-get download` the libs with the same options into /tmp/pwdebs, `dpkg -x` each
+  into /tmp/pwlibs, then re-run `scripts/dev_bootstrap.sh` (`set -e` skipped the hooks
+  and the branch switch after the failed step).
 
 - **Venvs** via uv (pip's isolated pyspark build failed 2026-10-23):
   - `uv venv --python 3.12 .venv && uv pip install --python .venv/bin/python -e

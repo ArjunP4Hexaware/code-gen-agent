@@ -5614,3 +5614,227 @@ cross-module imports; 4 modules over 2.8k lines; dead code kept by rule.
 - **Asked:** Thanksgiving - advised stopping the coding App and keeping staging up Thu-Fri
   (no weekend upload ever; ACFC's global staff work Thu / Fri; ~$0.40 / h per Medium App).
   Soham's call, not recorded as decided.
+
+## §[H34] Session 2026-11-30: new VM, the efficiency sheet, post224 (staging), the robustness check, post225
+
+- **Setup:** `~/bootstrap` built both venvs; its Chromium step died on a stale apt index
+  (a 404) and `set -e` skipped the hooks + branch switch - re-run with `--no-browser`,
+  then the libs from a private apt index (recipe in RESTART). OAuth: the first code was
+  refused ("Invalid authorization code"), a fresh login worked. Baseline suites 2814 /
+  2447 green. Slip: the first `.venv-d1` run wrote its log into a directory created by
+  the OTHER command of the same `&` line - it never ran; create output dirs first.
+- **Efficiency sheet** (Workspace delegation xlsx): the first data engineer's ESTIMATE
+  (staging test feed, not a real ingestion: IIG + DDL by hand 2-3 days, with the agent
+  2-3 h incl. DQ rules / email_config by hand) added as notes only - the hours columns
+  stay until timed hours arrive (one engineer, not timed); no name in the sheet. The
+  outdated wording fixed (BSA review copy -> review copy for the data engineer; the
+  insert SQL gone, post194). Backup beside it; unchanged-since checks before each upload.
+- **The two defaults explained** to Soham (ELI5 + second tier): post214's
+  MandatoryColumnCheckRule and 212 #18's standard reject table - his call, recommendation
+  "ask Lokesh whether the framework treats each as standard".
+- **post224** (file-format normaliser, READER_GENERALIZATION §5): measured first (33
+  feeds: 13 agree, 8 differ - extension written, 9 state a format with no extension, 6
+  ADLS SRC_FORMAT cells blank although the FRD states it). Built: `_stated_src_format`
+  + iig_v2 `src_format_stated_words`; fixed width left to #9 / #10. The full suites caught
+  a stale App text (post218's measured "Fills in the IIG" note said the file format is
+  "not written") - fixed in the same version (`FILE_FORMAT_STATED_NOTE`). Pair check:
+  exactly the 5 predicted cells (pair_11 4, pair_04 1). Shipped dev -> staging on
+  Soham's word ("Merge"; he chose the full route with dev started). Dev stopped after.
+- **The robustness check** (Soham: "my system breaks too easily in response to pairs";
+  the BUG_FIX_LOG: ~16 of 34 entries came from a new document - 6 run stops, 5 wrong
+  values, 6 missed values). 11 meaning-preserving edit sets x 17 pairs (mock, /tmp, counts
+  only): FRD edits barely moved anything (one silent LOB drop); STTM layout edits moved
+  outcomes (FAIL / CRASHED) and silently moved values (an extra column: pair_12 DDL + IIG).
+  27 private text normalisers in 19 files = why each new document finds a new weak spot.
+  Tool gotchas: openpyxl load+save of a 9.6 MB STTM took >15 min (skipped; label edits go
+  through sharedStrings.xml instead); a re-save drops formula results (pairs 01 / 13 then
+  CRASH - a real "question, not crash" gap, not a layout one); a label word that is also a
+  VALUE word ('mandatory') must not be edited.
+- **Diagnosis slip:** I first blamed "fixed positions in the MAPPING- reader"; tracing the
+  raising frame (a wrapper on `run_errors.located`) showed the general reader already
+  reads those sheets and the FAILs were two helper readers. Lesson (AGENTS.md "Proving a
+  fix"): trace the raising frame before naming a cause.
+- **post225:** `_parse_file_details` finds its header row by content within `scan_rows`,
+  both helper sheets match by `header_key`. 12 tests (6 fail with the fix reverted),
+  suites 2845 / 2478, pair check: no artefact change, robustness re-run: pair_02 /
+  pair_15 identical to unedited under all three edits. Pushed, NOT deployed.
+
+### Retired RESTART.md block (2026-11-30, replaced at this hand-off)
+
+## Start here (2026-11-25 - staging = post223 (main 00ac166); feature = post223 + docs; dev STOPPED on post194)
+
+**Who uses the agent: a data engineer, not a BSA** (the CodeGen Data Engineer Agent;
+AGENTS.md "Purpose") - write App text, review notes and manuals for that reader.
+
+**First check:** after a reset: `~/bootstrap` (clones `feature/multi-table`), then the
+OAuth login (recipe below; a login code expires in minutes - paste the `localhost:8020`
+URL back at once). A restored checkout comes back on `main` (the staging copy of this
+file): read RESTART AFTER the bootstrap. `git fetch` - `origin/feature/multi-table` =
+post223 + docs (no wip branches).
+- **staging `codegen-agent-staging` = post223** (`main` = 00ac166, 2026-11-25; before: post221 a3ad97f, post220 13cd550, post218 05f9139; post217 = 3fb28aa first, one change per deploy; identical-tree merges,
+  2026-11-23; health + smoke green; the proxy's `x-forwarded-email` reaches the App).
+  **dev `codegen-agent`:** STOPPED on post194 (starting it bills compute - Soham's call).
+- **The last session (2026-11-25): post222 + post223 (the reader inventory) built and
+  shipped to staging; WSR / tracker / time-savings deck; a bug scan (no live bug)** -
+  what it did: CHANGELOG_ACFC + the two bullets below; why / decisions: CLAUDE_HISTORY
+  §[H33] (the sessions before: §[H32], §[H31]). **Thanksgiving (Soham's call, open):**
+  advice given - stop the coding App; keep staging up Thu-Fri (ACFC's global staff; no
+  tester upload was ever on a Sat / Sun, 2026-11-10..24), a weekend stop saves ~$20; after
+  a restart check health = post223 + the smoke.
+  **Waiting on:** the testers' re-runs of post217-223; the first tester's measured hours
+  (asked 2026-11-25) -> the delegation sheet + the time-savings deck. Every shipped version: both suites green on the pushed tree, the
+  pair check alone where output can move. SINCE 2026-11-23 it runs pairs 1-17 by default
+  (1-12 + the tester pairs 13-17, Workspace `frd_sttm_pairs`): outcomes 7
+  PASS_WITH_OPEN_INPUTS, 6 NEEDS_ANSWERS, 2 GATE_FAIL, 2 FAIL (1-12 as always 5 / 3 / 2 / 2;
+  13 + 15 PASS_WITH_OPEN_INPUTS, 14 / 16 / 17 NEEDS_ANSWERS - no answers stored).
+- **Testers' documents** (staging uploads, `/Workspace/Users/<me>/codegen/inputs/
+  codegen-agent-staging/uploads`, 14 STTMs on 2026-11-23): pair A / B = the first
+  tester's (two vendors of one program), pair C = the second tester's; the first tester's
+  template (FieldDescription in the source band) = 6 of the 14. No /tmp copies left
+  (deleted 2026-11-23); re-export when needed (mock only, /tmp, delete after). pair_13
+  (the Accumulators pair) = Workspace `frd_sttm_pairs/pair_13` (`--pairs 13`).
+- **Tracker:** `tools/tracker/` (export script tracked; per-change update scripts quote
+  client text - chat + /tmp only). Office Scripts compile stricter than tsc
+  (`tools/tracker/README.md`, `check_office_script.py`).
+- **Docs out:** the user manual = Workspace `code-gen-agent-documentation.docx`; the WSR
+  deck `AI_in_Engineering_ WSR_Nov 27.pptx` (slides 4 / 6 updated 2026-11-25); model comparisons = `docs/MODEL_COMPARISON.md`.
+  The note to Nikshit / Raj on feedback triage and the 11/23 report: sent 2026-11-23.
+  Text Soham pastes goes in a code block, short, one line per item, no blank lines.
+- **post222 + post223 ON STAGING 2026-11-25 (main 00ac166, health + smoke green):** post222 = one
+  data-type rule (`sql_type` reads "BIG INT"; `_is_data_type` asks it - pair_09's 8 cells;
+  no artefact moved); post223 = a stated delimiter that the format / a file extension
+  contradicts gets `delimiter_implied_differs:` (pair_02's `.psv` + "Comma"; one report
+  line, nothing else). Both suites green on each (2807 / 2440; 2814 / 2447), pair check
+  1-17 alone each. The decimal normaliser was NOT built: measured, no pair states a
+  non-Spark decimal in the stage / standard layers (source types go only to the VDD check).
+  The fixed-width readers (4 copies, two token lists) agree on every pair; their
+  no-delimiter difference is tracker #9 / #10's question - left for that decision.
+- **2026-11-25 (no code change; CLAUDE_HISTORY §[H33]):** the Nov 27 WSR deck's CodeGen
+  boxes (slides 4 / 6) updated; the tracker update script given (8 rows: #11 #13 #18 #19
+  #20 Resolved, #3 re-opened - stage / stage-reject TBLPROPERTIES, #5 #7 update lines;
+  Soham ran it 2026-11-25); a time-savings deck from the delegation sheet = Workspace
+  `CodeGen_Agent_Time_Savings.pptx` (69 / 49 / 40 h per feed; regenerate when the testers'
+  measured hours arrive - the builder was /tmp only). The efficiency sheet =
+  Workspace `STTM_to_Artefacts_Agent_Delegation (1).xlsx` (still says "BSA review copy" /
+  `metadata_inserts.sql`). Bug scan of post212-221: both suites green, no live bug; kept
+  in mind: the reject table's suffix is set twice (`standard_reject_table.suffix` vs
+  iig_v2 `reject_table_suffix`; iig_v1 = `_errors`) - fold into the #18 re-decision;
+  the stated archive path's environment rewrite raises no mismatch flag (0 of 17 pairs).
+
+## §[H35] Session 2026-12-01: the two defaults + DQ rules explained, the workflow review, tools/check, post226-post231
+
+- **Soham's daily update** (asked for "my version" of a teammate's format): "MM/DD/YYYY
+  Updates:" + "MM/DD/YYYY Action Items:" lines, plain, his voice. His correction: never
+  mention setting up a VM / re-opening the coding App. Now in RESTART "Docs out".
+- **The two defaults (RESTART -9) explained again:** what the testers said (from the
+  history notes - the tracker itself is not in the repo): the first tester asked for
+  MandatoryColumnCheckRule as a STANDARD rule on every ingestion (the framework checks
+  mandatory fields on all); #18 was a bug report (the IIG names `<table>_reject`, no DDL).
+  My view, Soham agreed: keep both on; two confirmations for Lokesh (reject table owner;
+  Mandatory beside or instead of NullCheckRule). The two rules: both reject a required
+  field left empty; Mandatory also rejects blank / literal "NULL" and carries an error
+  code; redundant on the same columns (pair_11: NullCheck on 1 column the Mandatory rule
+  covers), not when a document names a null-check field the STTM does not mark Required.
+- **DQ codeflow bug ranking** (Soham: "rank by relevance, would fixing matter, what would
+  it break"): measured on pairs 1-17 (mock harness + a counts-only scan, now
+  `tools/check/reach/dq_rules.py`): nothing to fix now. (1) notebook v2 runs the rule as
+  the null check - no literal "NULL" reject (only if the notebook loads data); (2) both
+  rules on one column (pair_11 only, harmless); (3) the error-code reader reads its header
+  in row 1 only (0 of 17 FRDs have an error table); (4) required fields outside Detail are
+  never checked (pairs 01 / 13, 4 fields, both "No Rejection" - no effect); (5) a required
+  field with no standard column (0 of 17). Checked fine: the Mandatory rule lands on the
+  right table on the multi-table pairs 02 / 11 / 15.
+- **The two-week workflow review** (11/17-12/01: 26 versions, 114 commits, 70 docs-only):
+  ranked (1) robustness before testers, (2) tools lost to /tmp, (3) one mask, (4) fewer docs
+  commits per version, (5) batch small fixes, (6) the daily update from /handoff, (7) known
+  slips. Soham: "go for it" on 2 + 3, then 1. 4-6 not done (proposed only).
+- **Tools (d6c4294):** the 11/30 robustness tools SURVIVED in /tmp (read for client text
+  first: none) -> `tools/check/robustness/` (run.sh), `tools/check/mask.py` (+ 6 tests),
+  `tools/check/reach/`; AGENTS.md: a check script used twice goes into tools/check/, client
+  diagnostics through mask.py.
+- **Robustness fixes (item 1), all pushed, NOT deployed:** post226 LOB-table headers by
+  `header_key`; post227 a fixed-width STTM with no starts (formula results lost on a
+  script re-save) - Soham's pick of three options: "stop clearly" (never compute starts,
+  never 55 questions) - that feed FAILs before writing, the others go on; post228 side
+  sheets (DQ rules / File Details / Table Details) at their headers' columns - pair_11 had
+  lost 3 NullCheck rows to an empty column A; post229 the segmented metadata block wherever
+  it starts - pair_12 had fallen to the content reader (414 IIG cells, 32 DDL lines);
+  post230 the fallback flagged (Soham: option 1 of five ranked: flag / teach the general
+  reader recycle + audit order / accept Notes columns / block / leave); post231 segmented
+  headers by the shared key + the flag narrowed. Item (d) closed: every header-edit
+  difference was the EDIT TOOL rewriting value cells (Excel shared strings are shared by
+  every cell with that text) - fixed in the tool (f48352b), pairs 01 / 05 / 11 / 13 then
+  identical to unedited.
+- **Process slips and what caught them:**
+  - post227's first placement (in the resolver) failed the whole pair and stopped
+    resolve-only callers; the subset run caught it (`test_one_sheet_tables_split`) before
+    any push -> moved to `GenerateRun.feed`. Lesson: a stop belongs where its blast radius
+    is one feed.
+  - post230's flag fired on pair_05 / pair_16's UNEDITED documents (false alarms - not the
+    family: no metadata block; pair_16's template is shared by several staging uploads); the
+    pair check caught it before any push. Lesson: a new flag's reach on the unedited pairs
+    is read as false alarms first.
+  - A one-off scan printed field-name words through `mask.py` (words in src/ / config/ are
+    public by the rule, but it was verbose) - print counts or kinds, not value lists.
+  - Two comments claimed import cycles that did not exist ("lazy: ..."); checked both, made
+    them plain imports. Lesson: verify a comment's claim before writing it.
+  - A suite-summary `tail` with two files and `-2` errored and marked the background task
+    "failed" though both suites passed - read the logs, not the task status.
+- **Not done / next:** deploy post225-231 (Soham's word); RESTART -10 option 2 (measure
+  reach on staging uploads first); a full `run.sh all` on 17 pairs with the fixed tool
+  (~1.5-2 h, alone); Lokesh's two confirmations; workflow items 4-6.
+
+### Retired RESTART.md block (2026-12-01, replaced at this hand-off)
+
+## Start here (2026-11-30 - staging = post224 (main 69b1c05); feature = post225 + docs; dev STOPPED on post224)
+
+**Who uses the agent: a data engineer, not a BSA** (the CodeGen Data Engineer Agent;
+AGENTS.md "Purpose") - write App text, review notes and manuals for that reader.
+
+**First check:** after a reset: `~/bootstrap` (clones `feature/multi-table`), then the
+OAuth login (recipe below; a login code expires in minutes - paste the `localhost:8020`
+URL back at once; the first code of 2026-11-30 was refused, a second login worked). A
+restored checkout comes back on `main`: read RESTART AFTER the bootstrap. `git fetch` -
+`origin/feature/multi-table` = post225 + docs (no wip branches).
+- **staging `codegen-agent-staging` = post224** (`main` = 69b1c05, 2026-11-30, identical-tree
+  merge; health + smoke green; before: post223 00ac166).
+  **dev `codegen-agent`:** post224 (ec1f3e3, health + smoke green 2026-11-30), then
+  STOPPED (starting it bills compute - Soham's call; right after `apps start` the API
+  needs ~1 min before `ship.sh` sees it - retry, never route around).
+- **post225 is pushed, NOT deployed** (dev / staging on Soham's word; he may ship it with
+  the next robustness fixes): the MAPPING- workbook's File Details / Version History
+  read by content (BUG_FIX_LOG post225).
+- **The last session (2026-11-30): new VM set up; the efficiency sheet; post224 (SRC_FORMAT
+  from the stated format, staging); the robustness check; post225** - what it did:
+  CHANGELOG_ACFC; why / decisions: CLAUDE_HISTORY §[H34] (before: §[H33], §[H32]).
+- **Every shipped version:** both suites green on the pushed tree (2026-11-30: 2845 /
+  2478), the pair check alone where output can move. Pairs 1-17 by default: 7
+  PASS_WITH_OPEN_INPUTS, 6 NEEDS_ANSWERS, 2 GATE_FAIL, 2 FAIL.
+- **The efficiency sheet** = Workspace `STTM_to_Artefacts_Agent_Delegation (1).xlsx`
+  (backup beside it `..._backup_2026-11-30.xlsx`): 2026-11-30 the first data engineer's
+  ESTIMATE added as notes (row 27 + sheet "Measured", section 5: by hand 2-3 days for
+  IIG + DDL, with the agent 2-3 h incl. DQ rules / email_config by hand; hours columns NOT
+  changed - not timed) and the wording fixed (review copy for the data engineer; no
+  insert SQL). The time-savings deck (69 / 49 / 40 h) unchanged until timed hours arrive.
+- **Testers' documents** (staging uploads, `/Workspace/Users/<me>/codegen/inputs/
+  codegen-agent-staging/uploads`): mock only, /tmp, delete after. pairs 13-17 =
+  Workspace `frd_sttm_pairs/pair_13..17`.
+- **Tracker:** `tools/tracker/` (update scripts quote client text - chat + /tmp only).
+- **Docs out:** the user manual = Workspace `code-gen-agent-documentation.docx`; model
+  comparisons = `docs/MODEL_COMPARISON.md`. Text Soham pastes: plain paragraphs, his voice.
+
+
+### Retired RESTART.md item -5 (2026-12-01; its calls are item -9 now)
+
+-5. **The review of the week's fixes (2026-11-23; an independent agent on BUG_FIX_LOG,
+   claims verified):** most fixed real problems; Soham's calls: (a) post214's
+   MandatoryColumnCheckRule as a default (432 lines, 9 of 12 pairs moved, its error-code
+   reader reaches none; revert = drop `std_mandatory_check` from the overlay's `dq_rules`)
+   and (b) 212 #18's standard reject table in every ACFC DDL (one tracker line is its only
+   source; revert = `standard_reject_table: null`) - both his own decisions, to decide
+   again. Mine, no decision: post195's dead `fieldname` synonym - DONE (post219); the other
+   one-word duplicates (`columnname`, `tablename`, `datatype`, `schemaname`) stay - code
+   looks some up by that spelling; fold the two archive label lists (`requirement_archive_labels`,
+   `archive_line_labels`) and post196 / post197's passes into READER_GENERALIZATION Phase 1.
+   The review's own flaw (Soham caught it): "0 of 12 pairs moved" was read as "unneeded" -
+   the rubric fixed in AGENTS.md ("Tester feedback is sorted BEFORE any code").

@@ -526,6 +526,11 @@ SEGMENTED_FAMILY_NOTE = (
     "matches the segmented (metadata-block + band-row) layout family — see "
     "docs/SEGMENTED_MODE_DESIGN.md"
 )
+# post230 (robustness check, 2026-11-30): the diagnostic of a sheet that MATCHED the
+# segmented family signature but that the segmented extractor could not resolve - the
+# content reader takes it and reads recycle / audit order differently (pair_12 + a Notes
+# column: 414 IIG cells, no flag). extract.generic turns it into a review flag.
+SEGMENTED_FALLBACK_NOTE = "segmented family signature matched but the segmented extractor"
 
 
 def _segmented_family(workbook, config: ExtractorConfig, name: str, digest: str,
@@ -548,16 +553,18 @@ def _segmented_family(workbook, config: ExtractorConfig, name: str, digest: str,
         return None
     diagnostics.append(f"sheet {ws.title!r}: {SEGMENTED_FAMILY_NOTE}")
     band_starts: dict[str, int] = {}
-    source_variants = {_norm(labels.source)} | {_norm(v) for v in seg.source_band_variants}
+    # post231: band labels by the header key (legacy._hkey), as the family signature
+    source_variants = {legacy._hkey(labels.source)} | {
+        legacy._hkey(v) for v in seg.source_band_variants}
     for index, cell in enumerate(rows[band_index]):
-        value = _norm(cell)
+        value = legacy._hkey(cell)
         if not value:
             continue
         if value in source_variants:
             band_starts["source"] = index
-        elif value == _norm(labels.stage):
+        elif value == legacy._hkey(labels.stage):
             band_starts["stage"] = index
-        elif value == _norm(labels.standard):
+        elif value == legacy._hkey(labels.standard):
             band_starts["standard"] = index
     missing = [layer for layer in ("source", "stage") if layer not in band_starts]
     if missing:
@@ -570,13 +577,24 @@ def _segmented_family(workbook, config: ExtractorConfig, name: str, digest: str,
         return None
     try:
         facts = legacy._parse_metadata_block(rows, band_index, seg, ws.title)
+    except WorkbookParseError as exc:
+        # post230: no complete metadata block (File(s) / File Generator / File type) -
+        # not this family (pair_05 / pair_16: a band row and label rows only); the
+        # content reader is its reader, no fallback flag
+        diagnostics.append(
+            f"sheet {ws.title!r}: segmented family signature matched but no metadata block "
+            f"({exc}) - not this family; routed to content-driven discovery")
+        return None
+    try:
         max_col = max(len(r) for r in rows) - 1
         header = list(rows[band_index + 1])
         blocks = legacy._resolve_blocks(header, band_starts, max_col, seg, ws.title)
     except WorkbookParseError as exc:
+        # the metadata block IS the family's - only its band headers failed (a "Notes"
+        # column): the content reader takes it, flagged (extract.generic)
         diagnostics.append(
-            f"sheet {ws.title!r}: segmented family signature matched but the segmented "
-            f"extractor cannot resolve it ({exc}); routed to content-driven discovery")
+            f"sheet {ws.title!r}: {SEGMENTED_FALLBACK_NOTE} cannot resolve it ({exc}); "
+            f"routed to content-driven discovery")
         return None
     del facts
     stage_end = band_starts.get("standard", max_col + 1)

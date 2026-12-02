@@ -299,29 +299,46 @@ def _parse_file_details(workbook, config: ExtractorConfig, name: str,
             WorkbookParseError(f"{name}: required sheet {sheet_name!r} is missing"),
             Coord("STTM"), "sttm.missing", role="file_details_sheet")
     ws = workbook[sheet_name]
+    from codegen.layout.discover import header_key
 
-    header = [_norm(c) for c in next(ws.iter_rows(min_row=1, max_row=1, values_only=True))]
+    fd_headers = config.file_details_headers
+    required = {"vendor": fd_headers.vendor, "file_name": fd_headers.file_name,
+                "frequency": fd_headers.frequency}
+    # post225 (the 2026-11-30 robustness check): the header row is the first row - within
+    # discovery.scan_rows - that names every required header, matched by header_key
+    # (case, spaces and punctuation ignored: "FILE_NAME:" = "File Name"); a title or blank
+    # rows above it no longer stop the run. Row 1 is still the first row looked at.
+    header_row = 1
+    for number, cells in enumerate(
+            ws.iter_rows(min_row=1, max_row=config.discovery.scan_rows, values_only=True),
+            start=1):
+        keys = {header_key(c) for c in cells if c is not None}
+        if all(keys & {header_key(s) for s in names} for names in required.values()):
+            header_row = number
+            break
+    header = [header_key(c) for c in next(ws.iter_rows(min_row=header_row, max_row=header_row,
+                                                        values_only=True))]
 
     def _find(logical: str, synonyms: list[str]) -> int:
-        normalized = [_norm(s) for s in synonyms]
-        hits = [i for i, h in enumerate(header) if h in normalized]
+        normalized = {header_key(s) for s in synonyms}
+        hits = [i for i, h in enumerate(header) if h and h in normalized]
         if len(hits) != 1:
             raise located(WorkbookParseError(
                 f"{sheet_name}: expected exactly one {logical!r} header among {synonyms} "
-                f"in row 1, found {len(hits)} (headers: {header})"
-            ), Coord.in_sheet("STTM", ws, row=1), "sttm.header")
+                f"in row {header_row}, found {len(hits)} (headers: {header})"
+            ), Coord.in_sheet("STTM", ws, row=header_row), "sttm.header")
         return hits[0]
 
-    fd_headers = config.file_details_headers
     vendor_col = _find("vendor", fd_headers.vendor)
     file_col = _find("file_name", fd_headers.file_name)
     freq_col = _find("frequency", fd_headers.frequency)
     target_hits = [i for i, h in enumerate(header)
-                   if h in {_norm(s) for s in fd_headers.target_table}]
+                   if h and h in {header_key(s) for s in fd_headers.target_table}]
     target_col = target_hits[0] if len(target_hits) == 1 else None
 
     rows: list[FileDetailsRow] = []
-    for row_number, cells in enumerate(ws.iter_rows(min_row=2), start=2):
+    for row_number, cells in enumerate(ws.iter_rows(min_row=header_row + 1),
+                                       start=header_row + 1):
         row = [c.value for c in cells]
         texts = [_text(v) for v in row]
         reason = annotation_reason(texts, file_col, cells)
@@ -363,10 +380,13 @@ def _parse_version_history(workbook, config: ExtractorConfig, name: str) -> str:
             Coord("STTM"), "sttm.missing", role="version_sheet")
     ws = workbook[sheet_name]
 
+    from codegen.layout.discover import header_key
+
     version_col: int | None = None
     header_row: int | None = None
     for row_number, row in enumerate(ws.iter_rows(values_only=True), start=1):
-        normalized = [_norm(c) for c in row]
+        # post225: matched by header_key ("VERSION:" / "Version #" = "Version")
+        normalized = [header_key(c) for c in row]
         if "version" in normalized and "date" in normalized:
             version_col = normalized.index("version")
             header_row = row_number

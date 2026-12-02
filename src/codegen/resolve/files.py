@@ -15,6 +15,7 @@ import re
 
 from codegen.contracts.sttm import SttmFeed
 from codegen.contracts.tables import FeedFile
+from codegen.layout.discover import header_key
 
 _PATTERN_SPLIT = re.compile(r"[\n;,]+")
 _LOB_SPLIT = re.compile(r"[\n;,/]+")
@@ -101,7 +102,10 @@ _MIN_KEY_LENGTH = 3
 
 
 def _norm_header(text: str) -> str:
-    return re.sub(r"\s+", "", str(text or "")).casefold()
+    """A LOB-table header's lookup key: the shared post198 header key (case, spaces and
+    punctuation ignored - "LOB:" / "PLAN_ID" / "Region #" are headers; robustness check
+    2026-11-30: whitespace + case only dropped a "LOB:" table silently)."""
+    return header_key(text)
 
 
 def _key(text: str) -> str:

@@ -4,6 +4,21 @@ What each version marker changes for a run inside ACFC. Newest first. Values tha
 must not enter git (storage account, containers, notebook names, status sets) are
 named by field only — see `docs/acfc/OVERLAY_FIELDS.md`.
 
+## 0.5.8.post232 — 2026-12-02 (a typed load strategy is read by the one reader)
+
+From a tester's paused staging run (2026-11-30): a load strategy TYPED in the layout
+dialog was written into the FRD feed as typed, so any spelling but the exact literal -
+"Full Load" (already a config synonym), "Merge", "truncate and load" - crashed the run at
+extraction with a raw FrdContract ValidationError. `layout/resolve.py ::
+_FeedGapFiller.run` now reads a typed stage / standard / both-layers strategy with
+`gapfill.strategy_reading` and `extractor.frd.load_strategy_synonyms` (post199's one
+reader). A value it cannot read ("Incremental" - a load type) is asked again for that
+layer with a reason naming Append / Truncate and Load / Upsert, never written. The
+contract's Literal is unchanged. No pair's output moves (17-pair check).
+
+`tools/check/staging_repro.sh`: copy the pair staging has selected, its state config
+and layout cache into a local mock App dir, to reproduce a tester's run.
+
 ## 0.5.8.post231 — 2026-12-01 (a segmented-family STTM's headers matched by the shared header key)
 
 From the robustness check (re-run 2026-12-01 with the fixed case edit): a segmented-family

@@ -29,6 +29,47 @@ number.
 
 ---
 
+## 0.5.8.post232 — staging tester run: a typed load strategy crashed the run
+
+- **Symptom:** found while tracing a tester's paused staging run (2026-11-30, post224;
+  abandoned after a second layout dialog - that pause was the dialog re-asking the
+  questions left blank, by design). A load strategy typed in the dialog in any spelling
+  but the exact literal ended the run FAILED with a raw `ValidationError for FrdContract`.
+- **Reproduced:** the tester's pair, mock, local App on post224 and post231 with staging's
+  state config + layout cache (/tmp, deleted): "Full Load" / "Merge" and "truncate and
+  load" / "upsert" -> FAILED at "extracting workbook"; the exact literals -> PASS_WITH_OPEN_INPUTS.
+- **Root cause:** `layout/resolve.py :: _FeedGapFiller.run` step a wrote a `gaps:` value
+  for `load_strategy` / `<layer>_target.load_strategy` into the feed as typed
+  (`record_fill` -> `_feed_set`, no validation); `FrdContract`'s `LoadStrategy` Literal
+  refused it at the next validation. The one load-strategy reader (post199,
+  `gapfill.strategy_reading`) was never applied to an answer.
+- **Change:** `_FeedGapFiller.run`: a typed strategy (both forms) goes through
+  `strategy_reading(value, extractor.frd.load_strategy_synonyms)`; the canonical literal is
+  recorded (source user). A value it cannot read -> `self.ask(<layer>_target.load_strategy,
+  "role", [], _UNREAD_STRATEGY_REASON)` per affected layer, nothing written. The reason is
+  vocabulary only (no typed text).
+- **Reach:** 17-pair check post231 vs post232: same outcomes (7 PASS_WITH_OPEN_INPUTS /
+  6 NEEDS_ANSWERS / 2 GATE_FAIL / 2 FAIL), 394 / 394 files; the only differing lines are
+  the side-specific "Produced by" stamp and the "environment ... from <state path>" line
+  in the 17 feed reports (each side has its own state copy) - no artefact change. 0 pairs
+  type a strategy; reach is every App run whose dialog asks one (the tester's pair asks two).
+- **Side effects:** none found. `strategy_reading` without `leading`: "Upsert using keys"
+  typed is asked again rather than cut to "Upsert" (no silent drop of typed text).
+- **Unchanged:** the `LoadStrategy` Literal and the contract validation (never loosened);
+  the synonym table (config); other typed fields (none is a Literal); the re-ask of blank
+  questions (by design; a clearer dialog note is a UX request for Soham).
+- **Tests:** `tests/test_typed_load_strategy_post232.py` (8): 7 failed with the fix
+  absent (src at post231, the test file new), the exact-literal case passed before and after.
+- **Verified:** both suites on `fadf6d0` (`.venv` 2898 passed, `.venv-d1` 2531); ruff
+  clean; the 17-pair check alone as above; the tester's pair locally on post232: "Full
+  Load" / "Merge" -> PASS_WITH_OPEN_INPUTS, "Incremental" -> that layer asked again with
+  the new reason.
+- **Revert:** restore step a's old `load_strategy` branch (record the typed value) and drop
+  `_UNREAD_STRATEGY_REASON` and the `strategy_reading` import in `run`.
+- **Deployed:** not yet.
+
+---
+
 ## 0.5.8.post231 — robustness check: "FIELD_NAME:"-style labels made a segmented STTM fall back
 
 - **Symptom:** none visible before post230 (then its flag); pair_12 moved 414 IIG cells / 32

@@ -63,7 +63,7 @@ number.
 - **Verified:** both suites on `fadf6d0` (`.venv` 2898 passed, `.venv-d1` 2531); ruff
   clean; the 17-pair check alone as above; the tester's pair locally on post232: "Full
   Load" / "Merge" -> PASS_WITH_OPEN_INPUTS, "Incremental" -> that layer asked again with
-  the new reason.
+  the new reason; dev after the deploy: `ui_run` PASS_WITH_OPEN_INPUTS, `ui_walk` 18 views clean.
 - **Revert:** restore step a's old `load_strategy` branch (record the typed value) and drop
   `_UNREAD_STRATEGY_REASON` and the `strategy_reading` import in `run`.
 - **Deployed:** dev 9174559 2026-12-02 (post232; post231 was on dev from ccd6da5); staging c46686f (`main`) 2026-12-02 - health post232, smoke green.

@@ -4,7 +4,7 @@ Where the work is now. Update this file at the end of a session; when a block st
 being current, move it to `docs/CLAUDE_HISTORY.md` (rules still in force go to
 `AGENTS.md`, the rules file - `CLAUDE.md` until 2026-11-03). What each version did: `CHANGELOG_ACFC.md`.
 
-## Start here (2026-12-01 - staging = post224 (main 69b1c05); feature = post231 + docs; dev STOPPED on post224)
+## Start here (2026-12-03 - staging = post232 (main c46686f); feature = post232 + docs; dev STOPPED on post232)
 
 **Who uses the agent: a data engineer, not a BSA** (the CodeGen Data Engineer Agent;
 AGENTS.md "Purpose") - write App text, review notes and manuals for that reader.
@@ -25,27 +25,19 @@ no worktrees).
   `segmented_family_fallback:`, post231 segmented headers by the shared key + the flag
   narrowed) and post232 (a typed load strategy read by the one reader; an unreadable one
   asked again - it crashed the run). Each: BUG_FIX_LOG entry (reach, revert).
-- **DAB request (Nikshit, 2026-12-02) - ASSESSED, NOT BUILT** (a request: build on Soham's /
-  the framework owner's written yes). Workflow (WF_) runs only; the ADF / WF option stays.
-  ACFC deploys its Workflow jobs from bundles; the model bundle and the per-workspace
-  facts (Genie Code, read-only, D1 / A2 / PR) are in the STATE folder,
-  `codegen-state/notes/` (client terms - never git). Likely shape: one job file per feed
-  for the existing ingestion bundle, the feed chosen by a process name (no IDs). Open
-  for Nikshit: job file vs whole bundle, process name = the IIG's PROCESS_NAME?, the
-  job-name rule. `environments/*.yaml` take no host / run_as keys yet (extra=forbid).
-- **Open from 2026-12-02 (for Soham):** the tester's staging run of 2026-11-30 was abandoned
-  at a SECOND layout dialog - by design the questions left blank are asked again, but the
-  dialog does not say so; a note there is a UX REQUEST (build only on Soham's yes). That
-  paused run was cancelled before staging's deploy (its answers lived in memory only).
-  To re-run a tester's case locally: `tools/check/staging_repro.sh fetch /tmp/t/rp`.
-- **The last session (2026-12-01): the two defaults + the DQ rules explained, a DQ-codeflow
-  bug ranking (nothing to fix), the two-week workflow review, the tools into
-  `tools/check/` (robustness, reach, mask), post226-post231** - what it did:
-  CHANGELOG_ACFC; why / decisions: CLAUDE_HISTORY §[H35] (before: §[H34], §[H33]).
-- **Every shipped version:** both suites green on the pushed tree (2026-12-01: 2890 /
-  2523), the pair check alone where output can move. Pairs 1-17 by default: 7
-  PASS_WITH_OPEN_INPUTS, 6 NEEDS_ANSWERS, 2 GATE_FAIL, 2 FAIL (unchanged by post226-231).
-- **Browser checks of a deployed App (2026-12-02):** `tools/check/ui_walk.cjs` (read-only: every page, feed and tab, light + dark) and `tools/check/ui_run.cjs` (one UI run of the App's current selection, then Results); `CODEGEN_BEARER` + the Chromium env from "Browser checks" below; pipe through `mask.py`. Dev post231: run PASS_WITH_OPEN_INPUTS, 0 model calls, walk 18 views clean.
+- **Open items -12 / -11 are new (2026-12-02):** the DAB request; the blank-question re-ask.
+  `tools/check/staging_repro.sh fetch /tmp/t/rp` re-runs a tester's staging case locally.
+- **The last session (2026-12-02): post225-post232 shipped to dev + staging, the browser
+  checks, the tester's abandoned staging run traced (post232's crash fixed; the re-ask is by
+  design), the DAB request assessed with Genie Code in D1 / A2 / PR** - what it did:
+  CHANGELOG_ACFC; why / decisions: CLAUDE_HISTORY §[H36] (before: §[H35], §[H34]).
+- **Every shipped version:** both suites green on the pushed tree (2026-12-02 post232: 2898 /
+  2531), the pair check alone where output can move. Pairs 1-17 by default: 7
+  PASS_WITH_OPEN_INPUTS, 6 NEEDS_ANSWERS, 2 GATE_FAIL, 2 FAIL (unchanged by post226-232).
+- **Other workspaces (A2 / PR): Genie Code**, run by Soham there, read-only prompts (the
+  2026-12-02 ones: CLAUDE_HISTORY §[H36]); client values it returns go to the STATE
+  folder's `codegen-state/notes/`, never git.
+- **Browser checks of a deployed App (2026-12-02):** `tools/check/ui_walk.cjs` (read-only: every page, feed and tab, light + dark) and `tools/check/ui_run.cjs` (one UI run of the App's current selection, then Results); `CODEGEN_BEARER` + the Chromium env from "Browser checks" below; pipe through `mask.py`. Dev post231 and post232: run PASS_WITH_OPEN_INPUTS, 0 model calls, walk 18 views clean.
 - **The tools (2026-12-01):** `tools/check/mask.py` for EVERY diagnostic over client files
   (AGENTS.md); `tools/check/robustness/run.sh` (prepare / one / all / compare / errors /
   cleanup; `diag.py` names the raising frame, `coldiff.py` the moved columns);
@@ -61,23 +53,30 @@ no worktrees).
 - **Docs out:** the user manual = Workspace `code-gen-agent-documentation.docx`; model
   comparisons = `docs/MODEL_COMPARISON.md`. Text Soham pastes: plain paragraphs, his voice;
   his daily update = "MM/DD/YYYY Updates:" / "MM/DD/YYYY Action Items:" lines, no
-  container / VM chatter (2026-12-01).
+  container / VM chatter (2026-12-01); HIS work only - a report he pastes may be a
+  colleague's (2026-12-02: Arjun's STTM-agent lines).
 
 **Open, in order:**
--10. **The robustness check (2026-11-30; CLAUDE_HISTORY §[H34]):** meaning-preserving edits of
-   the 17 pairs (mock, /tmp; `tools/check/robustness/run.sh all`, `run.sh errors <m>`,
-   `diag.py` for the raising frame, `run.sh cleanup`). Fixed 2026-12-01 (pushed, NOT
-   deployed): post226 LOB-table headers by the shared key, post227 a fixed-width STTM with
-   no starts = FAIL with a clear message (Soham: "stop clearly"), post228 side sheets read at
-   their headers' columns, post229 the segmented metadata block wherever it starts.
-   Then (2026-12-01, pushed, NOT deployed): post230 flags the fallback
-   (`segmented_family_fallback:` in the review copy; Soham picked option 1 of the ranking),
-   post231 matches the segmented reader's headers by the shared key and narrows the flag to
-   a sheet whose metadata block reads (pair_05 / pair_16 were false alarms); (d) DONE - every
-   header-edit difference was the edit tool rewriting VALUE cells (fixed: label-only strings,
-   `f48352b`). Left: option 2 of the ranking - the general reader reading recycle + audit
-   order the segmented way (measure reach on the staging uploads first; Soham's call); a
-   full `run.sh all` re-run on all 17 pairs with the fixed tool.
+-12. **DAB for Workflow runs (Nikshit's request, 2026-12-02) - ASSESSED, NOT BUILT** (build on
+   Soham's / the framework owner's written yes). Model = ACFC's vendor-ingestion bundle (same
+   in D1 / A2 / PR): one job file per feed, one task calling the shared STG-STD ingestion
+   wrapper notebook; per feed only the job name and project = process_name change; targets,
+   run_as, permissions, hosts live in the bundle's own databricks.yml. Shape + workspace
+   facts: state `codegen-state/notes/` (client terms). Sent (Soham, to Rama / Aruna): (1) is
+   that the right bundle, (2) job file vs whole bundle, (3) project / process_name = the
+   IIG's PROCESS_NAME?, (4) the WF_<FEED>_DATA_INGESTION <FEED> rule. Likely ~1 version: a
+   job-file template + a parse / shape gate check; generated only when the orchestrator is
+   workflow. `environments/*.yaml` take no host / run_as keys (extra=forbid) - add with it.
+   FYI for ACFC: in D1 two live jobs drift from their YAML, one feed is deployed twice.
+-11. **The re-ask of blank layout questions (UX REQUEST, Soham's call):** the tester's
+   2026-11-30 staging run was abandoned 11 s after the dialog re-asked the 2 of 4 questions
+   left blank (by design; logs + local repro, CLAUDE_HISTORY §[H36]); the dialog does not say
+   blanks come back - a note there only on Soham's yes.
+-10. **The robustness check (2026-11-30; CLAUDE_HISTORY §[H34] / §[H35]):** meaning-preserving
+   edits of the 17 pairs (mock, /tmp; `tools/check/robustness/run.sh`). Its fixes post225-231
+   are ON STAGING (c46686f, 2026-12-02). Left: option 2 of the ranking - the general reader
+   reading recycle + audit order the segmented way (measure reach on the staging uploads
+   first; Soham's call); a full `run.sh all` re-run on all 17 pairs with the fixed tool.
 -9. **Soham's two defaults - now two confirmations for Lokesh** (the 2026-11-23 review;
    explained again 2026-12-01, Soham leans to keeping both): post214's
    MandatoryColumnCheckRule on every feed - the tester asked for it as a standard rule on
@@ -91,36 +90,10 @@ no worktrees).
    (2026-12-01, reach on pairs 1-17): nothing to fix now; notebook v2 runs the rule as the
    null check (no literal "NULL" reject - only if the notebook is used for loads); the
    error-code reader reads its header in row 1 only (0 of 17 FRDs have an error table).
--8. **post220 (a standard COMMENT for each audit column; the tester's request, Soham's
-   yes 2026-11-24) - ON STAGING (13cd550, health + smoke green; post219 with it):** acfc_prx `audit_column_comments` (LOB
-   'Line of Business'; SRC_FILE_NAME / REC_* = the SFMC production DDL's wording).
-   Both suites green (2782 / 2415); pair check 1-17 vs post219: same outcomes, DDL
-   COMMENTs on 9 pairs (BUG_FIX_LOG post220). If the tester wants other wording: edit
-   the config texts only. Her pair's remaining blank column (post217: 5 per table, 4
-   audit): her own run was not stored; pair_16 (her template) has none left. Her
-   re-run on staging is the check - Soham sent her the message 2026-11-24; waiting on
-   her reply (wording / any column still blank).
--7. **post217 (FieldDescription -> DDL column COMMENT) ON STAGING (3fb28aa) and post218 (P3:
-   one card per feed, plain words, "Fills in the IIG") ON STAGING (05f9139), 2026-11-23;
-   health + smoke green each.** The first tester was told to re-run her file (message
-   drafted for Soham 2026-11-23). Her audit-column COMMENT question = a REQUEST: only on a
-   yes. The P3 screenshots: Workspace `codegen/p3_screenshots/` (synthetic; one card per
-   image - a full-page shot is unreadable in the Workspace preview).
-   **P4 DONE 2026-11-24** (`docs/acfc/P4_QUESTION_COUNT_2026-11-24.md`, pairs 1-17, mock,
-   no answers): dialog 40 -> 39 questions, 649 -> 64 choices (pairs 8 / 9 / 10 move);
-   run's blocking keys 23 -> 57, all of it pair_17's 34 post213 standard-type questions
-   on cells with ONE identical text -> **post221 groups them (Soham's word): pair_17
-   34 -> 1, open 38 -> 5; both suites green (2787 / 2420); pair check: only pair_17
-   moved. ON STAGING (a3ad97f, health + smoke green).** The numbers go in the next report.
-   The testers' note on post221 (+ post220's audit comments) drafted for Soham
-   2026-11-24 - their re-runs are the check; feedback sorted before any code.
--6. **post219 (the review's dead `fieldname` synonym) - ON STAGING with post220 (13cd550):** both suites
-   green (2777 / 2410); pair check 1-17 vs post218: same outcomes, no artefact change (17
-   report .md lines = the "Produced by" code path). Shipped 2026-11-24 with post220
-   (no behaviour change). pairs 14-17 = the 4 staging uploads (of 14) the agent's own
-   content pairing pairs with one FRD (READMEs: shas + rule; NOT necessarily pairs A / B / C,
-   which were never recorded); 9 more uploads match several FRDs - pair them only on
-   Soham's / the testers' word.
+-8. **post217-post221 testers' re-runs (on staging since 2026-11-23 / 24):** the first tester's
+   re-run of her file (post217 COMMENTs, post220 audit-column COMMENTs) and the post221
+   note are the check - waiting on her reply; her audit-column wording = config texts only.
+   Detail: CLAUDE_HISTORY "Retired RESTART.md block (2026-12-03)".
 -5. **The 2026-11-23 review of the week's fixes:** its two calls = item -9; left: fold the two
    archive label lists and post196 / post197's passes into READER_GENERALIZATION Phase 1.
 -4. **post215 (Feedback on the App) ON STAGING:** no submissions yet (2026-11-23: no

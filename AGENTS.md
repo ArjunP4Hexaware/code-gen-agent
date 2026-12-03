@@ -80,7 +80,7 @@ as the Databricks App `codegen-agent` and through the container harness (`docs/R
   pair, outcome and counts only; a live CLI / harness run on client pairs outside the App
   still follows the client-document process; mock runs need none. Real client documents (and `IIG test cells.xlsx`) are read in place,
   outputs go to a scratch dir, and only SCORES are reported — never copy client names or
-  values into the repo, commits or replies. A diagnostic over client files masks WHOLE names
+  values into the repo, commits or replies. A diagnostic over client files - or workspace metadata: job / bundle / notebook names, 2026-12-02 - masks WHOLE names
   (`s/[A-Za-z0-9_]+/w/g`), never prints profile keys or file names raw - client file names
   contain SPACES, so a mask on `[^ ]+\.docx` leaks them (2026-11-23): mask every word of the
   line (or every word not found in the repo's own `src/` / `config/` - those are
@@ -132,8 +132,9 @@ as the Databricks App `codegen-agent` and through the container harness (`docs/R
 - **Other workspaces are out of reach from this container:** it runs as an App in workspace
   `4812116803419068`, and another workspace refuses its calls even with a valid login
   ("Cert validation failed ... trusted workload checks did not pass", seen 2026-11-03) -
-  a security policy: never route around it; ask Soham to look in that workspace's UI or
-  run the CLI from his own machine.
+  a security policy: never route around it; ask Soham to look in that workspace's UI, run
+  the CLI from his own machine, or run a read-only Genie Code prompt there (2026-12-02;
+  the values it returns go to the state folder, never git).
 - **Pushing / deploying / the App's identity and grants / gotchas:** `docs/PROCEDURES.md`
   (moved verbatim 2026-11-10). Deploy with `/ship-dev` and, on Soham's word only,
   `/ship-staging` (`tools/check/ship.sh`); the 12-pair check is `/pair-check`
@@ -182,7 +183,9 @@ as the Databricks App `codegen-agent` and through the container harness (`docs/R
   feed, never the pair (post227's first placement).
   Name a break's cause only after tracing the frame that raised it (a wrapper on
   `run_errors.located`, file::function only) - 2026-11-30's first guess was wrong.
-  Reproduce a tester's bug on THEIR documents first (mock, /tmp); a pair worth keeping
+  Reproduce a tester's bug on THEIR documents first (mock, /tmp, with the App's state config:
+  `tools/check/staging_repro.sh`); capture `/api/demo/status` BEFORE cancelling a paused run -
+  a cancel clears its questions and answers (2026-12-02); a pair worth keeping
   for re-tests goes to the Workspace `frd_sttm_pairs/pair_<n>` with a README (pair_13 =
   2026-11-16), never the repo. A UI bug found by reading code is confirmed only after
   tracing which component renders that item (2026-11-25: a "From the FRD" label claimed

@@ -5838,3 +5838,103 @@ restored checkout comes back on `main`: read RESTART AFTER the bootstrap. `git f
    `archive_line_labels`) and post196 / post197's passes into READER_GENERALIZATION Phase 1.
    The review's own flaw (Soham caught it): "0 of 12 pairs moved" was read as "unneeded" -
    the rubric fixed in AGENTS.md ("Tester feedback is sorted BEFORE any code").
+
+## §[H36] Session 2026-12-02 / 03: post225-post232 shipped, browser checks, a tester's abandoned run, post232, the DAB request
+
+**Shipped.** Dev `codegen-agent` started (Soham's "go for it"), `/ship-dev` post231 (ccd6da5),
+then 828a49c; staging held - its App sat in `needs_layout` (a tester's run paused since
+2026-11-30 21:44 UTC). post232 fixed (below), both suites (2898 / 2531), pair check 1-17
+(same outcomes, 394 / 394 files, only the side-specific "Produced by" + "environment ...
+from <state path>" lines), `/ship-dev` 9174559 + `ui_run` / `ui_walk` green, `/ship-staging`
+(main c46686f, health post232, smoke green). Dev STOPPED afterwards on Soham's word.
+
+**Browser checks** (`tools/check/ui_walk.cjs` read-only, `ui_run.cjs` one UI run): the App
+had no served feeds after a deploy, so the first walk proved only the empty pages - the run
+script drives Generate -> Confirm -> Results. Dev post231 / post232: PASS_WITH_OPEN_INPUTS,
+0 model calls (layout from the documents, Layer 2 skip), 18 views, 0 errors.
+
+**The tester's abandoned staging run.** Soham: "You can safely ship" -> the paused run was
+cancelled (`/api/demo/cancel`); a moment later "wait ... I have to assume a bug occurred.
+Check the run in detail". The cancel had cleared the run's questions + answers (memory
+only, never stored) - **slip: capture `/api/demo/status` (stages, question shapes) BEFORE a
+cancel** (now in AGENTS.md). Rebuilt from the App's logs (`databricks apps logs`, masked):
+4 questions (all FRD typed: source system, domain, stage + standard load strategy), an
+answer at 21:43:33, ONE new stage 28 s later, a smaller question set, the page closed 11 s
+after. Local repro on post224 with the tester's pair: answering all 4 finishes; answering 2
+of 4 gives exactly that signature - the re-ask of blanks, by design (UX request: RESTART
+-11). Found on the way: a typed load strategy in any spelling but the literal ("Full
+Load" - a config synonym -, "merge", lower case) crashed the run (raw FrdContract
+ValidationError) -> **post232** (BUG_FIX_LOG). Soham: "Fix the crash first, then ship both".
+Repro slips: (1) a first local run WITHOUT staging's state config asked for
+`storage_account` - a false lead (staging's D1 profile is complete): reproduce with the
+App's state (`tools/check/staging_repro.sh` copies selection, codegen-state, layout cache);
+(2) a Workspace folder exported as a FILE (zip) broke the copied layout cache - the
+script copies folders recursively; (3) the two suites started in one shell line: the D1 one
+never started (its log path missing) - read BOTH logs before claiming green.
+
+**The DAB request (Nikshit).** Assessed, not built. Soham told Nikshit "the codebase doesn't
+assume ADF" - it does (`engineering_standards.pipeline_orchestrator: adf`, PL_ unless the
+run picks Workflow; post187, Lokesh's rule); corrected. Nikshit: DAB = Databricks Workflow;
+"we will keep that option of ADF vs WF". Other workspaces: the container is refused (trusted
+workload checks) - Soham's idea, **Genie Code prompts run by him in A2 / PR** (read-only,
+fixed output format). Findings (all three agree): ACFC deploys its WF_ jobs from bundles (D1
+106 / 123, A2 104 / 104, PR 97 / 137), one service principal per bundle; the model =
+the vendor-ingestion bundle - one job per feed, one task calling the shared STG-STD
+ingestion wrapper notebook, the feed chosen by project = process_name (no PIPELINE_ID /
+GROUP_ID); per feed only name + project + process_name change. Facts and shape: state
+`codegen-state/notes/` (client terms). Environment profiles take no host / run_as keys
+(extra=forbid) - writing them there would have broken the App's config load. Nikshit: ask
+Rama / Aruna for a framework bundle; the four questions went to them (RESTART -12).
+**Slip:** a grouping script printed bundle folder names unmasked (a regex took the wrong
+path segment) - workspace metadata (job / bundle / notebook names) is client text: mask it
+like document text (AGENTS.md).
+
+**Daily report:** the pasted 12/02 lines were Arjun's (STTM agent) - Soham's report carries
+his CodeGen work only (RESTART "Docs out").
+
+### Retired RESTART.md block (2026-12-03)
+
+-8. **post220 (a standard COMMENT for each audit column; the tester's request, Soham's
+   yes 2026-11-24) - ON STAGING (13cd550, health + smoke green; post219 with it):** acfc_prx `audit_column_comments` (LOB
+   'Line of Business'; SRC_FILE_NAME / REC_* = the SFMC production DDL's wording).
+   Both suites green (2782 / 2415); pair check 1-17 vs post219: same outcomes, DDL
+   COMMENTs on 9 pairs (BUG_FIX_LOG post220). If the tester wants other wording: edit
+   the config texts only. Her pair's remaining blank column (post217: 5 per table, 4
+   audit): her own run was not stored; pair_16 (her template) has none left. Her
+   re-run on staging is the check - Soham sent her the message 2026-11-24; waiting on
+   her reply (wording / any column still blank).
+-7. **post217 (FieldDescription -> DDL column COMMENT) ON STAGING (3fb28aa) and post218 (P3:
+   one card per feed, plain words, "Fills in the IIG") ON STAGING (05f9139), 2026-11-23;
+   health + smoke green each.** The first tester was told to re-run her file (message
+   drafted for Soham 2026-11-23). Her audit-column COMMENT question = a REQUEST: only on a
+   yes. The P3 screenshots: Workspace `codegen/p3_screenshots/` (synthetic; one card per
+   image - a full-page shot is unreadable in the Workspace preview).
+   **P4 DONE 2026-11-24** (`docs/acfc/P4_QUESTION_COUNT_2026-11-24.md`, pairs 1-17, mock,
+   no answers): dialog 40 -> 39 questions, 649 -> 64 choices (pairs 8 / 9 / 10 move);
+   run's blocking keys 23 -> 57, all of it pair_17's 34 post213 standard-type questions
+   on cells with ONE identical text -> **post221 groups them (Soham's word): pair_17
+   34 -> 1, open 38 -> 5; both suites green (2787 / 2420); pair check: only pair_17
+   moved. ON STAGING (a3ad97f, health + smoke green).** The numbers go in the next report.
+   The testers' note on post221 (+ post220's audit comments) drafted for Soham
+   2026-11-24 - their re-runs are the check; feedback sorted before any code.
+-6. **post219 (the review's dead `fieldname` synonym) - ON STAGING with post220 (13cd550):** both suites
+   green (2777 / 2410); pair check 1-17 vs post218: same outcomes, no artefact change (17
+   report .md lines = the "Produced by" code path). Shipped 2026-11-24 with post220
+   (no behaviour change). pairs 14-17 = the 4 staging uploads (of 14) the agent's own
+   content pairing pairs with one FRD (READMEs: shas + rule; NOT necessarily pairs A / B / C,
+   which were never recorded); 9 more uploads match several FRDs - pair them only on
+   Soham's / the testers' word.
+-10. **The robustness check (2026-11-30; CLAUDE_HISTORY §[H34]):** meaning-preserving edits of
+   the 17 pairs (mock, /tmp; `tools/check/robustness/run.sh all`, `run.sh errors <m>`,
+   `diag.py` for the raising frame, `run.sh cleanup`). Fixed 2026-12-01, ON STAGING since
+   2026-12-02 (c46686f): post226 LOB-table headers by the shared key, post227 a fixed-width STTM with
+   no starts = FAIL with a clear message (Soham: "stop clearly"), post228 side sheets read at
+   their headers' columns, post229 the segmented metadata block wherever it starts.
+   Then post230 flags the fallback
+   (`segmented_family_fallback:` in the review copy; Soham picked option 1 of the ranking),
+   post231 matches the segmented reader's headers by the shared key and narrows the flag to
+   a sheet whose metadata block reads (pair_05 / pair_16 were false alarms); (d) DONE - every
+   header-edit difference was the edit tool rewriting VALUE cells (fixed: label-only strings,
+   `f48352b`). Left: option 2 of the ranking - the general reader reading recycle + audit
+   order the segmented way (measure reach on the staging uploads first; Soham's call); a
+   full `run.sh all` re-run on all 17 pairs with the fixed tool.

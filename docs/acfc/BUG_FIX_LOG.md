@@ -63,10 +63,10 @@ number.
 - **Verified:** both suites on `fadf6d0` (`.venv` 2898 passed, `.venv-d1` 2531); ruff
   clean; the 17-pair check alone as above; the tester's pair locally on post232: "Full
   Load" / "Merge" -> PASS_WITH_OPEN_INPUTS, "Incremental" -> that layer asked again with
-  the new reason.
+  the new reason; dev after the deploy: `ui_run` PASS_WITH_OPEN_INPUTS, `ui_walk` 18 views clean.
 - **Revert:** restore step a's old `load_strategy` branch (record the typed value) and drop
   `_UNREAD_STRATEGY_REASON` and the `strategy_reading` import in `run`.
-- **Deployed:** not yet.
+- **Deployed:** dev 9174559 2026-12-02 (post232; post231 was on dev from ccd6da5); staging c46686f (`main`) 2026-12-02 - health post232, smoke green.
 
 ---
 
@@ -100,7 +100,7 @@ number.
   ruff clean; the 17-pair check alone as above; robustness as above.
 - **Revert:** `_hkey` -> `_norm` in the listed functions; for the narrowing, merge the two
   `try` blocks of `_segmented_family` back into one.
-- **Deployed:** not yet.
+- **Deployed:** dev 9174559 2026-12-02 (post232; post231 was on dev from ccd6da5); staging c46686f (`main`) 2026-12-02 - health post232, smoke green.
 
 ## 0.5.8.post230 — robustness check: the general reader taking a segmented STTM was silent
 
@@ -124,7 +124,7 @@ number.
   block disabled.
 - **Verified:** as post231 (shipped together).
 - **Revert:** drop the `SEGMENTED_FALLBACK_NOTE` block in `generic.py` and the config prefix.
-- **Deployed:** not yet.
+- **Deployed:** dev 9174559 2026-12-02 (post232; post231 was on dev from ccd6da5); staging c46686f (`main`) 2026-12-02 - health post232, smoke green.
 
 ## 0.5.8.post229 — robustness check: an empty column A made a segmented STTM read by the other reader
 
@@ -157,7 +157,7 @@ number.
   change (the 17 report "produced by" lines = each side's code path; 13 build stamps);
   robustness re-run as above.
 - **Revert:** restore `row[0]` / `row[1]` in the two functions (drop `_label_pair`).
-- **Deployed:** not yet.
+- **Deployed:** dev 9174559 2026-12-02 (post232; post231 was on dev from ccd6da5); staging c46686f (`main`) 2026-12-02 - health post232, smoke green.
 
 ## 0.5.8.post228 — robustness check: an STTM side sheet read one column off
 
@@ -186,7 +186,7 @@ number.
   change (the 17 report "produced by" lines = each side's code path; 13 build stamps);
   robustness re-run as above.
 - **Revert:** `_read_auxiliary` back to `row[: len(sp.headers)]` (drop `_auxiliary_columns`).
-- **Deployed:** not yet.
+- **Deployed:** dev 9174559 2026-12-02 (post232; post231 was on dev from ccd6da5); staging c46686f (`main`) 2026-12-02 - health post232, smoke green.
 
 ## 0.5.8.post227 — robustness check: a fixed-width STTM with no start positions CRASHED
 
@@ -219,7 +219,7 @@ number.
   change (the 17 report "produced by" lines = each side's code path; 13 build stamps);
   robustness re-run as above.
 - **Revert:** remove the `check_fixed_width_starts` block in `GenerateRun.feed`.
-- **Deployed:** not yet.
+- **Deployed:** dev 9174559 2026-12-02 (post232; post231 was on dev from ccd6da5); staging c46686f (`main`) 2026-12-02 - health post232, smoke green.
 
 ## 0.5.8.post226 — robustness check: an FRD LOB table with "LOB:" headers dropped silently
 
@@ -244,7 +244,7 @@ number.
   change (the 17 report "produced by" lines = each side's code path; 13 build stamps);
   robustness re-run as above.
 - **Revert:** `_norm_header` back to `re.sub(r"\s+", "", text).casefold()`.
-- **Deployed:** not yet.
+- **Deployed:** dev 9174559 2026-12-02 (post232; post231 was on dev from ccd6da5); staging c46686f (`main`) 2026-12-02 - health post232, smoke green.
 
 ## 0.5.8.post225 — robustness check: an STTM's helper sheets broke on a title row or "LABEL:"
 
@@ -292,7 +292,7 @@ number.
   passed); ruff clean; scrub clean; the pair check and the robustness re-run above.
 - **Revert:** revert the post225 commit (no config switch: a header found in row 1 reads
   exactly as before).
-- **Deployed:** not yet.
+- **Deployed:** dev 9174559 2026-12-02 (post232; post231 was on dev from ccd6da5); staging c46686f (`main`) 2026-12-02 - health post232, smoke green.
 
 ## 0.5.8.post224 — SRC_FORMAT blank although the FRD states the format (no extension)
 

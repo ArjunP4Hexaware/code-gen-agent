@@ -72,6 +72,28 @@ no worktrees).
   lines, no container / VM chatter (2026-12-01); HIS work only - a report he pastes may be a
   colleague's (2026-12-02: Arjun's STTM-agent lines).
 
+**Decisions for Soham (the Friday list, 2026-12-04; /handoff replaces it each Friday).**
+Each: what - my recommendation - age. Older than two weeks: re-ask or drop.
+- D1 Re-ask Lokesh: the Abbreviation List v28 + standards docs (item 5) - only notebook-mode
+  names wait on it; recommend re-ask once, else drop - 21 days.
+- D2 Venu's DDL-tests pick (item 0) - recommend option 1 ("Open in Databricks", no rule
+  change); re-ask Venu - ~16 days.
+- D3 READER_GENERALIZATION phases 0-1 (item 2; no output change) - recommend YES - 17 days.
+- D4 Health review (item 1): (c) private imports -> a public module YES; (d) remove
+  `emit/rfc.py` + the `dml:` section YES; (e) the header-key merge LATER (moves matches) -
+  16 days.
+- D5 Tracker calls (item 3): #12 drop the STGDELTA precision YES (tester's ask); #9/#10
+  fixed-width -> CSV + `|` as a cited constant YES; #14 / #16 / #3 / #2 wait on ACFC - 15 days.
+- D6 DL-006 (item 6): ask ACFC abfss vs a UC volume - recommend ASK (with Lokesh's two) - 3+ weeks.
+- D7 Lokesh's two confirmations (item -9) - re-send with D1 / D6 as one message - 11 days.
+- D8 Testers' re-runs of post217-221 + post233 (item -8) - one nudge Monday - 11 days.
+- D9 Feedback admins (item -4): the addresses for `feedback_admins.txt` - 11 days.
+- D10 PY-006 on pair_12 (item 8), NO_OF_CYCLE_PER_DAY "1" on pairs 11 / 12 (item 11) -
+  recommend LEAVE AS IS until a tester reports it - 3+ weeks.
+- D11 Dev App: keep STOPPED (staging carries the testers) unless a dev check is needed.
+- D12 `codingapp` deploy (item 12) - recommend at the next quiet session end.
+- Not Soham's: the DAB files (Rama, item -12).
+
 **Open, in order:**
 -12. **DAB for Workflow runs (Nikshit's request, 2026-12-02) - ASSESSED, NOT BUILT** (build on
    Soham's / the framework owner's written yes). **2026-12-03, Rama:** the bundle YAML holds

@@ -83,8 +83,8 @@ as the Databricks App `codegen-agent` and through the container harness (`docs/R
   values into the repo, commits or replies. A diagnostic over client files - or workspace metadata: job / bundle / notebook names, 2026-12-02 - masks WHOLE names
   (`s/[A-Za-z0-9_]+/w/g`), never prints profile keys or file names raw - client file names
   contain SPACES, so a mask on `[^ ]+\.docx` leaks them (2026-11-23): mask every word of the
-  line (or every word not found in the repo's own `src/` / `config/` - those are
-  already public; 2026-11-24), or print counts only. An answer KEY is client text too
+  line (or every word not found in the repo's own `src/` / `config/` / `tools/check/` -
+  those are already public; 2026-11-24, tools/check 2026-12-04), or print counts only. An answer KEY is client text too
   (`<sheet>/<layer>/<role>` and `sheets[...]` keys carry the STTM's sheet name): print
   its pattern (`[n]` for indices, the sheet masked), never the key raw (2026-11-24). Pipe
   such output through `tools/check/mask.py` (`mask_line` in a script) - never a hand-written
@@ -208,6 +208,10 @@ as the Databricks App `codegen-agent` and through the container harness (`docs/R
   The 12 pairs are the documents we could get, not a representative set: a 0-pair reach
   proves a change SAFE, never unneeded - judge reach by how many real uploads share the
   shape (e.g. post217's template: 0 of 12 pairs, 6 of 14 staging STTMs).
+- **One docs commit per version** (Soham, 2026-12-04; 50-73% of commits were docs-only):
+  the code commit, then ONE docs commit after its checks (BUG_FIX_LOG + CHANGELOG + RESTART,
+  "Deployed: not yet"), pushed together; the deploy line goes into the session's /handoff
+  commit, never a commit of its own. `tools/check/verify.sh` prints the reach summary.
 - **Every bug fix gets a `docs/acfc/BUG_FIX_LOG.md` entry before the push** (Soham,
   2026-11-16: a fix that moves the flow is how new bugs are made): root cause, the exact
   change (file :: function / config key), its reach in the 12-pair check (pairs, sheets,

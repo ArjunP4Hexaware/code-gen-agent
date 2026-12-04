@@ -10,6 +10,7 @@ DDL lines; counts only. Usage and the edit sets: the header of `run.sh`. Run it 
   letter) with the inserted column, so the check measures the agent, not a stale
   answers file (2026-12-04).
 - `compare.py`, `errors.py` - outcomes / values vs base; the masked first error.
+- `layout_bands.sh` / `.py` - one pair's bands per sheet (layer, columns, roles) base vs edits.
 - `diag.py` - which code frame raised (located() / TemplateGapError) for one pair.
 - `coldiff.py` - which IIG template columns / DDL line shapes moved for one pair.
 

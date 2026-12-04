@@ -9,3 +9,8 @@ copies after (`tools/check/robustness/run.sh cleanup`).
 
 - `dq_rules.py` - the DATA_QUALITY_RULES codeflow (NullCheckRule / MandatoryColumnCheckRule,
   MANDATORY_FIELD_LIST, error codes). 2026-12-01.
+- `trailing_roles.py` - recycle / DQ-mandatory headers placed inside a band (the shape a
+  column added after them could cut) or placed by no band; reads WORKBOOKS (a pairs dir or
+  the staging uploads), not a harness run. `TRAILING_DETAIL=1` prints counts and
+  coordinates per unplaced header - read its hits as false alarms first (an answered
+  layout or an open band-layer question explains them). 2026-12-04 (post233).

@@ -4,7 +4,7 @@ Where the work is now. Update this file at the end of a session; when a block st
 being current, move it to `docs/CLAUDE_HISTORY.md` (rules still in force go to
 `AGENTS.md`, the rules file - `CLAUDE.md` until 2026-11-03). What each version did: `CHANGELOG_ACFC.md`.
 
-## Start here (2026-12-03 late - staging = post232; main = d2f115e (tree = feature, docs only since post232); dev STOPPED on post232)
+## Start here (2026-12-04 - staging = post233; main = 795ac72 (tree = feature at post233, docs since); dev STOPPED on post232)
 
 **Who uses the agent: a data engineer, not a BSA** (the CodeGen Data Engineer Agent;
 AGENTS.md "Purpose") - write App text, review notes and manuals for that reader.
@@ -12,7 +12,7 @@ AGENTS.md "Purpose") - write App text, review notes and manuals for that reader.
 **First check:** after a reset: `~/bootstrap` (clones `feature/multi-table`), then the
 OAuth login (recipe below; a login code expires in minutes - paste the `localhost:8020`
 URL back at once). A restored checkout comes back on `main`: read RESTART AFTER the
-bootstrap. `git fetch` - `origin/feature/multi-table` = post232 + docs (no wip branches,
+bootstrap. `git fetch` - `origin/feature/multi-table` = post233 + docs (no wip branches,
 no worktrees).
 - **staging `codegen-agent-staging` = post233** (795ac72, 2026-12-04, health + smoke green; dev still post232, stopped). Before: post232 (`main` = c46686f, 2026-12-02, identical-tree
   merge; health + smoke green). **dev `codegen-agent`:** post232 (9174559, 2026-12-02, health
@@ -25,19 +25,25 @@ no worktrees).
   `segmented_family_fallback:`, post231 segmented headers by the shared key + the flag
   narrowed) and post232 (a typed load strategy read by the one reader; an unreadable one
   asked again - it crashed the run). Each: BUG_FIX_LOG entry (reach, revert).
-- **Open items -12 / -11 are new (2026-12-02):** the DAB request; the blank-question re-ask.
+- **Shipped 2026-12-04: post233** (staging only; dev stopped on post232) - a column between
+  two band titles is a rules band (the robustness Notes-column case; pair_06 now reads a
+  load-rule column there, no artefact change) + the dialog note that blanks come back.
+- **Open item -12 (2026-12-02):** the DAB request (-11, the re-ask note, built in post233).
   `tools/check/staging_repro.sh fetch /tmp/t/rp` re-runs a tester's staging case locally.
-- **The last session (2026-12-03, CLAUDE_HISTORY §[H37]): CodeGen one-slide decks (Workspace
+- **The last session (2026-12-04, CLAUDE_HISTORY §[H38]): the WSR's CodeGen panels + a
+  CodeGen Copilot plug-in slide (Workspace), robustness (b) traced to the TOOL, the
+  Notes-column cut fixed (post233) + its reach scan, the dialog note, post233 on staging.**
+- **The session before (2026-12-03, CLAUDE_HISTORY §[H37]): CodeGen one-slide decks (Workspace
   `presentations/codegen_agent/`, builder `tools/deck/`), Rama's DAB direction (item -12), the
   D1 drift jobs named in the state notes, the robustness re-run (item -10), main merged
   (d2f115e), the model calls listed, repo-private answered (needs Arjun: admin).**
-- **The session before (2026-12-02): post225-post232 shipped to dev + staging, the browser
+- **2026-12-02: post225-post232 shipped to dev + staging, the browser
   checks, the tester's abandoned staging run traced (post232's crash fixed; the re-ask is by
   design), the DAB request assessed with Genie Code in D1 / A2 / PR** - what it did:
   CHANGELOG_ACFC; why / decisions: CLAUDE_HISTORY §[H36] (before: §[H35], §[H34]).
-- **Every shipped version:** both suites green on the pushed tree (2026-12-02 post232: 2898 /
-  2531), the pair check alone where output can move. Pairs 1-17 by default: 7
-  PASS_WITH_OPEN_INPUTS, 6 NEEDS_ANSWERS, 2 GATE_FAIL, 2 FAIL (unchanged by post226-232).
+- **Every shipped version:** both suites green on the pushed tree (2026-12-04 post233: 2904 /
+  2537), the pair check alone where output can move. Pairs 1-17 by default: 7
+  PASS_WITH_OPEN_INPUTS, 6 NEEDS_ANSWERS, 2 GATE_FAIL, 2 FAIL (unchanged by post226-233).
 - **Other workspaces (A2 / PR): Genie Code**, run by Soham there, read-only prompts (the
   2026-12-02 ones: CLAUDE_HISTORY §[H36]); client values it returns go to the STATE
   folder's `codegen-state/notes/`, never git.
@@ -55,11 +61,15 @@ no worktrees).
   Workspace `frd_sttm_pairs/pair_13..17`.
 - **Tracker:** `tools/tracker/` (update scripts quote client text - chat + /tmp only).
 - **Docs out:** the user manual = Workspace `code-gen-agent-documentation.docx`; model
-  comparisons = `docs/MODEL_COMPARISON.md`. One-slide decks = Workspace `presentations/codegen_agent/`;
+  comparisons = `docs/MODEL_COMPARISON.md`. One-slide decks = Workspace `presentations/codegen_agent/`; the CodeGen Copilot plug-in
+  slide = Workspace `CodeGen_Agent_Copilot_Plugin.pptx` (rebuild: `tools/deck/swap_text.py
+  <STTM_Agent_Copilot_Plugin.pptx> tools/deck/codegen_copilot_edits.json <out>`); a weekly
+  status report's CodeGen panels: `tools/deck/swap_text.py` with an edits file in /tmp;
   rebuild: `tools/deck/build_codegen_onepagers.py <STTM arch pptx> <STTM conn pptx> <out>` (python-pptx
   in a /tmp venv), fit: `tools/deck/mock_render.py` (Carlito from the `fonts-crosextra-carlito` deb). Text Soham pastes: plain paragraphs, his voice;
-  his daily update = "MM/DD/YYYY Updates:" / "MM/DD/YYYY Action Items:" lines, no
-  container / VM chatter (2026-12-01); HIS work only - a report he pastes may be a
+  his daily update = "MM/DD/YYYY Updates:" (what he did TODAY) + "MM/DD/YYYY Action
+  Items:" (what he does on the NEXT WORKING DAY - a Friday's are the Monday's, 2026-12-04)
+  lines, no container / VM chatter (2026-12-01); HIS work only - a report he pastes may be a
   colleague's (2026-12-02: Arjun's STTM-agent lines).
 
 **Open, in order:**

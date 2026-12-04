@@ -1189,6 +1189,12 @@ export function ModesPage({
                   </section>
                 );
               })}
+              {/* post233 (the RESTART -11 UX request): a partial answer re-asks the blanks */}
+              <p className="hint" data-testid="blank-reask-note" style={{ marginTop: 10 }}>
+                If you answer some questions and leave others blank, Continue asks the blank
+                ones again. Proceed with unresolved goes on without them (left blank and
+                flagged).
+              </p>
               <div className="decision-row" style={{ marginTop: 10, flexWrap: "wrap" }}>
                 <button className="btn primary"
                         onClick={() => submitLayout(countPicks(picks) === 0)}

@@ -88,8 +88,16 @@ no worktrees).
    are ON STAGING (c46686f, 2026-12-02). **Re-run DONE 2026-12-03** (§[H37]): no crash; FRD
    edits clean; pair_01 / 13 FAIL on the tool's re-save (post227 stop, not a user case). Left:
    (a) a Notes column moves recycle + DQ values SILENTLY on pair_02 / pair_15 (pair_12 flagged)
-   = option 2 (measure reach on the staging uploads first; Soham's call); (b) trace pair_01's
-   NEEDS_ANSWERS under s_col_on_left (target_type read off by one, or the tool) - frame first.
+   = option 2, Soham's call. **Traced 2026-12-04:** a header after the last band opens a
+   one-column `rules` band there; the standard band shrinks and a Recycle Flag that sat as
+   its last column falls out of every band (`extract.generic._recycle` reads band roles
+   only). Reach (`tools/check/reach/trailing_roles.py`, synonym-only discovery): the at-risk
+   shape (A, the flag placed inside a band) = 1 of 37 pair workbooks, 1 of 16 staging
+   uploads; B (a recycle / DQ-mandatory header NO band places today) = 2 pair workbooks, 1
+   upload - NOT verified (legacy MAPPING- sheets read recycle elsewhere): read B's hits as
+   false alarms first, then decide. (b) DONE 2026-12-04: the TOOL - pair_1's saved
+   answers.yaml places roles by column index; s_col_on_left now shifts them
+   (`shift_answers.py`); pair_1 then reaches generate (the known re-save stop).
 -9. **Soham's two defaults - now two confirmations for Lokesh** (the 2026-11-23 review;
    explained again 2026-12-01, Soham leans to keeping both): post214's
    MandatoryColumnCheckRule on every feed - the tester asked for it as a standard rule on

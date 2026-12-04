@@ -4,6 +4,22 @@ What each version marker changes for a run inside ACFC. Newest first. Values tha
 must not enter git (storage account, containers, notebook names, status sets) are
 named by field only — see `docs/acfc/OVERLAY_FIELDS.md`.
 
+## 0.5.8.post233 — 2026-12-04 (a column between two band titles is read; the dialog says blanks come back)
+
+From the robustness check (s_notes_column): an STTM column between a band title's merged
+range and the next title - a Recycle Flag before a newly titled "Notes" column - sat in no
+band, so the recycle rule and the DQ rows that read it changed with no flag.
+`layout/discover.py :: _bands_from_band_row` now makes such a run of header-carrying
+columns a 'rules' band, as the columns after the last title already were; a blank
+separator column stays in none.
+
+The layout dialog (Generate page) says, above its buttons, that a partial answer asks the
+blank questions again and that Proceed with unresolved goes on without them (a tester left
+two of four blank and left when they came back, 2026-11-30).
+
+`tools/check/robustness/shift_answers.py` (s_col_on_left shifts saved column answers),
+`tools/check/reach/trailing_roles.py` (the reach scan), `tools/deck/swap_text.py`.
+
 ## 0.5.8.post232 — 2026-12-02 (a typed load strategy is read by the one reader)
 
 From a tester's paused staging run (2026-11-30): a load strategy TYPED in the layout

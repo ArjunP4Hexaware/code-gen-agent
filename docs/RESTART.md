@@ -4,7 +4,7 @@ Where the work is now. Update this file at the end of a session; when a block st
 being current, move it to `docs/CLAUDE_HISTORY.md` (rules still in force go to
 `AGENTS.md`, the rules file - `CLAUDE.md` until 2026-11-03). What each version did: `CHANGELOG_ACFC.md`.
 
-## Start here (2026-12-03 - staging = post232 (main c46686f); feature = post232 + docs; dev STOPPED on post232)
+## Start here (2026-12-03 late - staging = post232; main = d2f115e (tree = feature, docs only since post232); dev STOPPED on post232)
 
 **Who uses the agent: a data engineer, not a BSA** (the CodeGen Data Engineer Agent;
 AGENTS.md "Purpose") - write App text, review notes and manuals for that reader.
@@ -27,7 +27,11 @@ no worktrees).
   asked again - it crashed the run). Each: BUG_FIX_LOG entry (reach, revert).
 - **Open items -12 / -11 are new (2026-12-02):** the DAB request; the blank-question re-ask.
   `tools/check/staging_repro.sh fetch /tmp/t/rp` re-runs a tester's staging case locally.
-- **The last session (2026-12-02): post225-post232 shipped to dev + staging, the browser
+- **The last session (2026-12-03, CLAUDE_HISTORY §[H37]): CodeGen one-slide decks (Workspace
+  `presentations/codegen_agent/`, builder `tools/deck/`), Rama's DAB direction (item -12), the
+  D1 drift jobs named in the state notes, the robustness re-run (item -10), main merged
+  (d2f115e), the model calls listed, repo-private answered (needs Arjun: admin).**
+- **The session before (2026-12-02): post225-post232 shipped to dev + staging, the browser
   checks, the tester's abandoned staging run traced (post232's crash fixed; the re-ask is by
   design), the DAB request assessed with Genie Code in D1 / A2 / PR** - what it did:
   CHANGELOG_ACFC; why / decisions: CLAUDE_HISTORY §[H36] (before: §[H35], §[H34]).
@@ -51,14 +55,21 @@ no worktrees).
   Workspace `frd_sttm_pairs/pair_13..17`.
 - **Tracker:** `tools/tracker/` (update scripts quote client text - chat + /tmp only).
 - **Docs out:** the user manual = Workspace `code-gen-agent-documentation.docx`; model
-  comparisons = `docs/MODEL_COMPARISON.md`. Text Soham pastes: plain paragraphs, his voice;
+  comparisons = `docs/MODEL_COMPARISON.md`. One-slide decks = Workspace `presentations/codegen_agent/`;
+  rebuild: `tools/deck/build_codegen_onepagers.py <STTM arch pptx> <STTM conn pptx> <out>` (python-pptx
+  in a /tmp venv), fit: `tools/deck/mock_render.py` (Carlito from the `fonts-crosextra-carlito` deb). Text Soham pastes: plain paragraphs, his voice;
   his daily update = "MM/DD/YYYY Updates:" / "MM/DD/YYYY Action Items:" lines, no
   container / VM chatter (2026-12-01); HIS work only - a report he pastes may be a
   colleague's (2026-12-02: Arjun's STTM-agent lines).
 
 **Open, in order:**
 -12. **DAB for Workflow runs (Nikshit's request, 2026-12-02) - ASSESSED, NOT BUILT** (build on
-   Soham's / the framework owner's written yes). Model = ACFC's vendor-ingestion bundle (same
+   Soham's / the framework owner's written yes). **2026-12-03, Rama:** the bundle YAML holds
+   the permissions - no whole bundle; a downloadable per-feed template listed as "DAB
+   config". Proposed: `<FEED>_DAB_job.yml`, Workflow runs only, job name + project /
+   process_name from the feed, the rest cited constants / `${var.*}`. NEXT: the location of
+   the files Rama sent Soham + Soham's written yes (CLAUDE_HISTORY §[H37]). The drifted D1
+   jobs (names: state `codegen-state/notes/d1_drift_jobs_2026-12-03.md`) are not Soham's. Model = ACFC's vendor-ingestion bundle (same
    in D1 / A2 / PR): one job file per feed, one task calling the shared STG-STD ingestion
    wrapper notebook; per feed only the job name and project = process_name change; targets,
    run_as, permissions, hosts live in the bundle's own databricks.yml. Shape + workspace
@@ -70,13 +81,26 @@ no worktrees).
    FYI for ACFC: in D1 two live jobs drift from their YAML, one feed is deployed twice.
 -11. **The re-ask of blank layout questions (UX REQUEST, Soham's call):** the tester's
    2026-11-30 staging run was abandoned 11 s after the dialog re-asked the 2 of 4 questions
-   left blank (by design; logs + local repro, CLAUDE_HISTORY §[H36]); the dialog does not say
-   blanks come back - a note there only on Soham's yes.
+   left blank (by design; logs + local repro, CLAUDE_HISTORY §[H36]). **BUILT in post233**
+   (Soham's yes 2026-12-04): one line above the dialog's buttons - pushed, NOT deployed.
 -10. **The robustness check (2026-11-30; CLAUDE_HISTORY §[H34] / §[H35]):** meaning-preserving
    edits of the 17 pairs (mock, /tmp; `tools/check/robustness/run.sh`). Its fixes post225-231
-   are ON STAGING (c46686f, 2026-12-02). Left: option 2 of the ranking - the general reader
-   reading recycle + audit order the segmented way (measure reach on the staging uploads
-   first; Soham's call); a full `run.sh all` re-run on all 17 pairs with the fixed tool.
+   are ON STAGING (c46686f, 2026-12-02). **Re-run DONE 2026-12-03** (§[H37]): no crash; FRD
+   edits clean; pair_01 / 13 FAIL on the tool's re-save (post227 stop, not a user case). Left:
+   (a) a Notes column moves recycle + DQ values SILENTLY on pair_02 / pair_15 (pair_12 flagged)
+   = option 2, Soham's call. **Traced 2026-12-04:** a header after the last band opens a
+   one-column `rules` band there; the standard band shrinks and a Recycle Flag that sat as
+   its last column falls out of every band (`extract.generic._recycle` reads band roles
+   only). Reach (`tools/check/reach/trailing_roles.py`, synonym-only discovery): the at-risk
+   shape (A, the flag placed inside a band) = 1 of 37 pair workbooks, 1 of 16 staging
+   uploads. B (a recycle / DQ-mandatory header no band places) = 2 pair workbooks (pair 7,
+   pair 17), 1 upload (= pair 17's document) - BOTH FALSE ALARMS (2026-12-04,
+   `TRAILING_DETAIL=1`): pair 7's answered layout places it; pair 17's sheet has an OPEN
+   band-layer question (asked, not silent) and once answered the column is placed. So the
+   only real case is A + a column added after it: 1 upload today. **FIXED in post233**
+   (Soham's "fix what you can", 2026-12-04; BUG_FIX_LOG) - pushed, NOT deployed. (b) DONE 2026-12-04: the TOOL - pair_1's saved
+   answers.yaml places roles by column index; s_col_on_left now shifts them
+   (`shift_answers.py`); pair_1 then reaches generate (the known re-save stop).
 -9. **Soham's two defaults - now two confirmations for Lokesh** (the 2026-11-23 review;
    explained again 2026-12-01, Soham leans to keeping both): post214's
    MandatoryColumnCheckRule on every feed - the tester asked for it as a standard rule on

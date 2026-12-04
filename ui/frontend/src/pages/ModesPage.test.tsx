@@ -178,6 +178,9 @@ describe("blocking questions and the layout dialog", () => {
                            header: ["A", "B"], candidates: [{ col: 1, header: "A" }] }],
     });
     await renderPage();
+    // post233: the dialog says a partial answer re-asks the blanks
+    expect(host.querySelector('[data-testid="blank-reask-note"]')?.textContent)
+      .toContain("Continue asks the blank");
     const cont = button("Continue") as HTMLButtonElement;
     expect(cont.disabled).toBe(false);
     vi.mocked(fetch).mockImplementation(async (url: RequestInfo | URL, init?: RequestInit) => {

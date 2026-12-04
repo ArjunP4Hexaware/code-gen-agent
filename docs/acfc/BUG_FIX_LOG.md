@@ -29,6 +29,51 @@ number.
 
 ---
 
+## 0.5.8.post233 — robustness check: a column between two band titles was in no band
+
+- **Symptom:** the robustness check's s_notes_column edit (a "Notes" column after an STTM's
+  last band, titled in the band row too) moved ADLS_DELTA_INGESTION_DETAILS RECYCL_* and
+  DATA_QUALITY_RULES cells on pair_02 / pair_15 (1-2 cells per column) with no flag.
+- **Reproduced:** pair_02 / pair_15 copies, mock, post232 (`/tmp/t/rob`, deleted after):
+  the standard band shrank to its title's merged range and the Recycle Flag column after
+  it sat in no band; a synthetic sheet of the same shape (no client text) does the same.
+  "Notes" typed in the header row only: no change (the gap appears only with a new title).
+- **Root cause:** `layout/discover.py :: _bands_from_band_row` - a merged title ends its
+  band at the merge; columns after the LAST title become a 'rules' band (the trailing
+  group), but header-carrying columns between a merged range and the NEXT title belonged
+  to no band. `extract/generic.py :: _recycle` reads the flag from band roles only.
+- **Change:** `_bands_from_band_row(..., header)`: each run of header-carrying columns
+  between two bands is a 'rules' band (the resolver places recycle / DQ-mandatory there as
+  it does after the last title); a blank separator column stays in no band. The caller
+  `_discover_mapping_sheet` passes the header row. Without a header nothing is added.
+- **Reach:** 17-pair check post232 vs post233 (alone, mock): same outcomes (7
+  PASS_WITH_OPEN_INPUTS / 6 NEEDS_ANSWERS / 2 GATE_FAIL / 2 FAIL), 394 / 394 files, NO IIG /
+  DDL / test-case file moved. One real change: pair_06, one STTM sheet - a load-rule column
+  between the source title's merged range and the stage title is now a rules band, so 4
+  audit columns get their `value_spec` from it in `sttm.contract.json` (transcribed rule
+  text; nothing downstream reads it into an artefact on that pair). The 17 report lines =
+  the side-specific "environment ... from <state path>" line (as in post232). Robustness
+  s_notes_column on post233: the RECYCL_* / DATA_QUALITY_RULES moves on pair_02 / pair_15
+  are gone; what still differs from the 2026-12-03 base is ACTIVE_START_DATE (the run date)
+  and pair_12 (flagged `segmented_family_fallback:`, unchanged). Staging uploads with the
+  at-risk shape: 1 of 16 (`tools/check/reach/trailing_roles.py`).
+- **Side effects:** pair_06's newly read load-rule column (above) - the document's own
+  cells, kept.
+- **Unchanged:** `_title_spans` / the label-group path (Chunk A); a title's merged range;
+  the trailing band after the last title; recycle-flag parsing. The robustness tool still
+  writes "Notes" into the band row (a stricter edit than a header-only Notes column).
+- **Tests:** `tests/test_band_gap_post233.py` (6): 3 failed with the fix absent (the
+  titled-Notes cases), 3 passed before and after (no Notes / header-only Notes / the
+  separator). The dialog note: `ModesPage.test.tsx` fails without it.
+- **Verified:** both suites on `df1b629` (`.venv` 2904 passed, `.venv-d1` 2537); ruff
+  clean; vitest 298 + tsc clean, dist rebuilt; the 17-pair check alone; the robustness
+  s_notes_column re-run. Not deployed (dev stopped; staging on Soham's word).
+- **Revert:** drop the `if header is not None:` gap block in `_bands_from_band_row` and the
+  `header` argument at its call.
+- **Deployed:** not yet
+
+---
+
 ## 0.5.8.post232 — staging tester run: a typed load strategy crashed the run
 
 - **Symptom:** found while tracing a tester's paused staging run (2026-11-30, post224;

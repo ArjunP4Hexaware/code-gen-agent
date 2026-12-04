@@ -50,6 +50,10 @@ one() {
       > "$R/mutate_$m.log" 2>&1 || { echo "$m: MUTATE FAILED"; tail -3 "$R/mutate_$m.log" | python3 -I "$REPO/tools/check/mask.py"; return 1; }
   fi
   cp -r "$R/src_state" "$R/state_$m"
+  if [ "$m" = s_col_on_left ]; then  # saved column answers move with the inserted column
+    "$REPO/.venv/bin/python" -I "$T/shift_answers.py" 1 "$R/pairs_$m" "$R/state_$m/answers" \
+      >> "$R/mutate_$m.log" 2>&1
+  fi
   ( cd /tmp && PYTHONUTF8=1 CODEGEN_NOTIFICATION_EMAILS=syn.dl.prodsupport@synthetic.example \
       timeout 3600 "$PY" "$REPO/scripts/container_harness.py" --pairs-dir "$R/pairs_$m" \
       --state-dir "$R/state_$m" --out "$R/out_$m" --work "$R/work_$m" --label "rob_$m" \

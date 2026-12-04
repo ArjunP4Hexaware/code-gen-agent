@@ -5938,3 +5938,46 @@ his CodeGen work only (RESTART "Docs out").
    `f48352b`). Left: option 2 of the ranking - the general reader reading recycle + audit
    order the segmented way (measure reach on the staging uploads first; Soham's call); a
    full `run.sh all` re-run on all 17 pairs with the fixed tool.
+
+## §[H37] Session 2026-12-03: CodeGen one-slide decks, the DAB config direction, D1 job drift, robustness re-run, main merged, the model calls
+
+- **Decks:** CodeGen versions of the STTM Agent's two one-slide decks (architecture, external
+  connections), built ON the STTM pptx files as templates (same background / logo / fonts;
+  text swapped shape by shape) by `tools/deck/build_codegen_onepagers.py`; fit checked with
+  `tools/deck/mock_render.py` (PIL + Carlito; no LibreOffice). Out: Workspace
+  `presentations/codegen_agent/CodeGen_Agent_{Architecture_One_Slide,External_Connections}.pptx`.
+  The architecture slide's model box lists the four call kinds (below). Three claims for Soham
+  to confirm before sharing: "CI/CD applies the DDL after approval" (the App's approval note),
+  "CodeGen checks the STTM Agent's layout (template v1.6)", the post232 footer.
+- **The model calls (answered from code, 2026-12-03):** (1) layout `complete_layout` - 0-1 per
+  STTM / FRD / VDD at the layout step, 0 when cached or synonyms read it; (2) `locate_line`
+  (post176) - 0-1 per refused FRD cell, cached by the cell's text; (3) `advise_layout` - only
+  on the data engineer's confirmed click while paused on questions; (4) Layer 2 - OFF.
+  Parse failures retry once (`max_attempts: 2`). Known pair = 0 calls; new pair 1-3.
+- **DAB:** Rama (to Soham, 2026-12-03): the bundle YAML carries permissions; generating the
+  whole bundle makes no sense - give the data engineers a downloadable template, listed as
+  **"DAB config"**. The example job Soham linked (this workspace) is one of the 7
+  `vendor_ingestion_wkfw` jobs and matches the 12-02 job-file shape. Proposed (not built):
+  `<FEED>_DAB_job.yml` per feed, Workflow runs only; job name + project / process_name from the
+  feed, the rest cited config constants / `${var.*}`; no databricks.yml / permissions / run_as.
+  Waiting on: the files Rama sent (location) + Soham's written yes.
+- **D1 drift:** the two drifted jobs + the duplicate feed are named (client terms) in the state
+  folder `codegen-state/notes/d1_drift_jobs_2026-12-03.md`. All bundle-deployed, created and run
+  as a service principal - not Soham; the user-folder notebook is not his folder. The 12-02
+  note's "process_name differs" did not reproduce (project = process_name on both).
+- **Robustness re-run** (`tools/check/robustness/run.sh all`, post232, 17 pairs x base + 11
+  edit sets, mock): no CRASHED anywhere (11/30 had crashes). FRD edits and s_header_case 17/17
+  unchanged. Every other STTM edit: pair_01 / pair_13 FAIL = `FixedWidthStartError` (post227's
+  stop; the TOOL's openpyxl re-save loses formula results - Excel keeps them; not a user case).
+  s_notes_column: recycle + DATA_QUALITY_RULES values move on pair_12 (36 cells / column, 32
+  DDL lines, FLAGGED `segmented_family_fallback:`) and SILENTLY on pair_02 / pair_15 (1-2 cells
+  / column, no flag) = option 2 of the ranking. s_col_on_left: pair_01 NEEDS_ANSWERS - the
+  target_type check reads 2-10% data types from the found column (off-by-one or the tool's
+  insert; NOT traced yet - trace the frame before calling it a bug). Copies in /tmp/t/rob
+  (deleted by a reset or `run.sh cleanup`).
+- **main merged on Soham's word** (2026-12-03): `d2f115e`, tree = feature 5752986 (docs only
+  since post232), fast-forward push. Staging not redeployed (no code change).
+- **Repo private?** Not possible from here: the repo is `ArjunP4Hexaware/code-gen-agent` and
+  Soham's login has WRITE, visibility needs ADMIN (Arjun). Before it goes private: the two
+  Apps deploy from this GitHub repo - their GitHub access must reach a private repo; test one
+  deploy after the switch. No Databricks Git folder on this repo under Soham's user.

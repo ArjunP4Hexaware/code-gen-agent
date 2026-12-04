@@ -825,7 +825,8 @@ def _discover_mapping_sheet(ws, disc: DiscoveryConfig, config: ExtractorConfig,
     _assign_layers(ws, groups, titles, header, header_index + 1, disc, band_layers or {})
     legacy: list[BandProfile] | None = None
     if legacy_found:
-        legacy = (_bands_from_band_row(ws, rows[band_index], band_index + 1, last_col, disc)
+        legacy = (_bands_from_band_row(ws, rows[band_index], band_index + 1, last_col, disc,
+                                       header)
                   if band_index is not None
                   else _bands_from_header_prefixes(header, last_col, disc))
     notes: list[str] = []
@@ -906,7 +907,8 @@ def _discover_mapping_sheet(ws, disc: DiscoveryConfig, config: ExtractorConfig,
 
 
 def _bands_from_band_row(ws, band_row: list, band_row_number: int, last_col: int,
-                         disc: DiscoveryConfig) -> list[BandProfile]:
+                         disc: DiscoveryConfig, header: list | None = None
+                         ) -> list[BandProfile]:
     labels = [(i + 1, text(c)) for i, c in enumerate(band_row) if text(c) is not None]
     merged = {r.min_col: r.max_col for r in ws.merged_cells.ranges
               if r.min_row == band_row_number and r.max_row == band_row_number}
@@ -922,6 +924,21 @@ def _bands_from_band_row(ws, band_row: list, band_row_number: int, last_col: int
         if layer is None:
             layer = "source" if position == 0 else "rules"
         bands.append(BandProfile(layer=layer, col_start=col, col_end=end, label=label))
+    # post233: a run of header-carrying columns between a title's merged range and the
+    # next title is a 'rules' band, as the columns after the last title are (below) - it
+    # was in NO band (a Recycle Flag there dropped silently). A blank separator column
+    # (no header) stays in none. Without the header row nothing is added.
+    if header is not None:
+        gaps: list[BandProfile] = []
+        for before, after in zip(bands, bands[1:], strict=False):
+            cols = [c for c in range(before.col_end + 1, after.col_start)
+                    if c - 1 < len(header) and text(header[c - 1]) is not None]
+            for c in cols:
+                if gaps and gaps[-1].col_end == c - 1:
+                    gaps[-1] = gaps[-1].model_copy(update={"col_end": c})
+                else:
+                    gaps.append(BandProfile(layer="rules", col_start=c, col_end=c, label=None))
+        bands = sorted([*bands, *gaps], key=lambda b: b.col_start)
     covered_to = max((b.col_end for b in bands), default=0)
     if last_col > covered_to:
         bands.append(BandProfile(layer="rules", col_start=covered_to + 1, col_end=last_col,

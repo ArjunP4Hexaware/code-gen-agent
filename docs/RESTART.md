@@ -81,8 +81,8 @@ no worktrees).
    FYI for ACFC: in D1 two live jobs drift from their YAML, one feed is deployed twice.
 -11. **The re-ask of blank layout questions (UX REQUEST, Soham's call):** the tester's
    2026-11-30 staging run was abandoned 11 s after the dialog re-asked the 2 of 4 questions
-   left blank (by design; logs + local repro, CLAUDE_HISTORY §[H36]); the dialog does not say
-   blanks come back - a note there only on Soham's yes.
+   left blank (by design; logs + local repro, CLAUDE_HISTORY §[H36]). **BUILT in post233**
+   (Soham's yes 2026-12-04): one line above the dialog's buttons - pushed, NOT deployed.
 -10. **The robustness check (2026-11-30; CLAUDE_HISTORY §[H34] / §[H35]):** meaning-preserving
    edits of the 17 pairs (mock, /tmp; `tools/check/robustness/run.sh`). Its fixes post225-231
    are ON STAGING (c46686f, 2026-12-02). **Re-run DONE 2026-12-03** (§[H37]): no crash; FRD
@@ -97,8 +97,8 @@ no worktrees).
    pair 17), 1 upload (= pair 17's document) - BOTH FALSE ALARMS (2026-12-04,
    `TRAILING_DETAIL=1`): pair 7's answered layout places it; pair 17's sheet has an OPEN
    band-layer question (asked, not silent) and once answered the column is placed. So the
-   only real case is A + a column added after it: 1 upload today. Fix = a reader change,
-   pair-checked; Soham's call. (b) DONE 2026-12-04: the TOOL - pair_1's saved
+   only real case is A + a column added after it: 1 upload today. **FIXED in post233**
+   (Soham's "fix what you can", 2026-12-04; BUG_FIX_LOG) - pushed, NOT deployed. (b) DONE 2026-12-04: the TOOL - pair_1's saved
    answers.yaml places roles by column index; s_col_on_left now shifts them
    (`shift_answers.py`); pair_1 then reaches generate (the known re-save stop).
 -9. **Soham's two defaults - now two confirmations for Lokesh** (the 2026-11-23 review;

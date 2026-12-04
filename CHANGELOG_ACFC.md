@@ -4,6 +4,17 @@ What each version marker changes for a run inside ACFC. Newest first. Values tha
 must not enter git (storage account, containers, notebook names, status sets) are
 named by field only — see `docs/acfc/OVERLAY_FIELDS.md`.
 
+## 0.5.8.post234 — 2026-12-04 (a `deck` extra; no App change)
+
+`pyproject.toml` gains the optional `deck` extra (python-pptx, pillow) for `tools/deck/`
+(the weekly status report builder `wsr_codegen.py`, `swap_text.py`, `dump_shapes.py`,
+`mock_render.py`); nothing in `src/` imports it and the App's requirements do not name it.
+Bumped because the pre-push guard counts any pyproject change as code. Generated output,
+the App and the run path are unchanged (no pair check needed; both suites green on the tree).
+Also in this push (tools / docs): `tools/check/verify.sh`, `tools/check/mask.py` knows
+`tools/check/` words, the /handoff daily update + Friday decision list, one docs commit
+per version (AGENTS.md), suites run one after the other (24 vs 28 min).
+
 ## 0.5.8.post233 — 2026-12-04 (a column between two band titles is read; the dialog says blanks come back)
 
 From the robustness check (s_notes_column): an STTM column between a band title's merged

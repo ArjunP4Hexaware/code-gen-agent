@@ -6019,3 +6019,17 @@ his CodeGen work only (RESTART "Docs out").
   to staging" -> 795ac72, health post233, smoke green. Dev stays stopped on post232.
 - **Text for Soham:** a ~15-min brief of the week for Raj; daily updates (rule now in
   RESTART: Updates = today, Action Items = the NEXT WORKING DAY - Friday -> Monday).
+
+## §[H39] Session 2026-12-04 (evening): D3 / D4 / D5 built, parked on wip at the close
+
+Soham: "yes to D3, D4 and D5". Built: D4(d) (post235 - the RFC emitter and the dml /
+emit_dml config removed; retired keys load with a notice), D4(c) (60 private cross-module
+names public, a guard test), D5 (#12 STGDELTA TGT_DATA_TYPE base types; #9 / #10
+fixed-width SRC_FORMAT CSV + '|' as a cited constant - knobs on in the ACFC overlay
+only), D3 Phase 0 started (the shape corpus, 9 replicas). The session closed mid-verify
+(post235: `.venv` suite green, D1 suite + pair check stopped): everything on
+`wip/post235`, `wip/d4c`, `wip/d3-corpus`; landing order and checks in RESTART "Parked on
+wip". Lessons: a mass rename needs its own oracle (every module imports + the inventory)
+before ruff is read - two renamer redos (continuation alignment; a same-named private
+helper in two modules); a hook (a) on ruff there was a false trigger (spiral-log).
+

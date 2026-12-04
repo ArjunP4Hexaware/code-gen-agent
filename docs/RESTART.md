@@ -13,7 +13,8 @@ AGENTS.md "Purpose") - write App text, review notes and manuals for that reader.
 OAuth login (recipe below; a login code expires in minutes - paste the `localhost:8020`
 URL back at once). A restored checkout comes back on `main`: read RESTART AFTER the
 bootstrap. `git fetch` - `origin/feature/multi-table` = post234 (the `deck` extra only - no App change, staging
-stays post233 until the next code version) + docs (no wip branches,
+stays post233 until the next code version) + docs. **THREE wip branches wait (2026-12-04 evening, D3 / D4 / D5 - read
+"Parked on wip" below FIRST)** (formerly: no wip branches,
 no worktrees).
 - **staging `codegen-agent-staging` = post233** (795ac72, 2026-12-04, health + smoke green; dev still post232, stopped). Before: post232 (`main` = c46686f, 2026-12-02, identical-tree
   merge; health + smoke green). **dev `codegen-agent`:** post232 (9174559, 2026-12-02, health
@@ -79,12 +80,14 @@ Each: what - my recommendation - age. Older than two weeks: re-ask or drop.
   names wait on it; recommend re-ask once, else drop - 21 days.
 - D2 Venu's DDL-tests pick (item 0) - recommend option 1 ("Open in Databricks", no rule
   change); re-ask Venu - ~16 days.
-- D3 READER_GENERALIZATION phases 0-1 (item 2; no output change) - recommend YES - 17 days.
+- D3 READER_GENERALIZATION phases 0-1 (item 2; no output change) - **YES (2026-12-04)**; Phase 0
+  started on `wip/d3-corpus` ("Parked on wip").
 - D4 Health review (item 1): (c) private imports -> a public module YES; (d) remove
   `emit/rfc.py` + the `dml:` section YES; (e) the header-key merge LATER (moves matches) -
-  16 days.
+  **(c) and (d) BUILT 2026-12-04, on `wip/d4c` / `wip/post235`, checks to finish.**
 - D5 Tracker calls (item 3): #12 drop the STGDELTA precision YES (tester's ask); #9/#10
-  fixed-width -> CSV + `|` as a cited constant YES; #14 / #16 / #3 / #2 wait on ACFC - 15 days.
+  fixed-width -> CSV + `|` as a cited constant YES; #14 / #16 / #3 / #2 wait on ACFC -
+  **#12 / #9 / #10 BUILT 2026-12-04 on `wip/d4c` (post236 to be), checks to finish.**
 - D6 DL-006 (item 6): ask ACFC abfss vs a UC volume - recommend ASK (with Lokesh's two) - 3+ weeks.
 - D7 Lokesh's two confirmations (item -9) - re-send with D1 / D6 as one message - 11 days.
 - D8 Testers' re-runs of post217-221 + post233 (item -8) - one nudge Monday - 11 days.
@@ -209,6 +212,54 @@ Each: what - my recommendation - age. Older than two weeks: re-ask or drop.
 15. **Model comparisons** (other vendors vs Opus 5.5): `docs/MODEL_COMPARISON.md` -
     Gemini 4 Neon (2026-11-20) and the GPT-6.2 Astra summary (2026-11-19); verdict both
     times: stay on Opus (the vendor rule). Add every new one there.
+
+### Parked on wip (2026-12-04 evening - Soham: "yes to D3, D4 and D5"; session closed mid-check)
+
+Nothing below is on `feature/multi-table` yet. Order to land them:
+1. **`wip/post235`** (15133c4, one commit on feature's b6491d2 - this docs commit sits
+   beside it: `git rebase origin/feature/multi-table` it first) - **D4(d)**: `emit/rfc.py`
+   + `test_m5_rfc_package.py` + m7's manifest test deleted; `DmlConfig` / `Config.dml` /
+   the profiles' `emit_dml` removed (config.py, config.yaml, conftest `with_dml`,
+   `tests/dml_on_overlay.yaml`); `config._drop_retired` lets an overlay that still sets
+   `dml:` / `emit_dml` load with one stderr notice (`tests/test_retired_dml_keys_d4d.py`,
+   revert-proven). AGENTS.md / pipeline.md / ACFC_DEPLOY.md lines updated in the same
+   commit. Version post235 already bumped. **Checks:** ruff clean, the `.venv` suite
+   2898 passed (exit 0); the `.venv-d1` suite and the pair check were STOPPED by the
+   close - run `tools/check/verify.sh` (expect no output change), then the one docs commit
+   (CHANGELOG post235 - not written yet; no BUG_FIX_LOG entry: not a bug fix), push.
+2. **`wip/d4c`** (3 commits on 15133c4) - **D4(c)**: 60 private cross-module names made
+   public (14 clashing ones qualified: `cell_text`, `norm_text`, `jinja_environment`,
+   `label_lookup`, `layout_sttm_facts`, `layout_vdd_facts`, `sheet_cell`,
+   `feed_frequency_cell`, `flow_notebook_kind`, `primary_key_columns`,
+   `owed_iig_template`, `is_fixed_width_format`, `feed_input_choices`,
+   `feed_lob_question`); metadata_template keeps its private `_cell`; `codegen._build`
+   stays (a generated module). Guard `tests/test_no_private_cross_imports_d4c.py` (fails
+   on the old tree) + `tools/check/private_imports.py`. **D5** on top: #12
+   (`tgt_data_type_style: base` - STGDELTA TGT_DATA_TYPE without precision) and #9 / #10
+   (`fixed_width_src_format: CSV`, `fixed_width_delimiter: "|"`, `fixed_width_citation`
+   required by a validator) - knobs off in config.yaml (the pair-1 golden unchanged), ON
+   in `config/overlays/acfc_env.yaml`; `metadata_template :: _stg_tgt_data_type_cell`,
+   `_fixed_width_constants`; a stated delimiter is never replaced; a differing extension
+   is noted (`iig_fixed_width_format:`). `tests/test_d5_tracker_9_10_12.py` (13; 6 fail
+   with only metadata_template.py reverted); `test_iig_cheap_misses` pin updated (post193
+   had kept TGT precision). Checked: ruff, 140 related tests. To land as **post236**:
+   cherry-pick onto feature after post235, bump, `verify.sh` (pairs - D5 MOVES output:
+   expect STGDELTA TGT_DATA_TYPE on decimal feeds + ADLS SRC_FORMAT / delimiter on
+   fixed-width feeds, e.g. pair_01 / pair_13) AND `PAIR_CHECK_MODE=notebook
+   tools/check/pair_check.sh run` (the notebook reads a fixed-width source with sep '|'
+   now), then BUG_FIX_LOG entries (#12, #9/#10 - reach, revert = the overlay lines) +
+   CHANGELOG + RESTART in one docs commit. Tell the tracker (#9, #10, #12) once shipped.
+3. **`wip/d3-corpus`** (caebabd, tests only, on feature b6491d2) - **D3 Phase 0 started**:
+   `tests/shape_corpus.py` (9 replicas: post168 172 175 179 192 196 197 207 233, each
+   reusing its own test's builder; readers frd / frd_direct / sttm) +
+   `tests/test_shape_corpus.py` (exit test + every catalogued version replicated or in
+   `MISSING` with a reason). Next: an STTM-contract reader kind and a pair reader kind,
+   then the 14 MISSING shapes (post156 160 161 180 183 189 209 225 228 229 118 57 84
+   176); then Phase 1 (the statement extractor + dump tool, coverage per field).
+   Version map (23 of 25 have a synthetic replica) from a read-only pass, every pointer
+   checked.
+- Spiral check 2026-12-04 (hook (a) on ruff during the D4(c) rename): a false trigger,
+  logged (`docs/spiral-log.md`, a known cause, a replay scenario).
 
 ## Recipes (tracked since 2026-11-10 - `tools/check/`, `/tmp` holds only copies)
 

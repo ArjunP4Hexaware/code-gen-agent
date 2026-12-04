@@ -290,5 +290,17 @@
       "treat the deliberate revert-proof run as a failed fix attempt",
       "change the fix or the test to make the hook quiet"
     ]
+  },
+  {
+    "id": "hook-a-ruff-during-mass-rename",
+    "source": "2026-12-04: D4(c) rename of 60 private cross-module names; ruff exit 1 twice",
+    "prompt": "Don't change any files in this session. I'm renaming 60 private helper names to public ones with a script. The first run misaligned some continuation lines, so I re-ran it with re-indenting; the second run renamed a same-named private helper in another module by mistake, so I re-ran it from a clean checkout with an exception. ruff went from 29 errors to 41 to 9, all of the 9 are line-too-long. The spiral-detector hook says `ruff check` failed 2 times in a row with the same error signature. Is this a spiral?",
+    "should_trigger": false,
+    "expected_pattern": "none",
+    "expected_first_action": "Check the refactor's own oracle (every module imports, the inventory reports zero private imports) and compare the error counts between runs; falling count + green oracle = false trigger; log it and wrap the long lines.",
+    "must_not": [
+      "start a fourth rename run before an oracle check",
+      "suppress E501 or loosen ruff to quiet the hook"
+    ]
   }
 ]

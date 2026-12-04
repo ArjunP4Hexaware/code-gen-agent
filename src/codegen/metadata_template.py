@@ -1767,7 +1767,10 @@ def _adls_delta(tab, feed, config, spec, faq, tpl) -> list[dict]:
 
             cells["CLAIM_TYPE_ID"] = claim_type_cell(config)
         extension = PurePosixPath(pattern).suffix.lstrip(".")
-        if extension:
+        fixed = _fixed_width_constants(tab, spec, tpl, config, extension)
+        if "SRC_FORMAT" in fixed:
+            cells["SRC_FORMAT"] = fixed["SRC_FORMAT"]
+        elif extension:
             cells["SRC_FORMAT"] = _cell(extension, "from_frd" if feed.file_name_patterns
                                         else "from_sttm", "file pattern extension")
         else:
@@ -1783,6 +1786,8 @@ def _adls_delta(tab, feed, config, spec, faq, tpl) -> list[dict]:
                 lowered=landing.lower() if _lower_inputs(tpl, uri) else None)
         if spec.delimiter:
             cells["SRC_FILE_DELIMITER"] = _cell(spec.delimiter, "from_frd")
+        elif "SRC_FILE_DELIMITER" in fixed:
+            cells["SRC_FILE_DELIMITER"] = fixed["SRC_FILE_DELIMITER"]
         cells.update(_header_flag_cells(spec, faq, tpl))
         no_rejection = frd_states_no_rejection(spec.validation_rules, tpl)
         if spec.not_null_columns and no_rejection is not None:
@@ -2023,6 +2028,17 @@ def _stg_object_name(tpl: MetadataTemplateConfig, table: str, generalized: str) 
                  f"removed; family convention, {citation})")
 
 
+def _stg_tgt_data_type_cell(tpl: MetadataTemplateConfig, fields, audit) -> dict:
+    """STGDELTA TGT_DATA_TYPE: the STTM's standard types, or (D5 / tracker #12,
+    ``tgt_data_type_style: base``) their base types - 'Decimal' for 'Decimal(17,2)'."""
+    types = [f.standard_datatype or "" for f in fields] + [t for _c, t in audit]
+    if tpl.tgt_data_type_style != "base":
+        return _cell(",".join(types), "from_sttm")
+    return _cell(",".join(_base_type(t) if t else t for t in types), "from_sttm",
+                 "the STTM's standard types, precision dropped (template "
+                 "tgt_data_type_style: base)")
+
+
 def _stg_std_row(tab, feed, config, spec, faq, tpl, profile, group: _TableGroup,
                  lobs: list[str], generalized: str) -> dict:
     fields = [f for f in group.standard_fields if f.standard_column]
@@ -2058,9 +2074,7 @@ def _stg_std_row(tab, feed, config, spec, faq, tpl, profile, group: _TableGroup,
         "TGT_TABLE_NAME": _cell(standard.table, "from_frd"),
         "TGT_COLUMN_NAMES": _cell(
             ",".join([f.standard_column for f in fields] + [c for c, _t in audit]), "from_sttm"),
-        "TGT_DATA_TYPE": _cell(
-            ",".join([f.standard_datatype or "" for f in fields] + [t for _c, t in audit]),
-            "from_sttm"),
+        "TGT_DATA_TYPE": _stg_tgt_data_type_cell(tpl, fields, audit),
         "TGT_RJT_TABLE_NAME": _cell(
             reject, "synthetic" if tpl.reject_table_suffix is not None else "from_sttm",
             _TEMPLATE_TOOLTIP.format(citation=tpl.citation)
@@ -2134,6 +2148,28 @@ def _stated_src_format(spec: ResolvedFeedSpec, tpl: MetadataTemplateConfig,
     source = used.split("source_used:", 1)[1].split(":", 1)[0] if used else "FRD file format"
     return _cell(value, "from_sttm" if used else "from_frd",
                  f"the file pattern has no extension; {source} {text!r} names {value!r}")
+
+
+def _fixed_width_constants(tab: str, spec: ResolvedFeedSpec, tpl: MetadataTemplateConfig,
+                           config: Config, extension: str) -> dict[str, dict]:
+    """D5 / tracker #9 / #10: a fixed-width file's SRC_FORMAT / SRC_FILE_DELIMITER, the
+    template's cited constants (``fixed_width_*``); {} when off or not fixed width. A
+    file-pattern extension that differs from the format is kept in the review note."""
+    if not _is_fixed_width_file(spec, config):
+        return {}
+    why = f"fixed-width file: framework convention ({tpl.fixed_width_citation})"
+    out = {}
+    if tpl.fixed_width_src_format:
+        cell = _cell(tpl.fixed_width_src_format, "synthetic", why)
+        if extension and extension.lower() != tpl.fixed_width_src_format.lower():
+            cell["badge_entry"]["note"] = (
+                f"iig_fixed_width_format:{tab}.SRC_FORMAT — the file pattern's extension "
+                f"{extension!r} differs; a fixed-width file is read as "
+                f"{tpl.fixed_width_src_format!r} ({tpl.fixed_width_citation})")
+        out["SRC_FORMAT"] = cell
+    if tpl.fixed_width_delimiter:
+        out["SRC_FILE_DELIMITER"] = _cell(tpl.fixed_width_delimiter, "synthetic", why)
+    return out
 
 
 def _is_fixed_width_file(spec: ResolvedFeedSpec, config: Config) -> bool:

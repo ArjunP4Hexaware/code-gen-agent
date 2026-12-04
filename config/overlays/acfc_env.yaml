@@ -699,6 +699,15 @@ metadata:
       # type after it. TGT_DATA_TYPE keeps the precision (the pair-1 golden's
       # 'Decimal(17,2)'); the DDL is unchanged.
       data_type_style: base
+      # D5 / tracker #12 (Soham, 2026-12-04: the tester's ask): STGDELTA TGT_DATA_TYPE in
+      # base types too ('Decimal', not 'Decimal(17,2)'); the DDL keeps the STTM's types.
+      tgt_data_type_style: base
+      # D5 / tracker #9 / #10 (Soham, 2026-12-04): a fixed-width file's ADLS row reads
+      # SRC_FORMAT CSV with delimiter '|' (the framework reads the line as one column and
+      # ADLS_FIXED_WIDTH_HANDLER slices it). A stated delimiter is never replaced.
+      fixed_width_src_format: CSV
+      fixed_width_delimiter: "|"
+      fixed_width_citation: "the client framework's fixed-width convention (incident tracker #9 / #10, agreed 2026-12-04)"
       always_blank: [PIPELINE_ID, PARENT_PIPELINE_ID, GROUP_ID, OBJECT_ID, SRC_CONNECTION_ID,
         TGT_STORAGE_ACCOUNT_NAME, DATABRICKS_WORKSPACE_URL, DATABRICKS_WORKSPACE_SECRET,
         DATABRICKS_CLUSTERID, CLUSTER_DETAILS_ID, TEMPLATE_ID, CREATED_DATE, UPDATED_DATE]

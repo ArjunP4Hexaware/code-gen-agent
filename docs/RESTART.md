@@ -12,7 +12,8 @@ AGENTS.md "Purpose") - write App text, review notes and manuals for that reader.
 **First check:** after a reset: `~/bootstrap` (clones `feature/multi-table`), then the
 OAuth login (recipe below; a login code expires in minutes - paste the `localhost:8020`
 URL back at once). A restored checkout comes back on `main`: read RESTART AFTER the
-bootstrap. `git fetch` - `origin/feature/multi-table` = post233 + docs (no wip branches,
+bootstrap. `git fetch` - `origin/feature/multi-table` = post234 (the `deck` extra only - no App change, staging
+stays post233 until the next code version) + docs (no wip branches,
 no worktrees).
 - **staging `codegen-agent-staging` = post233** (795ac72, 2026-12-04, health + smoke green; dev still post232, stopped). Before: post232 (`main` = c46686f, 2026-12-02, identical-tree
   merge; health + smoke green). **dev `codegen-agent`:** post232 (9174559, 2026-12-02, health

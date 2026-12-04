@@ -1,0 +1,220 @@
+[
+ {
+  "slide": 1,
+  "shape": "TextBox 2",
+  "lines": [
+   "CodeGen Agent in Copilot  |  The plug-in's architecture"
+  ]
+ },
+ {
+  "slide": 1,
+  "shape": "TextBox 5",
+  "lines": [
+   "Data engineers work in Copilot and Teams. The agent stays on Databricks, unchanged, behind a thin MCP adapter"
+  ]
+ },
+ {
+  "slide": 1,
+  "shape": "TextBox 6",
+  "lines": [
+   "A proposal, as of 4 Dec 2026. Read left to right; the data engineer's path runs along the bottom."
+  ]
+ },
+ {
+  "slide": 1,
+  "shape": "TextBox 16",
+  "lines": [
+   "The data engineer"
+  ]
+ },
+ {
+  "slide": 1,
+  "shape": "TextBox 19",
+  "lines": [
+   "In Teams or Copilot chat, where they already work. Signs in once with Entra ID"
+  ]
+ },
+ {
+  "slide": 1,
+  "shape": "TextBox 26",
+  "lines": [
+   "Instructions: what to ask the engineer and when",
+   "Uses the MCP server's six tools",
+   "Starts a run, then checks back on it",
+   "Shows the agent's questions as fixed choices",
+   "Returns links to the DDL, IIG and notebook"
+  ]
+ },
+ {
+  "slide": 1,
+  "shape": "TextBox 28",
+  "lines": [
+   "CodeGen Agent"
+  ]
+ },
+ {
+  "slide": 1,
+  "shape": "TextBox 29",
+  "lines": [
+   "a Databricks App, codegen-agent"
+  ]
+ },
+ {
+  "slide": 1,
+  "shape": "TextBox 35",
+  "lines": [
+   "In the same FastAPI app: nothing new to deploy. Returns statuses, questions, verdicts and links only"
+  ]
+ },
+ {
+  "slide": 1,
+  "shape": "TextBox 37",
+  "lines": [
+   "start_codegen_run"
+  ]
+ },
+ {
+  "slide": 1,
+  "shape": "TextBox 39",
+  "lines": [
+   "get_run_status"
+  ]
+ },
+ {
+  "slide": 1,
+  "shape": "TextBox 41",
+  "lines": [
+   "list_questions"
+  ]
+ },
+ {
+  "slide": 1,
+  "shape": "TextBox 43",
+  "lines": [
+   "answer_questions"
+  ]
+ },
+ {
+  "slide": 1,
+  "shape": "TextBox 45",
+  "lines": [
+   "get_feed_results"
+  ]
+ },
+ {
+  "slide": 1,
+  "shape": "TextBox 47",
+  "lines": [
+   "publish_artefacts"
+  ]
+ },
+ {
+  "slide": 1,
+  "shape": "TextBox 52",
+  "lines": [
+   "/api/demo, /api/feeds, /api/sharepoint: upload, run, questions, answers, results, publish"
+  ]
+ },
+ {
+  "slide": 1,
+  "shape": "TextBox 57",
+  "lines": [
+   "Templates write the DDL and IIG; model calls stay on Databricks"
+  ]
+ },
+ {
+  "slide": 1,
+  "shape": "TextBox 69",
+  "lines": [
+   "In: the approved FRD, STTM and VDD",
+   "Out: DDL, IIG workbook and notebook, per feed"
+  ]
+ },
+ {
+  "slide": 1,
+  "shape": "TextBox 75",
+  "lines": [
+   "The engineer reviews the IIG workbook here",
+   "Co-authoring and version history",
+   "Then takes the outputs on to deployment"
+  ]
+ },
+ {
+  "slide": 1,
+  "shape": "TextBox 83",
+  "lines": [
+   "A DATA ENGINEER'S PATH"
+  ]
+ },
+ {
+  "slide": 1,
+  "shape": "TextBox 86",
+  "lines": [
+   "In Copilot, with SharePoint links to the approved FRD and STTM"
+  ]
+ },
+ {
+  "slide": 1,
+  "shape": "TextBox 89",
+  "lines": [
+   "The agent starts the run and checks back: it can take minutes"
+  ]
+ },
+ {
+  "slide": 1,
+  "shape": "TextBox 91",
+  "lines": [
+   "3  Answer"
+  ]
+ },
+ {
+  "slide": 1,
+  "shape": "TextBox 92",
+  "lines": [
+   "Copilot lists the agent's questions; the engineer picks a choice"
+  ]
+ },
+ {
+  "slide": 1,
+  "shape": "TextBox 95",
+  "lines": [
+   "The outputs land in SharePoint; the engineer reviews the IIG in Excel"
+  ]
+ },
+ {
+  "slide": 1,
+  "shape": "TextBox 97",
+  "lines": [
+   "5  Publish"
+  ]
+ },
+ {
+  "slide": 1,
+  "shape": "TextBox 98",
+  "lines": [
+   "Confirm-gated, per feed; then on to deployment"
+  ]
+ },
+ {
+  "slide": 1,
+  "shape": "TextBox 100",
+  "lines": [
+   "Guardrails:  Tools take links, run IDs and fixed choices only (no typed input, C45). Model output never reaches generated code"
+  ]
+ },
+ {
+  "slide": 1,
+  "shape": "TextBox 102",
+  "lines": [
+   "To confirm first:  C45 leads accept a chat front door · Entra sign-in reaching the app · the App's SharePoint connection · IT approval (data-loss policy, Teams) · licensing"
+  ]
+ },
+ {
+  "slide": 1,
+  "shape": "TextBox 62",
+  "lines": [
+   "Engineer's Entra",
+   "sign-in"
+  ]
+ }
+]

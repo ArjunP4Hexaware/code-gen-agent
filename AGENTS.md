@@ -150,8 +150,9 @@ as the Databricks App `codegen-agent` and through the container harness (`docs/R
   `dist` (`npm run build`) — the App serves it.
 - **Tests:** run the affected files while working; run the full suite in BOTH venvs once
   on the locally committed tree and READ the result before `git push` — never chain the
-  push. In parallel: `pytest -n 4 --dist loadgroup` (`.venv` ≈ 21 min, `.venv-d1` ≈ 19,
-  both at once, 2026-11-17;
+  push. In parallel: `pytest -n 4 --dist loadgroup` (one after the other: both in ≈ 24 min
+  on this 4-CPU container vs ≈ 28 at once, measured 2026-12-04 - `tools/check/verify.sh` runs
+  them serially);
   `tests/conftest.py` groups by module and keeps the App-state modules on one worker —
   a new test writing a checkout path outside those markers needs one). `--dist load`
   breaks that grouping; plain `pytest` stays serial. `ruff check src/

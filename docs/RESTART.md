@@ -220,6 +220,13 @@ Each: what - my recommendation - age. Older than two weeks: re-ask or drop.
   `questions[]` (choices = `candidates`; stdout carries a trailing text line - use
   `raw_decode`); then the harness on a copy of the pairs WITHOUT their `answers.yaml`
   for the blocking keys (the run report's "Needed answers", deduped).
+- **verify (2026-12-04):** `tools/check/verify.sh [--old <ref>] [--rob s_x,s_y] [--no-pairs]` on a
+  committed version: ruff, frontend (if `ui/frontend/src` moved), both suites, the 17-pair
+  check alone, the robustness edits; one masked summary in `/tmp/t/verify/summary.txt` to
+  paste into BUG_FIX_LOG / CHANGELOG. Then ONE docs commit, push both (AGENTS.md).
+- **The weekly status report:** `.venv/bin/python tools/deck/wsr_codegen.py <WSR.pptx>
+  /tmp/<bullets.yaml> <out>` (keys in its docstring; shape names as of the Dec 04 copy -
+  `tools/deck/dump_shapes.py` when the deck is reshaped).
 - **12-pair check:** `tools/check/pair_check.sh run [<old-sha>]` (skill `/pair-check`):
   copies the pairs + the state volume's `environments overlays leakgate answers` into
   `$PAIR_CHECK_DIR` (default `/tmp/t/pairs`), a worktree of the old sha, warms + runs the

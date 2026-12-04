@@ -67,10 +67,10 @@ number.
   separator). The dialog note: `ModesPage.test.tsx` fails without it.
 - **Verified:** both suites on `df1b629` (`.venv` 2904 passed, `.venv-d1` 2537); ruff
   clean; vitest 298 + tsc clean, dist rebuilt; the 17-pair check alone; the robustness
-  s_notes_column re-run. Not deployed (dev stopped; staging on Soham's word).
+  s_notes_column re-run; staging after the deploy: health post233, smoke green.
 - **Revert:** drop the `if header is not None:` gap block in `_bands_from_band_row` and the
   `header` argument at its call.
-- **Deployed:** not yet
+- **Deployed:** staging 795ac72 (`main`) 2026-12-04 - health post233, smoke green; dev not (stopped, on post232).
 
 ---
 

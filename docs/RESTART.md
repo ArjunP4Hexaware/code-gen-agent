@@ -14,7 +14,7 @@ OAuth login (recipe below; a login code expires in minutes - paste the `localhos
 URL back at once). A restored checkout comes back on `main`: read RESTART AFTER the
 bootstrap. `git fetch` - `origin/feature/multi-table` = post232 + docs (no wip branches,
 no worktrees).
-- **staging `codegen-agent-staging` = post232** (`main` = c46686f, 2026-12-02, identical-tree
+- **staging `codegen-agent-staging` = post233** (795ac72, 2026-12-04, health + smoke green; dev still post232, stopped). Before: post232 (`main` = c46686f, 2026-12-02, identical-tree
   merge; health + smoke green). **dev `codegen-agent`:** post232 (9174559, 2026-12-02, health
   + smoke + `ui_run` / `ui_walk` green), STOPPED 2026-12-02 on Soham's word (starting it bills compute - Soham's call too; right after `apps start` the API needs
   ~1 min before `ship.sh` sees it - retry, never route around).
@@ -82,7 +82,7 @@ no worktrees).
 -11. **The re-ask of blank layout questions (UX REQUEST, Soham's call):** the tester's
    2026-11-30 staging run was abandoned 11 s after the dialog re-asked the 2 of 4 questions
    left blank (by design; logs + local repro, CLAUDE_HISTORY §[H36]). **BUILT in post233**
-   (Soham's yes 2026-12-04): one line above the dialog's buttons - pushed, NOT deployed.
+   (Soham's yes 2026-12-04): one line above the dialog's buttons - ON STAGING (795ac72).
 -10. **The robustness check (2026-11-30; CLAUDE_HISTORY §[H34] / §[H35]):** meaning-preserving
    edits of the 17 pairs (mock, /tmp; `tools/check/robustness/run.sh`). Its fixes post225-231
    are ON STAGING (c46686f, 2026-12-02). **Re-run DONE 2026-12-03** (§[H37]): no crash; FRD
@@ -98,7 +98,7 @@ no worktrees).
    `TRAILING_DETAIL=1`): pair 7's answered layout places it; pair 17's sheet has an OPEN
    band-layer question (asked, not silent) and once answered the column is placed. So the
    only real case is A + a column added after it: 1 upload today. **FIXED in post233**
-   (Soham's "fix what you can", 2026-12-04; BUG_FIX_LOG) - pushed, NOT deployed. (b) DONE 2026-12-04: the TOOL - pair_1's saved
+   (Soham's "fix what you can", 2026-12-04; BUG_FIX_LOG) - ON STAGING (795ac72, 2026-12-04). (b) DONE 2026-12-04: the TOOL - pair_1's saved
    answers.yaml places roles by column index; s_col_on_left now shifts them
    (`shift_answers.py`); pair_1 then reaches generate (the known re-save stop).
 -9. **Soham's two defaults - now two confirmations for Lokesh** (the 2026-11-23 review;

@@ -19,9 +19,9 @@ from codegen.contracts.frd import FrdFeed, StructuredRow, StructuredValue, Targe
 from codegen.extract.frd_docx import (
     _canonical_pattern,
     _extract_patterns_from_structured,
-    _name_similarity,
     _split_multi_file_feeds,
     is_unnamed_feed,
+    name_similarity,
 )
 
 # --------------- fixture data (verbatim from pair_2 SD/MIDS FRD) ---------------
@@ -117,7 +117,7 @@ def test_empty_structured_returns_no_patterns():
     assert _extract_patterns_from_structured(sv) == []
 
 
-# ---- _canonical_pattern / _name_similarity --------------------------------
+# ---- _canonical_pattern / name_similarity --------------------------------
 
 
 def test_ccyy_and_yyyy_are_equivalent():
@@ -126,17 +126,17 @@ def test_ccyy_and_yyyy_are_equivalent():
 
 
 def test_identical_names_have_similarity_one():
-    assert _name_similarity(
+    assert name_similarity(
         "demographics_package_YYYY_MM.csv",
         "demographics_package_YYYY_MM.csv") == 1.0
 
 
 def test_disjoint_names_have_similarity_zero():
-    assert _name_similarity("alpha_beta.csv", "gamma_delta.psv") == 0.0
+    assert name_similarity("alpha_beta.csv", "gamma_delta.psv") == 0.0
 
 
 def test_partial_overlap_returns_fraction():
-    sim = _name_similarity(
+    sim = name_similarity(
         "demographics_package_YYYY_MM.csv",
         "demographics_extract_YYYY_MM.csv")
     assert 0.0 < sim < 1.0

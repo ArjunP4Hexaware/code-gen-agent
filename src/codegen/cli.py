@@ -129,7 +129,7 @@ def generate_feed_result(
     # post84: a landing no document states, written from the profile's
     # convention under landing_autoset (one NOTE flag; a stated landing wins)
     from codegen.metadata_template import with_landing_default, with_run_frequency_config
-    from codegen.owed_inputs import _template as _owed_template
+    from codegen.owed_inputs import owed_iig_template as _owed_template
 
     # post177: the run-level masters' frequency, decided once from the run's feeds
     config = with_run_frequency_config(config, frd_path)
@@ -568,9 +568,9 @@ def _owed_key(document: str, key: str, kind: str = "role", frd_contract=None) ->
         index = int(match.group(1))
         if index >= len(frd_contract.feeds):
             return False
-        from codegen.layout.resolve import _feed_get
+        from codegen.layout.resolve import feed_get
 
-        return _feed_get(frd_contract.feeds[index], match.group(2)) in (None, "", [])
+        return feed_get(frd_contract.feeds[index], match.group(2)) in (None, "", [])
     return False
 
 
@@ -580,13 +580,13 @@ def _frd_answer_hint(key: str, frd_contract=None, gap_fills: list[dict] | None =
     another document filled it, the STTM band named it) needs no answer: the
     line says so and where the value came from. A field no answer sets (the
     feed name) names no gaps: key. Else: answer the value under gaps:."""
-    from codegen.layout.resolve import _feed_get, answerable_frd_field, unanswerable_frd_reason
+    from codegen.layout.resolve import answerable_frd_field, feed_get, unanswerable_frd_reason
 
     match = re.match(r"^feeds\[(\d+)\]\.(.+)$", key)
     if match is not None and frd_contract is not None \
             and int(match.group(1)) < len(frd_contract.feeds) \
-            and _feed_get(frd_contract.feeds[int(match.group(1))],
-                          match.group(2)) not in (None, "", []):
+            and feed_get(frd_contract.feeds[int(match.group(1))],
+                         match.group(2)) not in (None, "", []):
         fill = next((f for f in gap_fills or [] if f.get("field") == key), None)
         where = ("" if fill is None else ", from the answers file" if fill["source"] == "user"
                  else f", from the {fill['source']} ({fill['cell']})")
@@ -647,7 +647,7 @@ def _template_path(args: argparse.Namespace, beside: str | None) -> Path | None:
     return Path(beside).parent / TEMPLATE_NAME if beside else None
 
 
-def _write_template(target: Path | None, items: list, stage: str, *, merge: bool) -> None:
+def write_template(target: Path | None, items: list, stage: str, *, merge: bool) -> None:
     """2026-10-13 (D1 pair_11): every open question in one file — key, why,
     candidates, an empty value — filled in the workspace and passed back with
     --answers (codegen.layout.answers_template)."""
@@ -667,7 +667,7 @@ def _write_template(target: Path | None, items: list, stage: str, *, merge: bool
           f"{written}")
 
 
-def _pending_key(p) -> str:
+def pending_key(p) -> str:
     """A held-back answer's key as printed (post57: ``sheets[<i>]``, never the
     sheet name)."""
     from codegen.layout.sheet_refs import public_key
@@ -685,14 +685,14 @@ def _pending_where(p) -> str:
     return f"feed {feed}, sheet {ref}"
 
 
-def _pending_label(p) -> str:
+def pending_label(p) -> str:
     """QUESTION for a ``gaps:`` key, UNRESOLVED for a band whose layer is open."""
     from codegen.extract.generic import answers_section
 
     return "UNRESOLVED" if answers_section(p.key) == "answers" else "QUESTION"
 
 
-def _pending_feed(p, config: Config) -> str:
+def pending_feed(p, config: Config) -> str:
     """A held-back answer's feed id, as ``--feed`` names it."""
     return config.feed_aliases.get(p.feed_name) or normalize_feed_name(p.feed_name)
 
@@ -701,7 +701,7 @@ def _pending_items(pending) -> list:
     from codegen.extract.generic import answers_section
     from codegen.layout.answers_template import TemplateItem
 
-    return [TemplateItem(_pending_key(p), f"{p.reason} ({_pending_where(p)})",
+    return [TemplateItem(pending_key(p), f"{p.reason} ({_pending_where(p)})",
                          list(p.candidates), answers_section(p.key),
                          sheet_name=p.sheet if answers_section(p.key) == "answers" else "")
             for p in pending]
@@ -720,7 +720,7 @@ def _print_needs_answers(pending) -> None:
     for p in pending:
         section = answers_section(p.key)
         label = "UNRESOLVED" if section == "answers" else "QUESTION"
-        print(answer_line(label, _pending_key(p), f"{p.reason} ({_pending_where(p)}; "
+        print(answer_line(label, pending_key(p), f"{p.reason} ({_pending_where(p)}; "
                                                   f"answer under {section}: in answers.yaml)"))
 
 
@@ -790,7 +790,7 @@ def _run_pairs(
         # printed (with --feed, only that feed's). post58: each is a blocking line,
         # so the run exits 3 — the other feeds' workbooks are still written.
         asked = [p for p in pending if only_feed is not None
-                 and _pending_feed(p, config) == only_feed]
+                 and pending_feed(p, config) == only_feed]
         shown = asked if only_feed is not None else pending
         _print_needs_answers(shown)
         run.held_back(shown, sttm_path)
@@ -824,17 +824,17 @@ def _run_pairs(
     return code
 
 
-def _input_choices(spec, config: Config, inputs: dict[str, str], choices: dict, index,
-                   output_mode, iig_template, conventions_profile, *,
-                   base: Path | None = None, frd_path: Path | None = None) -> list:
+def feed_input_choices(spec, config: Config, inputs: dict[str, str], choices: dict, index,
+                       output_mode, iig_template, conventions_profile, *,
+                       base: Path | None = None, frd_path: Path | None = None) -> list:
     """post59: the feed's defaulted inputs resolved (codegen.input_choices) —
     an IIG template that owes cells (post68: any output mode). post177: the
     run-level masters' frequency from the run's feeds (``frd_path``)."""
     from codegen import input_choices as choices_mod
     from codegen.metadata_template import with_run_frequency_from_frd
-    from codegen.owed_inputs import _template
+    from codegen.owed_inputs import owed_iig_template
 
-    tpl = _template(config, output_mode, iig_template)
+    tpl = owed_iig_template(config, output_mode, iig_template)
     if tpl is None or not tpl.owed_cells:
         return []
     tpl = with_run_frequency_from_frd(tpl, frd_path)
@@ -910,7 +910,7 @@ def _live_run(config: Config, dry_run: bool) -> bool:
     return provider_mode(config).live and not dry_run
 
 
-def _lob_question(spec, say=print):
+def feed_lob_question(spec, say=print):
     """The feed's ONE LOB question (resolver ``lob_unkeyed``): printed as an
     INPUT_NEEDED line (post138: never blocking - unanswered, the files' LOB cells
     stay open), returned as an answers-template item whose ``files:`` block lists
@@ -928,17 +928,17 @@ def _lob_question(spec, say=print):
                         list(spec.lobs), "gaps", files=list(spec.lob_unkeyed))
 
 
-def _key_question(spec, config: Config, faq, output_mode, iig_template, conventions_profile,
-                  say=print):
+def key_question(spec, config: Config, faq, output_mode, iig_template, conventions_profile,
+                 say=print):
     """post70: the feed's ONE blocking key question (codegen.primary_key) — a
     merge load whose detail table no explicit key signal names: printed as a
     QUESTION, returned as an answers-template item under ``inputs`` whose
     candidates are the not-null columns (none selected)."""
     from codegen import primary_key
     from codegen.layout.answers_template import TemplateItem
-    from codegen.owed_inputs import _template, feed_key
+    from codegen.owed_inputs import feed_key, owed_iig_template
 
-    tpl = _template(config, output_mode, iig_template)
+    tpl = owed_iig_template(config, output_mode, iig_template)
     if tpl is None or not primary_key.enabled(tpl):
         return None
     profile = config.conventions.get(conventions_profile)
@@ -1048,8 +1048,8 @@ def _extract_sttm(args: argparse.Namespace, config: Config) -> int:
         _print_needs_answers(exc.pending)
         print(f"{'NOT EXTRACTED':<15} {args.out} — every feed needs an answer (no contract "
               "written)")
-        _write_template(_template_path(args, args.out), _pending_items(exc.pending),
-                        "extract-sttm", merge=True)
+        write_template(_template_path(args, args.out), _pending_items(exc.pending),
+                       "extract-sttm", merge=True)
         return EXIT_NEEDS_ANSWERS
     except UnresolvedLayoutError as exc:
         # --require-complete and the layout leaves roles open: the answers file
@@ -1067,7 +1067,7 @@ def _extract_sttm(args: argparse.Namespace, config: Config) -> int:
                               f"{role.reason} (place it under answers: in answers.yaml)"))
         print(f"{'NOT EXTRACTED':<15} {args.out} — {len(exc.unresolved)} layout role(s) open "
               "(--require-complete)")
-        _write_template(_template_path(args, args.out), [
+        write_template(_template_path(args, args.out), [
             TemplateItem(key_of(r), r.reason,
                          [get_column_letter(c) for c in r.candidates], "answers",
                          sheet_name=r.sheet)
@@ -1085,8 +1085,8 @@ def _extract_sttm(args: argparse.Namespace, config: Config) -> int:
     # Some feeds produced a contract: it is written and the exit is 0; the
     # held-back sheets still print their QUESTION lines (and the template).
     _print_needs_answers(contract.needs_answers)
-    _write_template(_template_path(args, args.out), _pending_items(contract.needs_answers),
-                    "extract-sttm", merge=True)
+    write_template(_template_path(args, args.out), _pending_items(contract.needs_answers),
+                   "extract-sttm", merge=True)
     return EXIT_OK
 
 
@@ -1588,8 +1588,8 @@ def _layout(args: argparse.Namespace, config: Config) -> int:
         if owed:
             print(f"{'NEEDS_ANSWERS':<15} layout — {len(owed)} answer(s) owed "
                   "(--require-complete); nothing is wrong with the documents")
-            _write_template(_template_path(args, args.frd_contract_out or args.profile_out),
-                            _question_items(owed, sheet_names), "layout", merge=False)
+            write_template(_template_path(args, args.frd_contract_out or args.profile_out),
+                           _question_items(owed, sheet_names), "layout", merge=False)
             return EXIT_NEEDS_ANSWERS
     return 0
 

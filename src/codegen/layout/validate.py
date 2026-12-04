@@ -29,7 +29,7 @@ import re
 from dataclasses import dataclass
 
 from codegen.config import ExtractorConfig
-from codegen.layout.discover import _band_layer, _has_token, normalize, text, value_layers
+from codegen.layout.discover import band_layer, has_token, normalize, text, value_layers
 from codegen.layout.profile import (
     REQUIRED_ROLES,
     ROLE_BEARING_KINDS,
@@ -282,8 +282,8 @@ def _validate_band_spans(sp: SheetProfile, ws, header: list, disc, reject) -> li
                         if c and (band.col_start <= i <= band.col_end
                                   or (i in merged and i <= band.col_start <= merged[i]))]
             tokens = disc.band_tokens.get(band.layer, [])
-            if not _has_token(covering, tokens) and not (
-                    band.label and _band_layer(band.label, disc.band_tokens) == band.layer):
+            if not has_token(covering, tokens) and not (
+                    band.label and band_layer(band.label, disc.band_tokens) == band.layer):
                 for role in list(band.roles):
                     reject(sp.name, band.layer, role,
                            f"band row {sp.band_row} carries no {band.layer} token over "

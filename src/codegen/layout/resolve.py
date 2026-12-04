@@ -1091,9 +1091,9 @@ def _frd_labels(content) -> list[str]:
 
 
 def _frd_questions(profile: FrdLayoutProfile, content, config: Config) -> list[LayoutQuestion]:
-    from codegen.extract.frd_docx import _lookup, is_prefix_cell, section_title
+    from codegen.extract.frd_docx import is_prefix_cell, label_lookup, section_title
 
-    sections = _lookup(config.extractor.frd.section_titles)
+    sections = label_lookup(config.extractor.frd.section_titles)
     used = {(f.table, f.row) for f in profile.fields.values()}
     candidates = []
     for ref in profile.sections:
@@ -1272,17 +1272,17 @@ def _model_label_reason(path: str, source: FrdFieldSource, label_cell: str,
     """P1-3 (red team LM-3): a MODEL placement of an FRD field must sit on a
     label of THAT field - the label cell (or the inline label it claims) is one
     of the field's spellings in ``extractor.frd.labels`` / ``fixed_rows``, read
-    the way the synonyms read it (``frd_docx._paths_for``), in the section the
+    the way the synonyms read it (``frd_docx.paths_for``), in the section the
     table really is - and on a row the synonyms have not bound to another field.
     The model says WHERE a field the synonyms missed sits; it never decides that
     a label they do not know names the field. A reason (coordinates only) when
     the claim is a proposal for a person, else None."""
     from codegen.extract.frd_docx import (
-        _FALLBACK_FIELDS,
-        _RULE_LABELS,
-        _lookup,
-        _paths_for,
+        FALLBACK_FIELDS,
+        RULE_LABELS,
+        label_lookup,
         normalize_label,
+        paths_for,
     )
 
     frd = config.extractor.frd
@@ -1293,10 +1293,10 @@ def _model_label_reason(path: str, source: FrdFieldSource, label_cell: str,
                 "proposal for a person, not placed")
     spelled = source.inline_label if source.inline_label is not None else label_cell
     norm = normalize_label(spelled)
-    key = _lookup(frd.labels).get(norm) or _lookup(frd.fixed_rows).get(norm)
-    shapes = ({_field_shape(p) for p in _paths_for(key, source.feed_index, source.section, {})}
+    key = label_lookup(frd.labels).get(norm) or label_lookup(frd.fixed_rows).get(norm)
+    shapes = ({_field_shape(p) for p in paths_for(key, source.feed_index, source.section, {})}
               if key is not None else set())
-    if key == "functional_requirement" or key in _RULE_LABELS:
+    if key == "functional_requirement" or key in RULE_LABELS:
         shapes |= {"validation_rules[]"}
     if source.section == "data_quality" and source.inline_label is None:
         # the positional DQ rule rows: every row of the section is a rule
@@ -1305,7 +1305,7 @@ def _model_label_reason(path: str, source: FrdFieldSource, label_cell: str,
     if key == "functional_requirement" and source.section == "recycle":
         shapes |= {"recycle_rule"}
     shape = _field_shape(path).split("#", 1)[0]
-    if (shape == "feed_name" and _FALLBACK_FIELDS.get(key or "") == "feed_name"
+    if (shape == "feed_name" and FALLBACK_FIELDS.get(key or "") == "feed_name"
             and source.section not in frd.feed_name_sections):
         # post210 (the second tester's live run): post208's rule holds for a MODEL claim
         # too - a Data Quality / Vendor ... section's Name row names its section
@@ -1663,7 +1663,7 @@ def sheet_feed_label(entry: dict) -> tuple[str, str]:
     return blank_sheet_feed_name(entry["sheet"]), f"the sheet name {entry['sheet']!r}"
 
 
-def _sttm_facts(profile: LayoutProfile, workbook, config: Config) -> dict:
+def layout_sttm_facts(profile: LayoutProfile, workbook, config: Config) -> dict:
     """What the STTM says about the feed, each with a citation."""
     facts: dict = {"texts": [], "schemas": {}, "meta": {}, "files": [], "sheet_tables": [],
                    "blank_table_sheets": [],
@@ -1673,9 +1673,9 @@ def _sttm_facts(profile: LayoutProfile, workbook, config: Config) -> dict:
         facts["texts"] += [(f"{ws.title}!{coord}", value) for coord, value in region.cells]
     open_band_sheets = {u.sheet for u in profile.unresolved
                         if BAND_REF_RE.match(str(u.layer)) and u.role == BAND_LAYER_ROLE}
-    from codegen.extract.generic import _unmapped_markers
+    from codegen.extract.generic import unmapped_markers
 
-    markers = _unmapped_markers(config)
+    markers = unmapped_markers(config)
 
     def _named(value: str | None) -> str | None:
         # post183 (a staging run): a table / schema cell reading a skip marker
@@ -1844,7 +1844,8 @@ def _detail_sheet_meta(profile: LayoutProfile, workbook, config: Config, facts: 
             facts["meta"].setdefault(key, stated[0])
 
 
-def _vdd_facts(vdd_profile: LayoutProfile | None, workbook) -> dict[str, list[tuple[str, str]]]:
+def layout_vdd_facts(vdd_profile: LayoutProfile | None,
+                     workbook) -> dict[str, list[tuple[str, str]]]:
     """The FILES sheet's format / delimiter / cadence values, read through
     the VDD profile's roles, each with its cell."""
     if vdd_profile is None or workbook is None:
@@ -1898,8 +1899,8 @@ def cross_check(contract: FrdContract, sttm_profile: LayoutProfile, workbook, co
                 vdd_profile: LayoutProfile | None = None, vdd_workbook=None) -> list[CrossCheck]:
     from codegen.resolve.gapfill import same_value
 
-    facts = _sttm_facts(sttm_profile, workbook, config)
-    vdd = _vdd_facts(vdd_profile, vdd_workbook)
+    facts = layout_sttm_facts(sttm_profile, workbook, config)
+    vdd = layout_vdd_facts(vdd_profile, vdd_workbook)
     checks: list[CrossCheck] = []
     for index, feed in enumerate(contract.feeds):
         # 1. feed / object name against the STTM meta rows and file details.
@@ -2194,7 +2195,7 @@ def resolve_pair(sttm_path: Path, frd_path: Path | None, config: Config, *,
     split_flags: list[str] = []
     split_questions: list[LayoutQuestion] = []
     if frd_contract is not None and isinstance(sttm_doc.profile, LayoutProfile):
-        facts = _sttm_facts(sttm_doc.profile, workbook, config)
+        facts = layout_sttm_facts(sttm_doc.profile, workbook, config)
         remembered = dict(sttm_doc.profile.file_choices)
         frd_contract, split_flags, split_questions = split_frd_feeds_by_sttm(
             frd_contract, facts, answers.get("gaps") or {}, config,
@@ -2207,8 +2208,8 @@ def resolve_pair(sttm_path: Path, frd_path: Path | None, config: Config, *,
         split_flags = [*split_flags, *structured_flags]
         gap = fill_frd_gaps(
             frd_contract, frd_doc, facts,
-            _vdd_facts(vdd_doc.profile if vdd_doc is not None else None,  # type: ignore[arg-type]
-                       vdd_workbook),
+            layout_vdd_facts(vdd_doc.profile if vdd_doc is not None else None,  # type: ignore[arg-type]
+                             vdd_workbook),
             answers.get("gaps") or {}, config, base,
             asked={q.key for q in split_questions},
             locator=_cell_locator(provider, runtime_cache_dir, config))
@@ -2306,9 +2307,9 @@ def _width_questions(profile: LayoutProfile, workbook, vdd_path, vdd_doc, frd_co
                 generated_date="1970-01-01")[0].fields)
         except Exception:  # noqa: BLE001 — no VDD facts: the question is asked instead
             vdd_fields = []
-    from codegen.extract.generic import _skip_marker, _unmapped_markers
+    from codegen.extract.generic import skip_marker, unmapped_markers
 
-    markers = _unmapped_markers(config)
+    markers = unmapped_markers(config)
     feeds = len(frd_contract.feeds) if frd_contract is not None else 1
     questions: list[LayoutQuestion] = []
     for sheet_index, sheet in enumerate(ir.sheets):
@@ -2319,7 +2320,7 @@ def _width_questions(profile: LayoutProfile, workbook, vdd_path, vdd_doc, frd_co
             name = row.values.get("source.field_name") or ""
             length = row.values.get("source.length") or row.values.get("source.field_length")
             start, end = row.values.get("source.start"), row.values.get("source.end")
-            if _skip_marker(row, markers) is not None:
+            if skip_marker(row, markers) is not None:
                 continue                      # "Do Not Map": in no table, needs no width
             if as_integer(start) is None or sttm_width(length, start, end)[0] is not None:
                 continue
@@ -2416,19 +2417,19 @@ def unanswerable_frd_reason(key: str) -> str:
         field, "the layout stage takes no answer for this field")
 
 
-def _feed_get(feed, dotted: str):
+def feed_get(feed, dotted: str):
     obj = feed
     for part in dotted.split("."):
         obj = getattr(obj, part if part != "schema" else "schema_name", None)
     return obj
 
 
-def _feed_set(feed, dotted: str, value):
+def feed_set(feed, dotted: str, value):
     head, _sep, tail = dotted.partition(".")
     if not tail:
         return feed.model_copy(update={head: value})
     inner = getattr(feed, head)
-    return feed.model_copy(update={head: _feed_set(inner, tail, value)})
+    return feed.model_copy(update={head: feed_set(inner, tail, value)})
 
 
 _FILE_LIKE = re.compile(r"(\.[a-z0-9]{2,4}$|[*?]|yyyy|ccyy|mmdd)", re.IGNORECASE)
@@ -3157,7 +3158,7 @@ def split_single_frd_feed(frd: FrdContract, profile: LayoutProfile, workbook, co
     if (len(frd.feeds) != 1 or not isinstance(profile, LayoutProfile)
             or profile.strategy != "content" or len(profile.mapping_sheets) < 2):
         return None
-    facts = _sttm_facts(profile, workbook, config)
+    facts = layout_sttm_facts(profile, workbook, config)
     split, flags, questions = split_frd_feeds_by_sttm(frd, facts, gaps or {}, config,
                                                       force=True,
                                                       remember=dict(profile.file_choices))
@@ -3264,20 +3265,20 @@ def resolve_structured_fields(contract: FrdContract, config: Config
                         flags.append(f"frd_{item.kind}:{key} — row {row.key!r} carries no path "
                                      f"({where}); unstated")
                         continue
-                    feeds[index] = _feed_set(feed, field, value)
+                    feeds[index] = feed_set(feed, field, value)
                     flags.append(f"frd_nested:{key} source_used:{where} row {row.key!r}: "
                                  f"{value!r}")
                 elif field == "key_statement" and row.values.get("key"):
                     # post197: a Solution Requirement's Load Type line names its merge
                     # columns; the requirement whose file is this feed's gives its keys
-                    feeds[index] = _feed_set(feed, "key_statement", row.values["key"])
+                    feeds[index] = feed_set(feed, "key_statement", row.values["key"])
                     flags.append(f"frd_nested:{key} source_used:{where} requirement file "
                                  f"{row.key!r}: {row.values['key']!r}")
                 elif field == "domain":
                     applied = []
                     for name in ("domain", "sub_domain"):
                         if row.values.get(name):
-                            feeds[index] = _feed_set(feeds[index], name, row.values[name])
+                            feeds[index] = feed_set(feeds[index], name, row.values[name])
                             applied.append(f"{name}={row.values[name]!r}")
                     if applied:
                         flags.append(f"frd_nested:feeds[{index}].domain source_used:{where} block "
@@ -3349,7 +3350,7 @@ class _FeedGapFiller:
         from codegen.resolve.gapfill import fill_flag
 
         key = self.prefix + dotted
-        self.patched = _feed_set(self.patched, dotted, statement.value)
+        self.patched = feed_set(self.patched, dotted, statement.value)
         self.result.fills.append({"field": key, "title": self._title(key),
                                   "value": statement.value, "source": statement.source,
                                   "cell": statement.cell})
@@ -3379,7 +3380,7 @@ class _FeedGapFiller:
         if chosen is not None:
             patterns = [p.strip() for p in re.split(r"[;\n,]+", chosen["value"]) if p.strip()]
             if patterns:
-                self.patched = _feed_set(self.patched, "file_name_patterns", patterns)
+                self.patched = feed_set(self.patched, "file_name_patterns", patterns)
                 self.result.fills.append({"field": key, "title": "File name patterns",
                                           "value": "; ".join(patterns), "source": "user",
                                           "cell": "layout dialog / answers file"})
@@ -3402,7 +3403,7 @@ class _FeedGapFiller:
         if stated:
             patterns = list(dict.fromkeys(v for v, _cell in stated))
             cells = ", ".join(cell for _v, cell in stated)
-            self.patched = _feed_set(self.patched, "file_name_patterns", patterns)
+            self.patched = feed_set(self.patched, "file_name_patterns", patterns)
             self.result.fills.append({"field": key, "title": "File name patterns",
                                       "value": "; ".join(patterns), "source": "VDD",
                                       "cell": cells})
@@ -3426,12 +3427,12 @@ class _FeedGapFiller:
         for several files ("Claims daily; reversals weekly") is no single
         value: the File Details row of THIS feed's file decides when it states
         exactly one, flagged with both cells; else the FRD text stays."""
-        from codegen.extract.frd_docx import _CADENCE_RE
+        from codegen.extract.frd_docx import CADENCE_RE
 
-        current = _feed_get(self.feed, "frequency")
+        current = feed_get(self.feed, "frequency")
         if self.handled("frequency") or not current:
             return
-        if len({m.lower() for m in _CADENCE_RE.findall(current)}) < 2:
+        if len({m.lower() for m in CADENCE_RE.findall(current)}) < 2:
             return
         wanted = {normalize(p).replace("ccyy", "yyyy") for p in self.feed.file_name_patterns}
         own = list(dict.fromkeys((r["frequency"], r["frequency_cell"]) for r in self.file_rows
@@ -3441,7 +3442,7 @@ class _FeedGapFiller:
             return
         value, cell = own[0]
         key = self.prefix + "frequency"
-        self.patched = _feed_set(self.patched, "frequency", value)
+        self.patched = feed_set(self.patched, "frequency", value)
         self.result.fills.append({"field": key, "title": self._title(key), "value": value,
                                   "source": "STTM", "cell": cell})
         self.result.flags.append(
@@ -3457,7 +3458,7 @@ class _FeedGapFiller:
         "FRD contract" (Chunk B review)."""
         item = self.contract.field_provenance.get(self.prefix + "frequency")
         if item is None and self.contract.feeds \
-                and _feed_get(self.contract.feeds[0], "frequency") == current:
+                and feed_get(self.contract.feeds[0], "frequency") == current:
             item = self.contract.field_provenance.get("feeds[0].frequency")
         if item is None:
             return f"contract field {self.prefix}frequency"
@@ -3499,7 +3500,7 @@ class _FeedGapFiller:
                      "the documents disagree - the FRD's format cell names one delimiter, the "
                      "STTM / VDD another; choose the value to use")
             return True
-        self.patched = _feed_set(self.patched, "delimiter", char)
+        self.patched = feed_set(self.patched, "delimiter", char)
         key = self.prefix + "delimiter"
         self.result.fills.append({"field": key, "title": self._title(key), "value": char,
                                   "source": "FRD", "cell": stated.cell})
@@ -3514,7 +3515,7 @@ class _FeedGapFiller:
         from codegen.resolve.gapfill import Statement
 
         out: list = []
-        for pattern in _feed_get(self.patched, "file_name_patterns") or []:
+        for pattern in feed_get(self.patched, "file_name_patterns") or []:
             ext = PurePosixPath(pattern.strip()).suffix.lstrip(".").lower()
             if ext in allowed and all(s.value != ext for s in out):
                 out.append(Statement(ext, "file name",
@@ -3527,7 +3528,7 @@ class _FeedGapFiller:
         the first row's csv); every row when no row's pattern matches."""
         rows = self.vdd.get(key, [])
         wanted = {normalize(p).replace("ccyy", "yyyy")
-                  for p in _feed_get(self.patched, "file_name_patterns") or []}
+                  for p in feed_get(self.patched, "file_name_patterns") or []}
         own = {_cell_row(cell) for value, cell in self.vdd.get("file_patterns", [])
                if normalize(value).replace("ccyy", "yyyy") in wanted}
         return [(v, c) for v, c in rows if _cell_row(c) in own] or rows
@@ -3568,7 +3569,7 @@ class _FeedGapFiller:
                      "choose the format to use")
             return True
         ext = found[0]
-        self.patched = _feed_set(self.patched, "file_format", ext.value)
+        self.patched = feed_set(self.patched, "file_format", ext.value)
         self.result.fills.append({"field": key, "title": self._title(key), "value": ext.value,
                                   "source": ext.source, "cell": ext.cell})
         self.result.flags.append(f"format_from_extension:{key} {ext.cell} -> {ext.value!r}; "
@@ -3591,7 +3592,7 @@ class _FeedGapFiller:
         structured = self.contract.structured or {}
         for dotted in LOCATABLE:
             key = self.prefix + dotted
-            if self.handled(dotted) or _feed_get(self.patched, dotted) not in (None, "", []):
+            if self.handled(dotted) or feed_get(self.patched, dotted) not in (None, "", []):
                 continue
             if dotted in meta or self.vdd.get(dotted):
                 continue                                  # another document states it
@@ -3636,7 +3637,7 @@ class _FeedGapFiller:
         )
 
         words = self.config.extractor.delimiter_words
-        stated = _feed_get(self.feed, "file_format")
+        stated = feed_get(self.feed, "file_format")
         if stated is None:
             return False
         if normalize(stated) in {normalize(g) for g in
@@ -3691,7 +3692,7 @@ class _FeedGapFiller:
             return True
         ext = exts[0]
         cell = ext.cell + "".join(f"; confirmed by {o.source} {o.cell}" for o in others)
-        self.patched = _feed_set(self.patched, "file_format", ext.value)
+        self.patched = feed_set(self.patched, "file_format", ext.value)
         self.result.fills.append({"field": key, "title": self._title(key), "value": ext.value,
                                   "source": ext.source, "cell": cell})
         self.result.flags.append(f"format_from_extension:{key} {cell} -> {ext.value!r}; "
@@ -3751,7 +3752,7 @@ class _FeedGapFiller:
             elif dotted in _ANSWERED_LIST_FIELDS:
                 values = [v.strip() for v in re.split(r"[;\n,]+", statement.value) if v.strip()]
                 if values:
-                    self.patched = _feed_set(self.patched, dotted, values)
+                    self.patched = feed_set(self.patched, dotted, values)
                     self.result.fills.append({"field": key, "title": self._title(key),
                                               "value": "; ".join(values), "source": "user",
                                               "cell": statement.cell})
@@ -3763,8 +3764,8 @@ class _FeedGapFiller:
                 layer_target, _dot, part = dotted.partition(".")
                 value = ([t.strip() for t in re.split(r"[;\n,]+", statement.value) if t.strip()]
                          if part == "tables" else statement.value.strip())
-                self.patched = _feed_set(self.patched, f"{layer_target}."
-                                         f"{'schema_name' if part == 'schema' else part}", value)
+                self.patched = feed_set(self.patched, f"{layer_target}."
+                                        f"{'schema_name' if part == 'schema' else part}", value)
                 self.result.fills.append({"field": key, "title": self._title(key),
                                           "value": statement.value, "source": "user",
                                           "cell": statement.cell})
@@ -3798,12 +3799,12 @@ class _FeedGapFiller:
                 # ".dat" names the file, not its layout: never a disagreement
                 # with a document that states a format.
                 others = format_statements(
-                    others if _feed_get(feed, dotted) is None
-                    else [self.frd_stmt(dotted, _feed_get(feed, dotted)), *others])
+                    others if feed_get(feed, dotted) is None
+                    else [self.frd_stmt(dotted, feed_get(feed, dotted)), *others])
                 others = [o for o in others if o.source != "FRD"]
             words = self.config.extractor.delimiter_words
             others = distinct(others, words)
-            current = _feed_get(feed, dotted)
+            current = feed_get(feed, dotted)
             if current is not None:
                 disagreeing = [o for o in others if not same_value(current, o.value, words)]
                 if disagreeing:
@@ -3842,7 +3843,7 @@ class _FeedGapFiller:
         # b'. frequency: the STTM File Details row for THIS feed's file (the
         # FRD's cell may point there), then the meta row, then the VDD cadence.
         self._compound_frequency()
-        if not self.handled("frequency") and _feed_get(feed, "frequency") is None:
+        if not self.handled("frequency") and feed_get(feed, "frequency") is None:
             wanted = {normalize(p).replace("ccyy", "yyyy") for p in feed.file_name_patterns}
             own_rows = [r for r in self.file_rows if r["frequency"]
                         and normalize(r["name"]).replace("ccyy", "yyyy") in wanted]
@@ -3869,7 +3870,7 @@ class _FeedGapFiller:
             value, cell = meta["lob"]
             lobs = [v.strip() for v in re.split(r"[;\n,]+", value) if v.strip()]
             if lobs:
-                self.patched = _feed_set(self.patched, "lobs", lobs)
+                self.patched = feed_set(self.patched, "lobs", lobs)
                 key = prefix + "lobs"
                 stated = Statement(value, "STTM", cell)
                 self.result.fills.append({"field": key, "title": self._title(key),
@@ -3886,7 +3887,7 @@ class _FeedGapFiller:
             dotted = f"{layer}_target.load_strategy"
             if self.handled(dotted):
                 continue
-            current = _feed_get(feed, dotted)
+            current = feed_get(feed, dotted)
             per_layer = parsed.get(layer)
             if current is not None:
                 if per_layer and not same_value(current, per_layer):
@@ -3898,8 +3899,8 @@ class _FeedGapFiller:
                 continue
             if per_layer:
                 self.record_fill(dotted, Statement(per_layer, "STTM", sttm_cell))
-        stage_missing = _feed_get(self.patched, "stage_target.load_strategy") is None
-        standard_missing = _feed_get(self.patched, "standard_target.load_strategy") is None
+        stage_missing = feed_get(self.patched, "stage_target.load_strategy") is None
+        standard_missing = feed_get(self.patched, "standard_target.load_strategy") is None
         if "any" in parsed and not self.handled("load_strategy") and (
                 stage_missing or standard_missing):
             value = parsed["any"]
@@ -3924,10 +3925,10 @@ class _FeedGapFiller:
                 continue                          # the person answered it (step a)
             band_states = (bool(self.band_tables) if dotted.endswith("tables")
                            else "stage.schema" in self.band_schemas)
-            if _feed_get(feed, dotted) in (None, [], "") and band_states:
+            if feed_get(feed, dotted) in (None, [], "") and band_states:
                 self.result.flags.append(f"frd_unstated:{prefix}{dotted} source_used:STTM stage "
                                          "band (authoritative; never asked)")
-            elif _feed_get(feed, dotted) in (None, [], ""):
+            elif feed_get(feed, dotted) in (None, [], ""):
                 # First ACFC run: the band is blank too — the extractor's chain
                 # (File Details / layer convention) applies, else NEEDS_ANSWERS.
                 self.result.flags.append(f"frd_unstated:{prefix}{dotted} source_used:none — the "

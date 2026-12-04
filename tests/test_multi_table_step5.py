@@ -40,9 +40,9 @@ def test_names_take_the_faq_feed_abbreviation_when_answered(pair4_config, pair4_
     from codegen.metadata_template import _pipeline_schedule
 
     tpl = pair4_config.metadata.templates["iig_v2"]
-    from codegen.metadata_sheet import _feed_from_spec
+    from codegen.metadata_sheet import feed_from_spec
 
-    feed = _feed_from_spec(pair4_spec)
+    feed = feed_from_spec(pair4_spec)
     faq = SimpleNamespace(feed_abbreviation=SimpleNamespace(value="NBCOB", source="engineer"))
     rows = _pipeline_schedule("DATA_FACTORY_PIPELINE_SCHEDULE", feed, pair4_config, pair4_spec,
                               faq, tpl)

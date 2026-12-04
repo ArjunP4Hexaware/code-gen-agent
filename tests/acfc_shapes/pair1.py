@@ -232,9 +232,9 @@ def alias_golden_iig(source: Path):
                     cell.value = STORAGE_ACCOUNT_ALIAS
                 elif isinstance(cell.value, str):
                     cell.value = alias(cell.value)
-    from codegen.metadata_sheet import _pin_workbook_properties
+    from codegen.metadata_sheet import pin_workbook_properties
 
-    _pin_workbook_properties(workbook)
+    pin_workbook_properties(workbook)
     return xlsx_bytes(workbook)
 
 

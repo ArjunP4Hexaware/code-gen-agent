@@ -146,9 +146,9 @@ def test_stddelta_rules_per_standard_table(dq):
 def test_a_flat_feed_writes_no_split_and_no_custom_columns(dq, pair4_spec):
     """No header / trailer table: neither the split rule nor AddCustomColumnsRule."""
     rows, spec = dq
-    from codegen.metadata_template import _split_groups, _table_groups
+    from codegen.metadata_template import _split_groups, table_groups
 
-    groups = _table_groups(spec)
+    groups = table_groups(spec)
     assert len(_split_groups(groups, groups[1])) == 2
     flat = [g for g in groups if g.is_detail]
     assert _split_groups(flat, flat[0]) == []

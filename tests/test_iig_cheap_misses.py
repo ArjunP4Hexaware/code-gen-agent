@@ -58,9 +58,9 @@ def test_stgdelta_containers_and_base_source_data_types(generated):
         assert row["TGT_CONTAINER_NAME"][0].endswith("-std-01")   # the standard container out
         # post193 (tracker incident 12): SRC_DATA_TYPE in base types - the standard load
         # splits it on commas - its right-hand sides TGT_DATA_TYPE's types, type for
-        # type; TGT_DATA_TYPE keeps the precision the STTM states (post43 kept it in both)
+        # type. D5 (tracker #12 rest, 2026-12-04): TGT_DATA_TYPE in base types too under
+        # the ACFC overlay (post193 had kept its precision); the DDL keeps the STTM's.
         src, tgt = row["SRC_DATA_TYPE"][0], row["TGT_DATA_TYPE"][0]
         right_sides = re.sub(r"(^|,)[^,:]+:", r"\1", src)
-        assert right_sides == re.sub(r"\(\d+(?:,\d+)?\)", "", tgt)
-        assert "(" not in src                 # one comma piece per column
-        assert "(" in tgt                    # the fixture states a precision
+        assert right_sides == tgt
+        assert "(" not in src and "(" not in tgt     # one comma piece per column, both

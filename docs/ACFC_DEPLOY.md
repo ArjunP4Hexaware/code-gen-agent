@@ -645,6 +645,8 @@ Design and status: `docs/acfc/MULTI_TABLE_DESIGN.md`; the night's record:
   `catalog_conflict:<layer>`; `conventions.catalog_map` maps the logical catalogs
   (overlay table above).
 - **Feed-family conventions:** `family_conventions` (overlay note above).
+- *(Both retired since: the file in post194, the `emit_dml` / `dml:` switches in
+  D4(d), 2026-12-04 - an overlay that still sets them is ignored with a notice.)*
 - **New artefact `framework/metadata_inserts.sql`** (on EVERY framework run since
   0.5.8.post17; the DML switches — `conventions.profiles.acfc_prx.emit_dml` and
   `dml.enabled` — now gate only the runner notebooks

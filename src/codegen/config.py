@@ -2063,6 +2063,9 @@ class MetadataTemplateConfig(BaseModel):
     src_columns_style: Literal["name_pair", "positional", "named"] = "name_pair"
     # SRC_DATA_TYPE pairs: full types | base types ('Decimal' for Decimal(17,2)).
     data_type_style: Literal["full", "base"] = "full"
+    # D5 / tracker #12 (2026-12-04): STGDELTA TGT_DATA_TYPE full types (the pair-1
+    # golden's 'Decimal(17,2)') | base types ('Decimal'). The DDL is unchanged.
+    tgt_data_type_style: Literal["full", "base"] = "full"
     rows_per_file_pattern: bool = False
     # 2026-10-14 (framework owner's rule 3): FILE_ADLS_INGESTION_DETAILS. "feed" =
     # one row from the FRD landing (shipped); "per_file" = one row per
@@ -2085,6 +2088,14 @@ class MetadataTemplateConfig(BaseModel):
     # Two words, none, or a fixed-width file = blank and flagged as before (fixed width
     # is tracker #9 / #10's question). Empty = off (the extension only).
     src_format_stated_words: list[str] = Field(default_factory=list)
+    # D5 / tracker #9 / #10 (2026-12-04): a FIXED-WIDTH file's ADLS SRC_FORMAT and
+    # SRC_FILE_DELIMITER - the framework reads it as one delimited column and slices it
+    # (ADLS_FIXED_WIDTH_HANDLER). Cited constants: both need fixed_width_citation. None =
+    # off (SRC_FORMAT the extension or blank, the delimiter blank, as before). A delimiter a
+    # document states is never replaced.
+    fixed_width_src_format: str | None = None
+    fixed_width_delimiter: str | None = None
+    fixed_width_citation: str = ""
     reject_table_suffix: str | None = None
     segment_filter_pattern: str | None = None
     # 2026-10-14 (D1 post44 item 5): the corpus's classes from the STTM —
@@ -2339,6 +2350,14 @@ class MetadataTemplateConfig(BaseModel):
                                  f"({', '.join(sorted(names))})")
         return self
 
+
+    @model_validator(mode="after")
+    def _fixed_width_cited(self):
+        if (self.fixed_width_src_format or self.fixed_width_delimiter) \
+                and not self.fixed_width_citation.strip():
+            raise ValueError("fixed_width_src_format / fixed_width_delimiter are cited "
+                             "constants: set fixed_width_citation")
+        return self
 
 class MetadataConfig(BaseModel):
     model_config = _MODEL_CONFIG

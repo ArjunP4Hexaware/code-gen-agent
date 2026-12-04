@@ -526,8 +526,8 @@ def _band_constant(sheet: SheetData, key: str) -> tuple[str | None, str]:
                    f"{len(distinct)} values in the {layer} {role} column)")
 
 
-def _schema_chain(layer: str, band_value: str | None, band_provenance: str, frd_value: str | None,
-                  config: Config, sheet: str, notes: list[str], flags: list[str]) -> str | None:
+def schema_chain(layer: str, band_value: str | None, band_provenance: str, frd_value: str | None,
+                 config: Config, sheet: str, notes: list[str], flags: list[str]) -> str | None:
     """STTM target band -> FRD -> conventions.default_schema[layer]; every
     link after the first is a provenance note AND a flag. None = no source."""
     if band_value is not None:
@@ -545,9 +545,9 @@ def _schema_chain(layer: str, band_value: str | None, band_provenance: str, frd_
     return None
 
 
-def _table_chain(layer: str, band_value: str | None, band_provenance: str,
-                 details: tuple[str, str] | None, frd_tables: list[str], sheet: str,
-                 notes: list[str], flags: list[str]) -> str | None:
+def table_chain(layer: str, band_value: str | None, band_provenance: str,
+                details: tuple[str, str] | None, frd_tables: list[str], sheet: str,
+                notes: list[str], flags: list[str]) -> str | None:
     """STTM target band -> this feed's File Details row (its target-table
     cell; stage only) -> the FRD (when it names exactly ONE table for the
     layer); every link after the first is a provenance note AND a
@@ -650,7 +650,7 @@ def _open_required_roles(sheet: SheetData, ir: GenericIR, stop: str) -> list[Pen
             if u.role != BAND_LAYER_ROLE and is_required_role(u.layer, u.role)]
 
 
-def _unmapped_markers(config: Config) -> set[str]:
+def unmapped_markers(config: Config) -> set[str]:
     """The skip markers: the conventions profile's ``skip_row_markers`` plus
     the older ``extractor.unmapped_markers``, normalized."""
     profile = config.conventions.get(None)
@@ -663,7 +663,7 @@ _TARGET_CELLS = ("stage.column", "stage.target_type", "standard.column",
                  "standard.target_type")
 
 
-def _skip_marker(row: FieldRow, markers: set[str]) -> tuple[str, str] | None:
+def skip_marker(row: FieldRow, markers: set[str]) -> tuple[str, str] | None:
     """(role key, cell text) of the skip marker that leaves ``row`` unmapped,
     else None. The stage column cell reading a marker, or — that cell blank —
     any other target column / data type cell reading one. A real stage column
@@ -1056,7 +1056,7 @@ def _split_by_list(sheets: list[SheetData]) -> list[SheetData]:
 
 def _one_standard_table_per_stage(sheet: SheetData) -> SheetData:
     """post181: a stage table feeds ONE standard table in the DDL / IIG model
-    (``metadata_template._table_groups``). Per stage table (a row with a blank
+    (``metadata_template.table_groups``). Per stage table (a row with a blank
     stage cell belongs to the table of the row above it, as a merged cell's
     anchor states), the standard table most of its rows name is built; a row
     naming ANOTHER one keeps its stage mapping and leaves its standard one blank
@@ -1328,8 +1328,8 @@ def _build_feed(sheet: SheetData, ir: GenericIR, frd: FrdContract, config: Confi
             _at(ir, name, sp.band_row), "sttm.band")
     # post74 (D1 post73 pair_05): rows a skip marker leaves unmapped are out
     # before any required-element check.
-    markers = _unmapped_markers(config)
-    skip = {r.row: hit for r in sheet.fields if (hit := _skip_marker(r, markers)) is not None}
+    markers = unmapped_markers(config)
+    skip = {r.row: hit for r in sheet.fields if (hit := skip_marker(r, markers)) is not None}
     mapping_rows = [r for r in sheet.fields if r.row not in skip]
     missing = [role for role in ("column", "target_type")
                if all(r.values.get(f"stage.{role}") is None for r in mapping_rows)]
@@ -1354,9 +1354,9 @@ def _build_feed(sheet: SheetData, ir: GenericIR, frd: FrdContract, config: Confi
 
     # The table chain (first ACFC run): STTM band -> this feed's File Details
     # row -> the FRD's only table; then NEEDS_ANSWERS, never a mid-run stop.
-    stage_table = _table_chain("stage", band_table, table_provenance,
-                               _details_target(feed, ir, sheet, config),
-                               list(feed.stage_target.tables), name, notes, flags)
+    stage_table = table_chain("stage", band_table, table_provenance,
+                              _details_target(feed, ir, sheet, config),
+                              list(feed.stage_target.tables), name, notes, flags)
     if stage_table is None:
         need("stage_target.tables",
              f"{table_provenance}; no File Details row states a target table for this feed "
@@ -1365,8 +1365,8 @@ def _build_feed(sheet: SheetData, ir: GenericIR, frd: FrdContract, config: Confi
     # (conventions.default_schema), then NEEDS_ANSWERS — an empty schema never
     # reaches a contract.
     band_schema, schema_provenance = _band_constant(sheet, "stage.schema")
-    stage_schema = _schema_chain("stage", band_schema, schema_provenance,
-                                 feed.stage_target.schema_name, config, name, notes, flags)
+    stage_schema = schema_chain("stage", band_schema, schema_provenance,
+                                feed.stage_target.schema_name, config, name, notes, flags)
     if stage_schema is None:
         need("stage_target.schema",
              f"{schema_provenance}; the FRD 'Target Catalog and Schema' is blank and "
@@ -1374,21 +1374,21 @@ def _build_feed(sheet: SheetData, ir: GenericIR, frd: FrdContract, config: Confi
 
     has_standard = any(
         r.values.get("standard.column") for r in sheet.fields
-        if normalize(r.values.get("standard.column")) not in _unmapped_markers(config))
+        if normalize(r.values.get("standard.column")) not in unmapped_markers(config))
     standard_table, standard_provenance = _band_constant(sheet, "standard.table")
     standard_catalog, _ = _band_constant(sheet, "standard.catalog")
     standard_schema = None
     if has_standard:
-        standard_table = _table_chain("standard", standard_table, standard_provenance, None,
-                                      list(feed.standard_target.tables), name, notes, flags)
+        standard_table = table_chain("standard", standard_table, standard_provenance, None,
+                                     list(feed.standard_target.tables), name, notes, flags)
         if standard_table is None:
             need("standard_target.tables",
                  f"{standard_provenance}; the FRD names {len(feed.standard_target.tables)} "
                  "standard table(s)")
         band_schema, schema_provenance = _band_constant(sheet, "standard.schema")
-        standard_schema = _schema_chain("standard", band_schema, schema_provenance,
-                                        feed.standard_target.schema_name, config, name, notes,
-                                        flags)
+        standard_schema = schema_chain("standard", band_schema, schema_provenance,
+                                       feed.standard_target.schema_name, config, name, notes,
+                                       flags)
         if standard_schema is None:
             need("standard_target.schema",
                  f"{schema_provenance}; the FRD 'Target Catalog and Schema' is blank and "

@@ -20,8 +20,8 @@ from __future__ import annotations
 
 from codegen.config import Config
 from codegen.reasoning.providers.anthropic_provider import (
-    _BATCH_SYSTEM_PROMPT,
-    _SYSTEM_PROMPT,
+    BATCH_SYSTEM_PROMPT,
+    SYSTEM_PROMPT,
     batch_prompt,
 )
 from codegen.reasoning.providers.ask import AttemptFailure, ask_batch, ask_candidate
@@ -89,7 +89,7 @@ class DatabricksFmapiProvider:
             pack.model_dump(), indent=2
         )
         self.requests += 1
-        return ask_candidate(self._sender(_SYSTEM_PROMPT), user_prompt,
+        return ask_candidate(self._sender(SYSTEM_PROMPT), user_prompt,
                              max_attempts=self._max_attempts, max_tokens=self._max_tokens,
                              truncation_max_tokens=self._truncation_max_tokens,
                              failures=self.failures, request=self.requests,
@@ -98,7 +98,7 @@ class DatabricksFmapiProvider:
     def complete_batch(self, packs: list[ContextPack]) -> dict[int, CandidateResponse]:
         """post76: every unmapped rule of a feed in ONE request (rule n = packs[n-1])."""
         self.requests += 1
-        return ask_batch(self._sender(_BATCH_SYSTEM_PROMPT), batch_prompt(packs), len(packs),
+        return ask_batch(self._sender(BATCH_SYSTEM_PROMPT), batch_prompt(packs), len(packs),
                          max_attempts=self._max_attempts, max_tokens=self._max_tokens,
                          truncation_max_tokens=self._truncation_max_tokens,
                          failures=self.failures, request=self.requests,

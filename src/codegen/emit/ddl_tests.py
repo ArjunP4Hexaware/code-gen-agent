@@ -71,9 +71,9 @@ def _line(value: str) -> str:
 
 
 def _literal(value: str) -> str:
-    from codegen.emit.framework import _sql_comment
+    from codegen.emit.framework import sql_comment
 
-    return "'" + _sql_comment(value) + "'"
+    return "'" + sql_comment(value) + "'"
 
 
 def _parts(qualified: str) -> tuple[str, str, str] | None:
@@ -168,7 +168,7 @@ def build(spec: ResolvedFeedSpec, definitions, profile, ddl_name: str,
     and the file-only cases (location, delimiter / position, several files) are
     not written."""
     file_only = ("file_location", "mapping_mode", "column_shift", "multiple_files")
-    from codegen.emit.emitter import _environment
+    from codegen.emit.emitter import jinja_environment
 
     flags: list[str] = []
     tables = _tables(spec, definitions, profile)
@@ -409,7 +409,7 @@ def build(spec: ResolvedFeedSpec, definitions, profile, ddl_name: str,
             q["statement"] = (_prose(q["statement"]).replace(_ID, f"'{case['id']}'")
                               .replace(_ROWS, rows))
             q["expected"] = [_line(line) for line in q["expected"]]
-    text = _environment().get_template("framework/ddl_test_cases.txt.j2").render(
+    text = jinja_environment().get_template("framework/ddl_test_cases.txt.j2").render(
         ddl_name=ddl_name, feed=spec.feed_slug, banner=banner, cases=cases,
         table_source=table_source)
     return DdlTestCases(text=text, flags=flags, cases=cases)
@@ -450,10 +450,10 @@ def workbook(sheets: list[tuple[str, list[list[str]]]], profile, banner):
     from openpyxl import Workbook
     from openpyxl.styles import Alignment, Font
 
-    from codegen.metadata_sheet import _pin_workbook_properties
+    from codegen.metadata_sheet import pin_workbook_properties
 
     book = Workbook()
-    _pin_workbook_properties(book)
+    pin_workbook_properties(book)
     book.remove(book.active)
     headers = profile.ddl_test_workbook_headers
     widths = {"id": 12, "case": 60, "expected": 60, "sql": 80, "from": 40, "blank": 18}

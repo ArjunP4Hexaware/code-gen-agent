@@ -19,7 +19,7 @@ from codegen.config import load_config
 from codegen.extract import contract_to_json as sttm_to_json
 from codegen.extract import extract_contract
 from codegen.extract.frd_docx import contract_to_json as frd_to_json
-from codegen.layout.resolve import _sttm_facts, resolve_pair
+from codegen.layout.resolve import layout_sttm_facts, resolve_pair
 from codegen.resolve.resolver import resolve_pair as resolve_contracts
 
 REPO = Path(__file__).resolve().parents[1]
@@ -55,7 +55,7 @@ def test_a_marker_table_cell_names_no_table(tmp_path):
                         generated_date=DATE)
     from openpyxl import load_workbook
 
-    facts = _sttm_facts(pair.sttm.profile, load_workbook(sttm), config)
+    facts = layout_sttm_facts(pair.sttm.profile, load_workbook(sttm), config)
     (entry,) = facts["sheet_tables"]
     assert entry["stage_tables"] == [pair1.TABLE]
     assert entry["standard_tables"] == [pair1.TABLE]

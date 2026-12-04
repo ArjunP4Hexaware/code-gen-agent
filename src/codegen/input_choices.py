@@ -209,9 +209,9 @@ def chosen_of(answer) -> tuple[str, str] | None:
 
 def flows(tpl) -> list[str]:
     """The template's flows (its pipeline roles, as the corpus names them)."""
-    from codegen.metadata_template import _ROLE_FLOWS
+    from codegen.metadata_template import ROLE_FLOWS
 
-    return list(dict.fromkeys(_ROLE_FLOWS.get(r.role, r.role) for r in tpl.pipeline_roles))
+    return list(dict.fromkeys(ROLE_FLOWS.get(r.role, r.role) for r in tpl.pipeline_roles))
 
 
 def _strategy(value) -> str:
@@ -227,13 +227,13 @@ def feed_tokens(spec, tpl, faq=None, config=None) -> dict[str, str]:
     standard schema names share, else the standard schema's first word) and
     {frequency_code} (the frequency's ``engineering_standards.
     frequency_abbreviations`` code). A token the run cannot compute is ''."""
-    from codegen.metadata_sheet import _feed_from_spec
-    from codegen.metadata_template import _frequency, _source_value
+    from codegen.metadata_sheet import feed_from_spec
+    from codegen.metadata_template import feed_frequency_cell, source_value
 
-    feed = _feed_from_spec(spec)
-    frequency = str(_frequency(feed, faq, tpl)["value"] or "").strip()
+    feed = feed_from_spec(spec)
+    frequency = str(feed_frequency_cell(feed, faq, tpl)["value"] or "").strip()
     tokens = {"domain": spec.domain or "", "subdomain": spec.sub_domain or "",
-              "source": _source_value(feed), "frequency": frequency}
+              "source": source_value(feed), "frequency": frequency}
     tokens.update(_cell_tokens(spec, tpl, config, frequency))
     tokens["source_code"] = _words(tokens["source"])[0] if _words(tokens["source"]) else ""
     tokens.update(_standards_tokens(spec, config, tokens["source"]))
@@ -243,26 +243,26 @@ def feed_tokens(spec, tpl, faq=None, config=None) -> dict[str, str]:
 def _standards_tokens(spec, config, source: str) -> dict[str, str]:
     """post85 (Nikshit: "go by the document"): the EDO Naming Standards'
     components through its abbreviation tables (``engineering_standards:``), as
-    the job name reads them (``emit.context._abbreviate``): {product_code}
+    the job name reads them (``emit.context.abbreviate``): {product_code}
     {sub_product_code} {source_std} {domain_std} {subdomain_std} {lob_std} (one
     LOB = its code, several = ``multi_lob_abbreviation``). '' without a config."""
     if config is None:
         return {k: "" for k in ("product_code", "sub_product_code", "source_std",
                                 "domain_std", "subdomain_std", "lob_std")}
-    from codegen.emit.context import _abbreviate, _sanitize_name_part
+    from codegen.emit.context import abbreviate, sanitize_name_part
 
     standards = config.engineering_standards
     lobs = list(getattr(spec, "lobs", None) or [])
-    lob = (_abbreviate(lobs[0], standards.lob_abbreviations) if len(lobs) == 1
+    lob = (abbreviate(lobs[0], standards.lob_abbreviations) if len(lobs) == 1
            else standards.multi_lob_abbreviation if lobs else "")
     from codegen.naming_codes import spec_codes
 
     product, sub_product = spec_codes(spec, standards)   # post186: read from the FRD
-    return {"product_code": _sanitize_name_part(product),
-            "sub_product_code": _sanitize_name_part(sub_product),
-            "source_std": _abbreviate(source or None, standards.source_abbreviations),
-            "domain_std": _abbreviate(spec.domain, standards.domain_abbreviations),
-            "subdomain_std": _abbreviate(spec.sub_domain, standards.domain_abbreviations),
+    return {"product_code": sanitize_name_part(product),
+            "sub_product_code": sanitize_name_part(sub_product),
+            "source_std": abbreviate(source or None, standards.source_abbreviations),
+            "domain_std": abbreviate(spec.domain, standards.domain_abbreviations),
+            "subdomain_std": abbreviate(spec.sub_domain, standards.domain_abbreviations),
             "lob_std": lob}
 
 
@@ -292,20 +292,20 @@ def _cell_tokens(spec, tpl, config, frequency: str) -> dict[str, str]:
                  config.engineering_standards.frequency_abbreviations.items()}
         out["frequency_code"] = str(codes.get(frequency.casefold(), "") or "")
         from codegen.metadata_template import (
-            _feed_files,
-            _file_lob_cell,
-            _object_name,
-            _wildcarded,
+            feed_files,
+            file_lob_cell,
+            object_name,
+            wildcarded,
         )
 
-        files = _feed_files(spec, config)
+        files = feed_files(spec, config)
         if files:
-            pattern = _wildcarded(files[0].pattern, tpl)
-            out["object"] = _object_name(pattern, tpl.object_name_strip_tokens,
-                                         tpl.object_name_bound_tokens)
+            pattern = wildcarded(files[0].pattern, tpl)
+            out["object"] = object_name(pattern, tpl.object_name_strip_tokens,
+                                        tpl.object_name_bound_tokens)
             out["object_code"] = (_words(out["object"]) or [""])[0]
             out["src_format"] = PurePosixPath(pattern).suffix.lstrip(".")
-            lob = _file_lob_cell(tpl, "ADLS_DELTA_INGESTION_DETAILS", files[0], spec)
+            lob = file_lob_cell(tpl, "ADLS_DELTA_INGESTION_DETAILS", files[0], spec)
             out["lob"] = str(lob.get("value") or "")
     return out
 
@@ -352,7 +352,7 @@ def _role_frequency(tokens: dict[str, str], tpl, flow: str, config) -> dict[str,
 _CORPUS_CACHE: dict[tuple, frozenset[str]] = {}
 
 
-def _corpus_files(paths: list[str], base: Path | None = None) -> list[Path]:
+def corpus_files(paths: list[str], base: Path | None = None) -> list[Path]:
     """The corpus files ``paths`` name: a folder's ``*.xlsx`` / ``*.txt``
     (recursively), a file itself; missing paths contribute nothing."""
     files: list[Path] = []
@@ -372,7 +372,7 @@ def corpus_pipeline_names(paths: list[str], base: Path | None = None) -> frozens
     path a folder (its ``*.xlsx``, read recursively), an ``.xlsx`` (every sheet
     with a PIPELINE_NAME header) or a ``.txt`` (one name per line). Missing
     paths contribute nothing. Cached per file state."""
-    files = _corpus_files(paths, base)
+    files = corpus_files(paths, base)
     stamp = tuple((str(p), p.stat().st_mtime_ns, p.stat().st_size) for p in files)
     if stamp in _CORPUS_CACHE:
         return _CORPUS_CACHE[stamp]
@@ -433,10 +433,10 @@ class Defaulted:
 
 def _notebook_legs(tpl) -> list[str]:
     """The flows of the template's notebook rows (post61)."""
-    from codegen.metadata_template import _ROLE_FLOWS
+    from codegen.metadata_template import ROLE_FLOWS
 
     rows = tpl.template_rows.get(NOTEBOOK_TAB) or []
-    return list(dict.fromkeys(_ROLE_FLOWS.get(str(r.get("_pipeline_role") or ""), "")
+    return list(dict.fromkeys(ROLE_FLOWS.get(str(r.get("_pipeline_role") or ""), "")
                               for r in rows if r.get("_pipeline_role")))
 
 
@@ -501,14 +501,14 @@ def _notebook_proposal(item: Defaulted, spec, tpl, config) -> Proposal:
     """The notebook NAME the profile writes for ``item.leg`` of ``spec``: the
     ``corpus_cells`` value for the feed's notebook kind (post61)."""
     from codegen.config import is_placeholder
-    from codegen.metadata_sheet import _feed_from_spec
-    from codegen.metadata_template import _corpus_key, _notebook_kind
+    from codegen.metadata_sheet import feed_from_spec
+    from codegen.metadata_template import corpus_key, flow_notebook_kind
 
     rule = item.rule
     if config is None:
         return Proposal(refused="the notebook kind needs the run's config")
-    kind = _notebook_kind(item.leg, _feed_from_spec(spec), spec, tpl, config)
-    shape = rule.value if rule.by is None else _corpus_key(rule.values, kind)
+    kind = flow_notebook_kind(item.leg, feed_from_spec(spec), spec, tpl, config)
+    shape = rule.value if rule.by is None else corpus_key(rule.values, kind)
     template = f"corpus_cells {NOTEBOOK_HEADER} ({rule.by or 'value'} {kind})"
     if not shape:
         return Proposal(template=template, refused=f"the profile names no notebook for {kind}")
@@ -523,9 +523,9 @@ def _notebook_proposal(item: Defaulted, spec, tpl, config) -> Proposal:
 
 def _style_proposal(spec, tpl) -> Proposal:
     """The SRC_FILE_NAME style the profile applies to ``spec`` (post61)."""
-    from codegen.metadata_template import _feed_override
+    from codegen.metadata_template import feed_override
 
-    override = _feed_override(tpl, spec.feed_id)
+    override = feed_override(tpl, spec.feed_id)
     if override is not None and override.src_file_name:
         return Proposal(override.src_file_name,
                         f"feed_overrides.{spec.feed_id}.src_file_name")
@@ -537,9 +537,9 @@ def proposal(item: Defaulted, spec, profile, tpl, tokens: dict[str, str],
     """What use_default would write for ``item`` of ``spec``."""
     from codegen.config import is_placeholder
     from codegen.metadata_template import (
-        _owed_default,
-        _pick_statuses,
         email_status_default_label,
+        owed_default,
+        pick_statuses,
     )
 
     if item.leg:
@@ -551,7 +551,7 @@ def proposal(item: Defaulted, spec, profile, tpl, tokens: dict[str, str],
     if item.statuses:
         statuses = [str(r.get("STATUS") or "") for r in
                     tpl.template_rows.get("EMAIL_TEMPLATE_CONFIG") or []]
-        chosen = _pick_statuses(statuses, tpl.email_status_default) or statuses
+        chosen = pick_statuses(statuses, tpl.email_status_default) or statuses
         return Proposal(", ".join(chosen), email_status_default_label(tpl))
     if item.flow:
         template = profile.pipeline_name_templates.get(item.flow, "")
@@ -584,7 +584,7 @@ def proposal(item: Defaulted, spec, profile, tpl, tokens: dict[str, str],
                                     "goldens / corpus (pipeline_name_corpus)")
         return Proposal(value, template)
     template = str(item.rule.default or "")
-    value = _owed_default(item.rule, {**tpl.corpus_tokens, **tokens})
+    value = owed_default(item.rule, {**tpl.corpus_tokens, **tokens})
     if not value or is_placeholder(value):
         return Proposal(template=template, refused="no default for this run (a value the "
                                                    "environment's overlay sets)")

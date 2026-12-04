@@ -133,16 +133,16 @@ def _feed(frequency):
 
 
 def test_frequency_cell_normalises_and_keeps_the_text():
-    from codegen.metadata_template import _frequency
+    from codegen.metadata_template import feed_frequency_cell
 
-    cell = _frequency(_feed("Monthly Run; File reception: 11-15th of every month"), None)
+    cell = feed_frequency_cell(_feed("Monthly Run; File reception: 11-15th of every month"), None)
     assert cell["value"] == "Monthly"
     assert cell["badge_entry"]["badge"] == "from_frd"
     assert "'Monthly Run; File reception: 11-15th of every month'" in \
         cell["badge_entry"]["tooltip"]
-    plain = _frequency(_feed("Daily"), None)                     # already a token: unchanged
+    plain = feed_frequency_cell(_feed("Daily"), None)            # already a token: unchanged
     assert plain["value"] == "Daily" and "tooltip" not in plain["badge_entry"]
-    open_cell = _frequency(_feed("twice a month"), None)
+    open_cell = feed_frequency_cell(_feed("twice a month"), None)
     assert open_cell["value"] == "" and open_cell["badge_entry"]["badge"] == "needs_template"
     assert "'twice a month'" in open_cell["badge_entry"]["tooltip"]
 
@@ -206,9 +206,9 @@ def test_shipped_iig_v2_path_shapes_unchanged():
 
 
 def _frd_feed(spec):
-    from codegen.metadata_sheet import _feed_from_spec
+    from codegen.metadata_sheet import feed_from_spec
 
-    return _feed_from_spec(spec)
+    return feed_from_spec(spec)
 
 
 # -- e. src_columns_style: named ------------------------------------------------- #
@@ -235,9 +235,9 @@ def test_named_style_is_overlay_selectable(tmp_path):
                                        "{src_columns_style: named}}}\n")
     config = load_config(REPO / "config" / "config.yaml", overlays=[ACFC_OVERLAY, overlay])
     spec, _gate, xlsx = _run(FRD, config, tmp_path)
-    from codegen.metadata_template import _detail_group, _named_sources, _table_groups
+    from codegen.metadata_template import _detail_group, _named_sources, table_groups
 
-    fields = _detail_group(_table_groups(spec)).fields     # the ADLS row's (detail) table
+    fields = _detail_group(table_groups(spec)).fields     # the ADLS row's (detail) table
     (row, *_more) = _rows(xlsx, "ADLS_DELTA_INGESTION_DETAILS")
     if _named_sources(fields):
         expected = ",".join(f"{f.source_column}:{f.source_column}" for f in fields)

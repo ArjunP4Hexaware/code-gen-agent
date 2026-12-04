@@ -81,7 +81,7 @@ _LANDING_TOOLTIP = (
 )
 
 
-def _cell(value, badge: str, tooltip: str | None = None) -> dict:
+def sheet_cell(value, badge: str, tooltip: str | None = None) -> dict:
     entry: dict = {"badge": badge}
     if tooltip:
         entry["tooltip"] = tooltip
@@ -91,15 +91,15 @@ def _cell(value, badge: str, tooltip: str | None = None) -> dict:
 def unstated_source_cell() -> dict:
     """post125 (audit #5): a source cell when no input states the source —
     blank and flagged (``iig_blank:``), never the docx reader's placeholder."""
-    return _cell("", "needs_template",
-                 "the FRD states no source (no Data Source / Vendor label) - to be "
-                 "filled by the data engineer")
+    return sheet_cell("", "needs_template",
+                      "the FRD states no source (no Data Source / Vendor label) - to be "
+                      "filled by the data engineer")
 
 
 def _source_system_cell(feed: FrdFeed) -> dict:
     """The FRD's source system as a cell; blank and flagged when unstated."""
     source = stated_source(feed.source_system)
-    return _cell(source, "from_frd") if source is not None else unstated_source_cell()
+    return sheet_cell(source, "from_frd") if source is not None else unstated_source_cell()
 
 
 def feed_lob_cell(lobs: list[str], why: str | None = None, tab: str | None = None) -> dict:
@@ -108,11 +108,11 @@ def feed_lob_cell(lobs: list[str], why: str | None = None, tab: str | None = Non
     NOTE, never the comma-joined list (the gate's iig_single_value check fails
     a multi-value cell)."""
     if len(lobs) <= 1:
-        return _cell(lobs[0] if lobs else "", "from_frd", why)
+        return sheet_cell(lobs[0] if lobs else "", "from_frd", why)
     where = f"{tab}." if tab else ""
-    cell = _cell("", "needs_template",
-                 f"open — the feed lists {len(lobs)} LOBs ({', '.join(lobs)}) and nothing "
-                 "names this row's one: a LOB cell holds ONE code")
+    cell = sheet_cell("", "needs_template",
+                      f"open — the feed lists {len(lobs)} LOBs ({', '.join(lobs)}) and nothing "
+                      "names this row's one: a LOB cell holds ONE code")
     cell["badge_entry"]["note"] = (
         f"lob_multi_value_open:{where}LOB — the feed lists {len(lobs)} LOBs "
         f"({', '.join(lobs)}); no single LOB for the row, left open (never a list in the cell)")
@@ -130,9 +130,9 @@ def _row(headers: list[str], always_blank: set[str], cells: dict[str, dict],
             # A builder fills an always-blank column only by a CITED framework
             # convention (multi-table: OBJECT_ID = the object's position in its
             # group); everything else stays blank, never invented.
-            cell = _cell("", "needs_template", _ALWAYS_BLANK_TOOLTIP)
+            cell = sheet_cell("", "needs_template", _ALWAYS_BLANK_TOOLTIP)
         else:
-            cell = given or _cell("", "needs_template", None)
+            cell = given or sheet_cell("", "needs_template", None)
         values[header] = cell["value"]
         badges[header] = cell["badge_entry"]
     return {"values": values, "badges": badges, **extra}
@@ -141,14 +141,14 @@ def _row(headers: list[str], always_blank: set[str], cells: dict[str, dict],
 # -- per-tab row builders ------------------------------------------------------ #
 
 
-def _faq_cell(answer, tooltip_prefix: str):
+def faq_cell(answer, tooltip_prefix: str):
     """A from-FAQ cell when the engineer (or a prefill) answered; else None."""
     if answer is None or answer.source == "unknown":
         return None
     tooltip = f"{tooltip_prefix} (source: {answer.source}"
     if answer.evidence:
         tooltip += f'; evidence: "{answer.evidence}"'
-    return _cell(answer.value, "from_faq", tooltip + ")")
+    return sheet_cell(answer.value, "from_faq", tooltip + ")")
 
 
 _AUDIT_BY_HEADERS = ("CREATED_BY", "UPDATED_BY", "CRETAED_BY")   # the iig_v1 typo is real
@@ -164,16 +164,16 @@ def audit_by_cells(headers: list[str], faq) -> dict[str, dict]:
     if answer is None or answer.source == "unknown":
         return {}
     value = f"RFC{answer.value}"
-    return {h: _cell(value, "from_faq", f"{_AUDIT_BY_TOOLTIP} (source: {answer.source})")
+    return {h: sheet_cell(value, "from_faq", f"{_AUDIT_BY_TOOLTIP} (source: {answer.source})")
             for h in headers if h in _AUDIT_BY_HEADERS}
 
 
-def _claim_type_cell(config: Config) -> dict | None:
+def claim_type_cell(config: Config) -> dict | None:
     default = config.metadata.claim_type_id_default
     if default is None:
         return None
-    return _cell(default, "synthetic", "CLAIM_TYPE_ID default (config metadata."
-                 "claim_type_id_default; framework walkthrough §7: 'null only or even NA')")
+    return sheet_cell(default, "synthetic", "CLAIM_TYPE_ID default (config metadata."
+                      "claim_type_id_default; framework walkthrough §7: 'null only or even NA')")
 
 
 def _file_layout_row(feed: FrdFeed, config: Config,
@@ -181,49 +181,49 @@ def _file_layout_row(feed: FrdFeed, config: Config,
     source = feed_source_files(feed, config)  # Part A's synthesis rules, reused
     landing = source["landing_root"]
     cells = {
-        "feed_name": _cell(feed.feed_name, "from_frd"),
+        "feed_name": sheet_cell(feed.feed_name, "from_frd"),
         "source_system": _source_system_cell(feed),
-        "landing_path": _cell(
+        "landing_path": sheet_cell(
             landing["value"],
             "synthetic" if landing["synthetic"] else "from_frd",
             _LANDING_TOOLTIP if landing["synthetic"] else None,
         ),
-        "file_pattern": _cell("; ".join(feed.file_name_patterns), "from_frd"),
-        "file_format": _cell(feed.file_format, "from_frd"),
+        "file_pattern": sheet_cell("; ".join(feed.file_name_patterns), "from_frd"),
+        "file_format": sheet_cell(feed.file_format, "from_frd"),
         # The FRD template has no column-header-row indicator; record
         # segments DO state whether a Trailer record exists. The load-pattern
         # FAQ (an input, not a guess) fills what the FRD lacks.
-        "has_header": _faq_cell(getattr(faq, "has_header", None),
-                                "load-pattern FAQ answer")
-        or _cell(
+        "has_header": faq_cell(getattr(faq, "has_header", None),
+                               "load-pattern FAQ answer")
+        or sheet_cell(
             "", "needs_template",
             "no column-header-row indicator exists in the FRD contract",
         ),
         "has_trailer": (
-            _cell("yes", "from_frd")
+            sheet_cell("yes", "from_frd")
             if "Trailer" in feed.record_segments
-            else _faq_cell(getattr(faq, "has_trailer", None),
-                           "load-pattern FAQ answer")
-            or _cell("no", "from_frd")
+            else faq_cell(getattr(faq, "has_trailer", None),
+                          "load-pattern FAQ answer")
+            or sheet_cell("no", "from_frd")
         ),
     }
     if feed.delimiter:
-        cells["delimiter"] = _cell(feed.delimiter, "from_frd")
+        cells["delimiter"] = sheet_cell(feed.delimiter, "from_frd")
     elif spec is not None:
         # Not stated in the FRD; the resolver reconciled it from the STTM.
-        cells["delimiter"] = _cell(spec.delimiter, "from_sttm")
+        cells["delimiter"] = sheet_cell(spec.delimiter, "from_sttm")
     else:
-        cells["delimiter"] = _cell(
+        cells["delimiter"] = sheet_cell(
             "", "needs_template",
             "not stated in the FRD; reconciled from the STTM at generation time",
         )
     if feed.frequency:
-        cells["frequency"] = _cell(feed.frequency, "from_frd")
+        cells["frequency"] = sheet_cell(feed.frequency, "from_frd")
     else:
         cells["frequency"] = (
-            _faq_cell(getattr(faq, "load_frequency", None),
-                      "load-pattern FAQ answer")
-            or _cell("", "needs_template", "not stated in the FRD")
+            faq_cell(getattr(faq, "load_frequency", None),
+                     "load-pattern FAQ answer")
+            or sheet_cell("", "needs_template", "not stated in the FRD")
         )
     return cells
 
@@ -244,27 +244,27 @@ def _load_config_rows(feed: FrdFeed, config: Config,
         # list as it always did — docs/acfc/OPEN_QUESTIONS.md; iig_v2 proposes a
         # key only from an explicit signal (codegen.primary_key).
         if layer == "standard" and spec is not None:
-            dedup = _cell(
+            dedup = sheet_cell(
                 ", ".join(spec.not_null_columns), "from_sttm",
                 "the mapping contract's natural key columns",
             )
         elif layer == "standard" and faq_keys:
-            dedup = _cell(faq_keys, "from_faq", "load-pattern FAQ dedup_keys")
+            dedup = sheet_cell(faq_keys, "from_faq", "load-pattern FAQ dedup_keys")
         elif layer == "standard":
-            dedup = _cell("", "needs_template",
-                          "key columns come from the mapping contract — no run yet")
+            dedup = sheet_cell("", "needs_template",
+                               "key columns come from the mapping contract — no run yet")
         else:
             dedup = (
-                _faq_cell(getattr(faq, "dedup_within_file", None),
-                          "load-pattern FAQ answer")
-                or _cell("", "needs_template",
-                         "load-pattern FAQ: dedup_within_file is unanswered")
+                faq_cell(getattr(faq, "dedup_within_file", None),
+                         "load-pattern FAQ answer")
+                or sheet_cell("", "needs_template",
+                              "load-pattern FAQ: dedup_within_file is unanswered")
             )
         rows.append({
-            "layer": _cell(layer, "from_frd"),
-            "target_schema": _cell(target.schema_name, "from_frd"),
-            "target_table": _cell(", ".join(target.tables), "from_frd"),
-            "load_strategy": _cell(strategy_value, "synthetic", _LOAD_STRATEGY_TOOLTIP),
+            "layer": sheet_cell(layer, "from_frd"),
+            "target_schema": sheet_cell(target.schema_name, "from_frd"),
+            "target_table": sheet_cell(", ".join(target.tables), "from_frd"),
+            "load_strategy": sheet_cell(strategy_value, "synthetic", _LOAD_STRATEGY_TOOLTIP),
             "dedup_keys": dedup,
         })
     return rows
@@ -281,18 +281,18 @@ def _columns_rows(spec: ResolvedFeedSpec,
             if field.value_spec and field.value_spec in unmapped_rule_texts:
                 # Routed to Layer 2: badge says so; the model's candidate
                 # text is NEVER used to fill the cell.
-                transformation = _cell(field.value_spec, "from_sttm_unmapped",
-                                       "routed to Layer-2 review; shown verbatim "
-                                       "from the STTM, never from the model")
+                transformation = sheet_cell(field.value_spec, "from_sttm_unmapped",
+                                            "routed to Layer-2 review; shown verbatim "
+                                            "from the STTM, never from the model")
             else:
-                transformation = _cell(field.value_spec or "", "from_sttm")
+                transformation = sheet_cell(field.value_spec or "", "from_sttm")
             rows.append((
                 {
-                    "ordinal": _cell(ordinal, "from_sttm"),
-                    "column_name": _cell(field.stage_column, "from_sttm"),
-                    "data_type": _cell(field.stage_datatype, "from_sttm"),
-                    "nullable": _cell("yes" if field.nullable else "no", "from_sttm"),
-                    "source_column": _cell(field.source_column, "from_sttm"),
+                    "ordinal": sheet_cell(ordinal, "from_sttm"),
+                    "column_name": sheet_cell(field.stage_column, "from_sttm"),
+                    "data_type": sheet_cell(field.stage_datatype, "from_sttm"),
+                    "nullable": sheet_cell("yes" if field.nullable else "no", "from_sttm"),
+                    "source_column": sheet_cell(field.source_column, "from_sttm"),
                     "transformation": transformation,
                 },
                 spec.feed_slug,
@@ -316,12 +316,12 @@ _FRAMEWORK_VOCAB_TOOLTIP = (
 )
 
 
-def _frequency_cell(feed: FrdFeed, faq):
+def frequency_cell(feed: FrdFeed, faq):
     if feed.frequency:
-        return _cell(feed.frequency, "from_frd")
-    return (_faq_cell(getattr(faq, "load_frequency", None),
-                      "load-pattern FAQ answer")
-            or _cell("", "needs_template", "not stated in the FRD"))
+        return sheet_cell(feed.frequency, "from_frd")
+    return (faq_cell(getattr(faq, "load_frequency", None),
+                     "load-pattern FAQ answer")
+            or sheet_cell("", "needs_template", "not stated in the FRD"))
 
 
 def _standards_name_cell(config: Config, feed: FrdFeed, slug: str, faq,
@@ -340,8 +340,8 @@ def _standards_name_cell(config: Config, feed: FrdFeed, slug: str, faq,
                    codes=spec_codes(spec, config.engineering_standards))
     if not name:
         return None
-    return _cell(name, "from_standards",
-                 "EDO naming standard pattern applied to FRD facts")
+    return sheet_cell(name, "from_standards",
+                      "EDO naming standard pattern applied to FRD facts")
 
 
 def _landing_cells(feed: FrdFeed, config: Config) -> tuple[dict, dict]:
@@ -358,8 +358,8 @@ def _landing_cells(feed: FrdFeed, config: Config) -> tuple[dict, dict]:
         _s, authority, path = split_location(raw)
         container = authority.split("@", 1)[0] if "@" in authority else authority
         tooltip = f"location URI ({scheme}://) from the FRD ADLS Location"
-        return (_cell(container, "location_uri", tooltip),
-                _cell(path or "/", "location_uri", tooltip))
+        return (sheet_cell(container, "location_uri", tooltip),
+                sheet_cell(path or "/", "location_uri", tooltip))
     value = raw.replace("\\", "/").strip("/")
     container, _, rest = value.partition("/")
     badge = "synthetic" if landing["synthetic"] else "from_frd"
@@ -370,11 +370,11 @@ def _landing_cells(feed: FrdFeed, config: Config) -> tuple[dict, dict]:
     from codegen.gate.derivations import normalise_path, path_normalised_flag
 
     normalised, changes = normalise_path(path)
-    path_cell = _cell(normalised, badge, tooltip)
+    path_cell = sheet_cell(normalised, badge, tooltip)
     if changes:
         path_cell["badge_entry"]["path_note"] = path_normalised_flag(
             "SRC_ADLS_PATH", path, normalised, changes)
-    return (_cell(container, badge, tooltip), path_cell)
+    return (sheet_cell(container, badge, tooltip), path_cell)
 
 
 def _stage_names(feed: FrdFeed, spec: ResolvedFeedSpec | None):
@@ -396,82 +396,82 @@ def _adls_delta_row(feed: FrdFeed, config: Config, spec, faq,
         stage_schema, stage_table = _stage_names(feed, spec)
     is_detail = segment is None or segment.segment == "Detail"
     cells = {
-        "OBJECT_NAME": _cell(feed.feed_name, "from_frd"),
-        "DOMAIN": _cell(feed.domain or "", "from_frd"),
-        "SUBDOMAIN": _cell(feed.sub_domain or "", "from_frd"),
+        "OBJECT_NAME": sheet_cell(feed.feed_name, "from_frd"),
+        "DOMAIN": sheet_cell(feed.domain or "", "from_frd"),
+        "SUBDOMAIN": sheet_cell(feed.sub_domain or "", "from_frd"),
         "SOURCE": _source_system_cell(feed),
-        "FREQUENCY": _frequency_cell(feed, faq),
+        "FREQUENCY": frequency_cell(feed, faq),
         "LOB": feed_lob_cell(list(feed.lobs)),
         "SRC_CONTAINER_NAME": container,
         "SRC_ADLS_PATH": src_path,
-        "SRC_FILE_NAME": _cell("; ".join(feed.file_name_patterns), "from_frd"),
-        "SRC_FORMAT": _cell(feed.file_format, "from_frd"),
-        "TGT_DATABASE_NAME": _cell(stage_schema, "from_frd"),
-        "TGT_TABLE_NAME": _cell(stage_table, "from_frd"),
-        "TGT_FORMAT": _cell("delta", "synthetic", _FRAMEWORK_VOCAB_TOOLTIP),
-        "TGT_LOAD_OPTION": _cell(
+        "SRC_FILE_NAME": sheet_cell("; ".join(feed.file_name_patterns), "from_frd"),
+        "SRC_FORMAT": sheet_cell(feed.file_format, "from_frd"),
+        "TGT_DATABASE_NAME": sheet_cell(stage_schema, "from_frd"),
+        "TGT_TABLE_NAME": sheet_cell(stage_table, "from_frd"),
+        "TGT_FORMAT": sheet_cell("delta", "synthetic", _FRAMEWORK_VOCAB_TOOLTIP),
+        "TGT_LOAD_OPTION": sheet_cell(
             config.demo.source_files.load_strategy.stage, "synthetic",
             _LOAD_STRATEGY_TOOLTIP),
-        "HEADER_FLAG": (_faq_cell(getattr(faq, "has_header", None),
-                                  "load-pattern FAQ answer")
-                        or _cell("", "needs_template",
-                                 "no header indicator in the FRD contract")),
+        "HEADER_FLAG": (faq_cell(getattr(faq, "has_header", None),
+                                 "load-pattern FAQ answer")
+                        or sheet_cell("", "needs_template",
+                                      "no header indicator in the FRD contract")),
     }
-    claim_type = _claim_type_cell(config)
+    claim_type = claim_type_cell(config)
     if claim_type is not None:
         cells["CLAIM_TYPE_ID"] = claim_type
     if feed.delimiter:
-        cells["SRC_FILE_DELIMITER"] = _cell(feed.delimiter, "from_frd")
+        cells["SRC_FILE_DELIMITER"] = sheet_cell(feed.delimiter, "from_frd")
     elif spec is not None:
-        cells["SRC_FILE_DELIMITER"] = _cell(spec.delimiter, "from_sttm")
+        cells["SRC_FILE_DELIMITER"] = sheet_cell(spec.delimiter, "from_sttm")
     if spec is not None:
         fields = (list(segment.fields) if segment is not None
                   else [f for seg in spec.segments for f in seg.fields])
-        cells["SRC_COLUMNS"] = _cell(
+        cells["SRC_COLUMNS"] = sheet_cell(
             ",".join(f"{f.source_column}:{f.stage_column}" for f in fields),
             "from_sttm")
-        cells["SRC_DATA_TYPE"] = _cell(
+        cells["SRC_DATA_TYPE"] = sheet_cell(
             ",".join(f"{f.source_datatype}:{f.stage_datatype}" for f in fields),
             "from_sttm")
-        cells["TGT_COLUMN_NAMES"] = _cell(
+        cells["TGT_COLUMN_NAMES"] = sheet_cell(
             ",".join(f.stage_column for f in fields), "from_sttm")
-        cells["TGT_DATA_TYPE"] = _cell(
+        cells["TGT_DATA_TYPE"] = sheet_cell(
             ",".join(f.stage_datatype for f in fields), "from_sttm")
-        cells["MANDATORY_FIELD_LIST"] = _cell(
+        cells["MANDATORY_FIELD_LIST"] = sheet_cell(
             ",".join(spec.not_null_columns), "from_sttm")
         if spec.not_null_columns:
-            cells["TGT_PRIMARY_KEY"] = _cell(
+            cells["TGT_PRIMARY_KEY"] = sheet_cell(
                 ",".join(spec.not_null_columns), "from_sttm",
                 "the mapping contract's natural key columns")
         if is_detail:
-            cells["TGT_RJT_TABLE_NAME"] = _cell(
+            cells["TGT_RJT_TABLE_NAME"] = sheet_cell(
                 spec.errors_table.table, "from_sttm",
                 "stage table + configured errors suffix")
-            cells["RECYCL_ENBL_FLG"] = _cell(
+            cells["RECYCL_ENBL_FLG"] = sheet_cell(
                 "Y" if spec.recycle else "N", "from_frd")
             if spec.recycle:
-                cells["RECYCL_TBL_NM"] = _cell(
+                cells["RECYCL_TBL_NM"] = sheet_cell(
                     spec.recycle.recycle_table.table, "from_frd")
-                cells["RECYCL_RETN_DAYS"] = _cell(
+                cells["RECYCL_RETN_DAYS"] = sheet_cell(
                     spec.recycle.spec.recycle_window_days, "from_sttm")
             mapped_rules = [r for r in spec.validation_rules
                             if "mapped to" in r.lower()]
             if mapped_rules:
-                cells["MAPPING_EXPRESSION"] = _cell(
+                cells["MAPPING_EXPRESSION"] = sheet_cell(
                     "; ".join(mapped_rules), "from_frd",
                     "FRD business rule(s), verbatim")
         if config.metadata.synthetic_path_slug:
             # M7.1: segments slugified like the names (no whitespace in a path).
-            from codegen.emit.context import _sanitize_name_part
+            from codegen.emit.context import sanitize_name_part
             from codegen.gate.derivations import join_path
 
-            tgt_path = "/" + join_path(_sanitize_name_part(feed.domain),
-                                       _sanitize_name_part(feed.sub_domain),
+            tgt_path = "/" + join_path(sanitize_name_part(feed.domain),
+                                       sanitize_name_part(feed.sub_domain),
                                        "Processed", stage_table)
         else:
             tgt_path = (f"/{feed.domain or ''}/{feed.sub_domain or ''}/Processed/{stage_table}"
                         ).replace("//", "/")
-        cells["TGT_ADLS_PATH"] = _cell(tgt_path, "synthetic", _SYNTHETIC_PATH_TOOLTIP)
+        cells["TGT_ADLS_PATH"] = sheet_cell(tgt_path, "synthetic", _SYNTHETIC_PATH_TOOLTIP)
     return cells
 
 
@@ -511,40 +511,40 @@ def _stg_std_leg_row(feed: FrdFeed, config: Config, spec, faq,
     stage_table = stage.table
     fields = [f for f in fields if f.standard_column]
     cells = {
-        "OBJECT_NAME": _cell(feed.feed_name, "from_frd"),
-        "DOMAIN": _cell(feed.domain or "", "from_frd"),
-        "SUBDOMAIN": _cell(feed.sub_domain or "", "from_frd"),
+        "OBJECT_NAME": sheet_cell(feed.feed_name, "from_frd"),
+        "DOMAIN": sheet_cell(feed.domain or "", "from_frd"),
+        "SUBDOMAIN": sheet_cell(feed.sub_domain or "", "from_frd"),
         "SOURCE": _source_system_cell(feed),
-        "FREQUENCY": _frequency_cell(feed, faq),
+        "FREQUENCY": frequency_cell(feed, faq),
         "LOB": feed_lob_cell(list(feed.lobs)),
-        "SRC_CATALOG_NAME": _cell(stage.catalog or "", "from_frd",
-                                  _catalog_tooltip(stage)),
-        "SRC_SCHEMA_NAME": _cell(stage_schema, "from_frd"),
-        "SRC_TABLE_NAME": _cell(stage_table, "from_frd"),
-        "SRC_FORMAT": _cell("delta", "synthetic", _FRAMEWORK_VOCAB_TOOLTIP),
-        "SRC_COLUMNS": _cell(
+        "SRC_CATALOG_NAME": sheet_cell(stage.catalog or "", "from_frd",
+                                       _catalog_tooltip(stage)),
+        "SRC_SCHEMA_NAME": sheet_cell(stage_schema, "from_frd"),
+        "SRC_TABLE_NAME": sheet_cell(stage_table, "from_frd"),
+        "SRC_FORMAT": sheet_cell("delta", "synthetic", _FRAMEWORK_VOCAB_TOOLTIP),
+        "SRC_COLUMNS": sheet_cell(
             ",".join(f"{f.stage_column}:{f.standard_column}" for f in fields),
             "from_sttm"),
-        "SRC_DATA_TYPE": _cell(
+        "SRC_DATA_TYPE": sheet_cell(
             ",".join(f"{f.stage_datatype}:{f.standard_datatype}" for f in fields),
             "from_sttm"),
-        "TGT_CATALOG_NAME": _cell(standard.catalog or "", "from_frd",
-                                  _catalog_tooltip(standard)),
-        "TGT_SCHEMA_NAME": _cell(standard.schema_name, "from_frd"),
-        "TGT_TABLE_NAME": _cell(standard.table, "from_frd"),
-        "TGT_FORMAT": _cell("delta", "synthetic", _FRAMEWORK_VOCAB_TOOLTIP),
-        "TGT_COLUMN_NAMES": _cell(
+        "TGT_CATALOG_NAME": sheet_cell(standard.catalog or "", "from_frd",
+                                       _catalog_tooltip(standard)),
+        "TGT_SCHEMA_NAME": sheet_cell(standard.schema_name, "from_frd"),
+        "TGT_TABLE_NAME": sheet_cell(standard.table, "from_frd"),
+        "TGT_FORMAT": sheet_cell("delta", "synthetic", _FRAMEWORK_VOCAB_TOOLTIP),
+        "TGT_COLUMN_NAMES": sheet_cell(
             ",".join(f.standard_column for f in fields), "from_sttm"),
-        "TGT_DATA_TYPE": _cell(
+        "TGT_DATA_TYPE": sheet_cell(
             ",".join(f.standard_datatype or "" for f in fields), "from_sttm"),
-        "TGT_LOAD_OPTION": _cell(
+        "TGT_LOAD_OPTION": sheet_cell(
             spec.standard_load_strategy or
             config.demo.source_files.load_strategy.standard,
             "from_frd" if spec.standard_load_strategy else "synthetic",
             None if spec.standard_load_strategy else _LOAD_STRATEGY_TOOLTIP),
     }
     if spec.not_null_columns:
-        cells["TGT_PRIMARY_KEY"] = _cell(
+        cells["TGT_PRIMARY_KEY"] = sheet_cell(
             ",".join(spec.not_null_columns), "from_sttm",
             "the mapping contract's natural key columns")
     return cells
@@ -581,21 +581,21 @@ def _pipeline_schedule_rows(feed: FrdFeed, config: Config, spec, faq,
     for layer in layers:
         frequency_word, day_of_schedule = _frequency_parts(feed.frequency)
         cells = {
-            "PIPELINE_DESCRIPTION": _cell(
+            "PIPELINE_DESCRIPTION": sheet_cell(
                 f"{feed.feed_name} ingestion ({layer.lower()})", "from_frd"),
             "PIPELINE_FREQUENCY": (
-                _cell(frequency_word, "from_frd",
-                      f"FRD frequency: {feed.frequency!r}")
-                if frequency_word else _frequency_cell(feed, faq)),
+                sheet_cell(frequency_word, "from_frd",
+                           f"FRD frequency: {feed.frequency!r}")
+                if frequency_word else frequency_cell(feed, faq)),
             "APPLICATION_NAME": _source_system_cell(feed),
-            "PROCESS_NAME": _cell(feed.feed_name, "from_frd"),
-            "LAYER_NAME": _cell(layer, "from_frd"),
-            **({"DAY_OF_SCHEDULE": _cell(day_of_schedule, "from_frd",
-                                         f"FRD frequency: {feed.frequency!r}")}
+            "PROCESS_NAME": sheet_cell(feed.feed_name, "from_frd"),
+            "LAYER_NAME": sheet_cell(layer, "from_frd"),
+            **({"DAY_OF_SCHEDULE": sheet_cell(day_of_schedule, "from_frd",
+                                              f"FRD frequency: {feed.frequency!r}")}
                if day_of_schedule else {}),
-            "ACTIVE_FLAG": _cell("Y", "synthetic", _FRAMEWORK_VOCAB_TOOLTIP),
-            "ACTIVE_END_DATE": _cell("9999-12-31", "synthetic",
-                                     _FRAMEWORK_VOCAB_TOOLTIP),
+            "ACTIVE_FLAG": sheet_cell("Y", "synthetic", _FRAMEWORK_VOCAB_TOOLTIP),
+            "ACTIVE_END_DATE": sheet_cell("9999-12-31", "synthetic",
+                                          _FRAMEWORK_VOCAB_TOOLTIP),
         }
         if name_cell:
             cells["PIPELINE_NAME"] = name_cell
@@ -613,46 +613,46 @@ def _dq_rules_rows(feed: FrdFeed, config: Config, spec, faq,
                      for seg in spec.segments for f in seg.fields}.get(
             spec.recycle.spec.applies_to, spec.recycle.spec.applies_to)
         rows.append({
-            "SEQUENCE_NO": _cell(1, "synthetic", _FRAMEWORK_VOCAB_TOOLTIP),
-            "RULE_TYPE": _cell("Custom", "synthetic", _FRAMEWORK_VOCAB_TOOLTIP),
-            "RULE_CLASS": _cell("ReferentialCheckRule", "synthetic",
-                                _FRAMEWORK_VOCAB_TOOLTIP),
-            "ACTIVE_RULE_FLG": _cell("Y", "synthetic", _FRAMEWORK_VOCAB_TOOLTIP),
-            "SOURCE_COLUMN": _cell(key_stage, "from_frd",
-                                   "FRD DQ: existence check driving the "
-                                   "recycle table"),
-            "INPUT_PARAM": _cell(spec.recycle.reference_table, "from_frd",
-                                 "reference table from the FRD DQ "
-                                 "Functional Requirement"),
-            "TARGET_COLUMN": _cell(spec.recycle.reference_id_column, "from_frd"),
+            "SEQUENCE_NO": sheet_cell(1, "synthetic", _FRAMEWORK_VOCAB_TOOLTIP),
+            "RULE_TYPE": sheet_cell("Custom", "synthetic", _FRAMEWORK_VOCAB_TOOLTIP),
+            "RULE_CLASS": sheet_cell("ReferentialCheckRule", "synthetic",
+                                     _FRAMEWORK_VOCAB_TOOLTIP),
+            "ACTIVE_RULE_FLG": sheet_cell("Y", "synthetic", _FRAMEWORK_VOCAB_TOOLTIP),
+            "SOURCE_COLUMN": sheet_cell(key_stage, "from_frd",
+                                        "FRD DQ: existence check driving the "
+                                        "recycle table"),
+            "INPUT_PARAM": sheet_cell(spec.recycle.reference_table, "from_frd",
+                                      "reference table from the FRD DQ "
+                                      "Functional Requirement"),
+            "TARGET_COLUMN": sheet_cell(spec.recycle.reference_id_column, "from_frd"),
         })
     if spec.not_null_columns:
         joined = ",".join(spec.not_null_columns)
         rows.append({
-            "SEQUENCE_NO": _cell(len(rows) + 1, "synthetic",
-                                 _FRAMEWORK_VOCAB_TOOLTIP),
-            "RULE_TYPE": _cell("Predefined", "synthetic", _FRAMEWORK_VOCAB_TOOLTIP),
-            "RULE_CLASS": _cell("CheckRule", "synthetic", _FRAMEWORK_VOCAB_TOOLTIP),
-            "ACTIVE_RULE_FLG": _cell("Y", "synthetic", _FRAMEWORK_VOCAB_TOOLTIP),
-            "SOURCE_COLUMN": _cell(joined, "from_sttm",
-                                   "the mapping contract's not-null columns"),
-            "TARGET_COLUMN": _cell(joined, "from_sttm",
-                                   "the mapping contract's not-null columns"),
+            "SEQUENCE_NO": sheet_cell(len(rows) + 1, "synthetic",
+                                      _FRAMEWORK_VOCAB_TOOLTIP),
+            "RULE_TYPE": sheet_cell("Predefined", "synthetic", _FRAMEWORK_VOCAB_TOOLTIP),
+            "RULE_CLASS": sheet_cell("CheckRule", "synthetic", _FRAMEWORK_VOCAB_TOOLTIP),
+            "ACTIVE_RULE_FLG": sheet_cell("Y", "synthetic", _FRAMEWORK_VOCAB_TOOLTIP),
+            "SOURCE_COLUMN": sheet_cell(joined, "from_sttm",
+                                        "the mapping contract's not-null columns"),
+            "TARGET_COLUMN": sheet_cell(joined, "from_sttm",
+                                        "the mapping contract's not-null columns"),
         })
     if spec.standard_table is not None:
         fields = [f.standard_column for seg in spec.segments
                   for f in seg.fields if f.standard_column]
         joined = ",".join(fields)
         rows.append({
-            "SEQUENCE_NO": _cell(len(rows) + 1, "synthetic",
-                                 _FRAMEWORK_VOCAB_TOOLTIP),
-            "RULE_TYPE": _cell("STDDelta", "synthetic", _FRAMEWORK_VOCAB_TOOLTIP),
-            "RULE_CLASS": _cell("LRTrimRule", "synthetic", _FRAMEWORK_VOCAB_TOOLTIP),
-            "ACTIVE_RULE_FLG": _cell("Y", "synthetic", _FRAMEWORK_VOCAB_TOOLTIP),
-            "SOURCE_COLUMN": _cell(joined, "from_sttm",
-                                   "the mapping contract's standard columns"),
-            "TARGET_COLUMN": _cell(joined, "from_sttm",
-                                   "the mapping contract's standard columns"),
+            "SEQUENCE_NO": sheet_cell(len(rows) + 1, "synthetic",
+                                      _FRAMEWORK_VOCAB_TOOLTIP),
+            "RULE_TYPE": sheet_cell("STDDelta", "synthetic", _FRAMEWORK_VOCAB_TOOLTIP),
+            "RULE_CLASS": sheet_cell("LRTrimRule", "synthetic", _FRAMEWORK_VOCAB_TOOLTIP),
+            "ACTIVE_RULE_FLG": sheet_cell("Y", "synthetic", _FRAMEWORK_VOCAB_TOOLTIP),
+            "SOURCE_COLUMN": sheet_cell(joined, "from_sttm",
+                                        "the mapping contract's standard columns"),
+            "TARGET_COLUMN": sheet_cell(joined, "from_sttm",
+                                        "the mapping contract's standard columns"),
         })
     return rows
 
@@ -662,26 +662,26 @@ def _dq_rules_rows(feed: FrdFeed, config: Config, spec, faq,
 # 'Overwrite', standard leg 'Append'). Truncate-and-load IS the overwrite
 # refresh; the other LoadStrategy literals already speak the framework's
 # vocabulary and pass through unchanged.
-_REFRESH_TYPE_BY_STRATEGY = {
+REFRESH_TYPE_BY_STRATEGY = {
     "Truncate and Load": "Overwrite",
 }
 
 
-def _refresh_type_cell(frd_strategy, layer_label: str, fallback: str) -> dict:
+def refresh_type_cell(frd_strategy, layer_label: str, fallback: str) -> dict:
     """TGT_REFRESH_TYPE for one notebook-details leg.
 
     Derived from the FRD's Load Strategy when the resolved spec carries it
     (badged from_frd with the citation); config stand-in otherwise.
     """
     if frd_strategy:
-        refresh = _REFRESH_TYPE_BY_STRATEGY.get(frd_strategy, frd_strategy)
-        return _cell(
+        refresh = REFRESH_TYPE_BY_STRATEGY.get(frd_strategy, frd_strategy)
+        return sheet_cell(
             refresh, "from_frd",
             f"FRD Structural Metadata → Load Strategy ({layer_label}): "
             f"'{frd_strategy}' → framework refresh type '{refresh}' "
             "(reference IIG vocabulary)")
-    refresh = _REFRESH_TYPE_BY_STRATEGY.get(fallback, fallback)
-    return _cell(refresh, "synthetic", _LOAD_STRATEGY_TOOLTIP)
+    refresh = REFRESH_TYPE_BY_STRATEGY.get(fallback, fallback)
+    return sheet_cell(refresh, "synthetic", _LOAD_STRATEGY_TOOLTIP)
 
 
 def _notebook_details_rows(feed: FrdFeed, config: Config, spec, faq,
@@ -701,12 +701,12 @@ def _notebook_details_rows(feed: FrdFeed, config: Config, spec, faq,
     for index, (layer, layer_label, frd_strategy, fallback) in enumerate(
             layers, start=1):
         cells = {
-            "SEQ_NM": _cell(index, "synthetic", _FRAMEWORK_VOCAB_TOOLTIP),
-            "PROCESS_NAME": _cell(
+            "SEQ_NM": sheet_cell(index, "synthetic", _FRAMEWORK_VOCAB_TOOLTIP),
+            "PROCESS_NAME": sheet_cell(
                 f"{layer.capitalize()} Load for {feed.feed_name}", "from_frd"),
-            "TGT_REFRESH_TYPE": _refresh_type_cell(frd_strategy, layer_label,
-                                                   fallback),
-            "ACTIVE_FLAG": _cell("Y", "synthetic", _FRAMEWORK_VOCAB_TOOLTIP),
+            "TGT_REFRESH_TYPE": refresh_type_cell(frd_strategy, layer_label,
+                                                  fallback),
+            "ACTIVE_FLAG": sheet_cell("Y", "synthetic", _FRAMEWORK_VOCAB_TOOLTIP),
         }
         if job_cell:
             cells["PIPELINE_NAME"] = job_cell
@@ -722,13 +722,13 @@ def _email_template_rows(feed: FrdFeed, config: Config, spec, faq,
     rows = []
     for status in ("Success", "Failed"):
         rows.append({
-            "TEMPLATE_NAME": _cell(feed.feed_name, "from_frd"),
-            "PROCESS_NAME": _cell(feed.feed_name, "from_frd"),
-            "STATUS": _cell(status, "synthetic", _FRAMEWORK_VOCAB_TOOLTIP),
-            "ACTIVE_FLAG": _cell("Y", "synthetic", _FRAMEWORK_VOCAB_TOOLTIP),
-            "SUBJECT": _cell(f"{feed.feed_name} Load {status}", "synthetic",
-                             _FRAMEWORK_VOCAB_TOOLTIP),
-            "EMAIL_TO": _cell(
+            "TEMPLATE_NAME": sheet_cell(feed.feed_name, "from_frd"),
+            "PROCESS_NAME": sheet_cell(feed.feed_name, "from_frd"),
+            "STATUS": sheet_cell(status, "synthetic", _FRAMEWORK_VOCAB_TOOLTIP),
+            "ACTIVE_FLAG": sheet_cell("Y", "synthetic", _FRAMEWORK_VOCAB_TOOLTIP),
+            "SUBJECT": sheet_cell(f"{feed.feed_name} Load {status}", "synthetic",
+                                  _FRAMEWORK_VOCAB_TOOLTIP),
+            "EMAIL_TO": sheet_cell(
                 recipients, "from_standards",
                 "EDO coding standard: success AND failure alerts to the "
                 "prod-support DL (synthetic stand-in address)"),
@@ -739,17 +739,17 @@ def _email_template_rows(feed: FrdFeed, config: Config, spec, faq,
 def _static_information_rows(feed: FrdFeed, config: Config, spec, faq,
                              unmapped: set[str]) -> list[dict[str, dict]]:
     return [{
-        "FILE_NAME": _cell("; ".join(feed.file_name_patterns), "from_frd"),
-        "DESCRIPTION": _cell(feed.feed_name, "from_frd"),
+        "FILE_NAME": sheet_cell("; ".join(feed.file_name_patterns), "from_frd"),
+        "DESCRIPTION": sheet_cell(feed.feed_name, "from_frd"),
         "LOB": feed_lob_cell(list(feed.lobs)),
-        "FILE_TYPE": _cell(feed.file_format, "from_frd"),
+        "FILE_TYPE": sheet_cell(feed.file_format, "from_frd"),
         "SUPPLIER": _source_system_cell(feed),
         "vendor_name": _source_system_cell(feed),
-        "FREQUENCY": _frequency_cell(feed, faq),
-        "ACTIVE_TERM_STATUS": _cell("Y", "synthetic", _FRAMEWORK_VOCAB_TOOLTIP),
-        "PROCESS_NAME": _cell(feed.feed_name, "from_frd"),
-        "domain": _cell(feed.domain or "", "from_frd"),
-        "subdomain": _cell(feed.sub_domain or "", "from_frd"),
+        "FREQUENCY": frequency_cell(feed, faq),
+        "ACTIVE_TERM_STATUS": sheet_cell("Y", "synthetic", _FRAMEWORK_VOCAB_TOOLTIP),
+        "PROCESS_NAME": sheet_cell(feed.feed_name, "from_frd"),
+        "domain": sheet_cell(feed.domain or "", "from_frd"),
+        "subdomain": sheet_cell(feed.sub_domain or "", "from_frd"),
     }]
 
 
@@ -773,7 +773,7 @@ _IIG_TAB_BUILDERS = {
 }
 
 
-def _feed_from_spec(spec: ResolvedFeedSpec) -> FrdFeed:
+def feed_from_spec(spec: ResolvedFeedSpec) -> FrdFeed:
     """Feed-level facts reconstructed from a resolved spec, for runs whose FRD
     is not the demo contract — every value is the run's own reconciled fact."""
     from codegen.contracts.frd import TargetSpec
@@ -871,7 +871,7 @@ def metadata_sheet_payload(
     covered = {normalize_feed_name(f.feed_name) for f in contract.feeds}
     for spec in specs or []:
         if spec.feed_id not in covered:
-            feed_rows.append(_feed_from_spec(spec))
+            feed_rows.append(feed_from_spec(spec))
     if template_cfg is not None:
         # post177: a `frequency: run` pipeline role takes the frequency every feed
         # of the run states (the contract's feeds), else it stays blank + flagged.
@@ -984,7 +984,7 @@ _BADGE_FILLS = {
 }
 
 
-def _pin_workbook_properties(workbook: Workbook) -> None:
+def pin_workbook_properties(workbook: Workbook) -> None:
     """Byte-stable output doctrine: no wall-clock timestamps in artefacts."""
     from datetime import datetime
 
@@ -996,7 +996,7 @@ def _pin_workbook_properties(workbook: Workbook) -> None:
 def build_workbook(payload: dict) -> Workbook:
     """One worksheet per tab + a ``_provenance`` sheet, cells filled by badge."""
     workbook = Workbook()
-    _pin_workbook_properties(workbook)
+    pin_workbook_properties(workbook)
     workbook.remove(workbook.active)
     provenance_rows: list[tuple] = []
 

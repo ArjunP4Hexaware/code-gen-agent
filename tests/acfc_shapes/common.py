@@ -20,7 +20,7 @@ from xml.sax.saxutils import escape
 from openpyxl import Workbook
 from openpyxl.utils import get_column_letter
 
-from codegen.metadata_sheet import _pin_workbook_properties, stable_workbook_bytes
+from codegen.metadata_sheet import pin_workbook_properties, stable_workbook_bytes
 
 # Fixed zip member timestamp for the docx writer (byte-stable output).
 _PINNED = (2026, 1, 1, 0, 0, 0)
@@ -31,7 +31,7 @@ _PINNED = (2026, 1, 1, 0, 0, 0)
 
 def new_workbook() -> Workbook:
     workbook = Workbook()
-    _pin_workbook_properties(workbook)
+    pin_workbook_properties(workbook)
     workbook.remove(workbook.active)
     return workbook
 

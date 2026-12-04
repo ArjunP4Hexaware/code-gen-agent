@@ -41,7 +41,7 @@ from codegen.gate.preflight import _ruff_check
 from codegen.gate.verdict import compute_verdict
 from codegen.layout.model import MockLayoutProvider
 from codegen.layout.resolve import resolve_pair
-from codegen.metadata_template import _object_name, _source_cell
+from codegen.metadata_template import _source_cell, object_name
 from codegen.resolve.resolver import _resolve_delimiter, delimiter_char
 from codegen.resolve.resolver import resolve_pair as resolve_contracts
 
@@ -159,33 +159,33 @@ def _freq_feed(frequency, mentions=()):
 
 
 def test_frequency_sources_in_order(config):
-    from codegen.metadata_template import _frequency
+    from codegen.metadata_template import feed_frequency_cell
 
     tpl = config.metadata.templates["iig_v2"]
     # 1. the FRD's run / schedule statement
-    cell = _frequency(_freq_feed("Yearly Twice", [RUN_STATEMENT]), None, tpl)
+    cell = feed_frequency_cell(_freq_feed("Yearly Twice", [RUN_STATEMENT]), None, tpl)
     assert cell["value"] == "Monthly"
     assert "file delivery: stated as 'Yearly Twice'" in cell["badge_entry"]["tooltip"]
     assert cell["badge_entry"]["note"].startswith("frequency_delivery_differs")
     # a narrative mention without a run word is not a run statement
-    plain = _frequency(_freq_feed("Yearly Twice", ["'produces the report monthly' (FRD p 1)"]),
-                       None, tpl)
+    plain = feed_frequency_cell(
+        _freq_feed("Yearly Twice", ["'produces the report monthly' (FRD p 1)"]), None, tpl)
     assert plain["value"] == "Yearly" and "note" not in plain["badge_entry"]
     # 2. the schedule inventory's PIPELINE_FREQUENCY (no run statement)
     inventory = tpl.model_copy(update={"template_rows": {
         "DATA_FACTORY_PIPELINE_SCHEDULE": [{"PIPELINE_NAME": "PL_X",
                                             "PIPELINE_FREQUENCY": "Daily"}]}})
-    cell = _frequency(_freq_feed("Monthly"), None, inventory)
+    cell = feed_frequency_cell(_freq_feed("Monthly"), None, inventory)
     assert cell["value"] == "Daily" and cell["badge_entry"]["badge"] == "synthetic"
     assert "DATA_FACTORY_PIPELINE_SCHEDULE inventory" in cell["badge_entry"]["tooltip"]
     assert cell["badge_entry"]["note"].startswith("frequency_delivery_differs")
     # same cadence both ways: no flag
-    same = _frequency(_freq_feed("Monthly", [RUN_STATEMENT]), None, tpl)
+    same = feed_frequency_cell(_freq_feed("Monthly", [RUN_STATEMENT]), None, tpl)
     assert same["value"] == "Monthly" and "note" not in same["badge_entry"]
     # two run statements naming different cadences: no single run cadence ->
     # the delivery cadence, unflagged
-    split = _frequency(_freq_feed("Yearly Twice", [RUN_STATEMENT, "'runs daily' (FRD p 2)"]),
-                       None, tpl)
+    split = feed_frequency_cell(
+        _freq_feed("Yearly Twice", [RUN_STATEMENT, "'runs daily' (FRD p 2)"]), None, tpl)
     assert split["value"] == "Yearly" and "note" not in split["badge_entry"]
     assert "no run / schedule statement: the delivery cadence" in (
         split["badge_entry"]["tooltip"])
@@ -303,8 +303,8 @@ def test_the_resolver_writes_the_character_and_flags_the_extension(config):
     ("YYYYMMDD.csv", "YYYYMMDD"),                                    # nothing but tokens
 ])
 def test_object_name_drops_the_trailing_date_tokens(pattern, name):
-    assert _object_name(pattern, ["CCYY", "YYYY", "YY", "MM", "DD", "HH", "MI", "SS"],
-                        ["MI", "SS"]) == name
+    assert object_name(pattern, ["CCYY", "YYYY", "YY", "MM", "DD", "HH", "MI", "SS"],
+                       ["MI", "SS"]) == name
 
 
 @pytest.mark.parametrize("stated,display", [

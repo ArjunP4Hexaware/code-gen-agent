@@ -34,12 +34,12 @@ from pathlib import Path
 
 from codegen.config import Config
 from codegen.demo_sources import (
-    _pair_key,
     auto_pair_document,
     classify_document_name,
     document_stem,
     match_by_name,
     name_overlap,
+    pair_key,
     pairing_key,
 )
 from codegen.layout.discover import normalize
@@ -215,10 +215,10 @@ def sttm_facts(path: Path, config: Config, base_dir: Path) -> _Facts:
     key = _key(path, "sttm")
     if key in _cache:
         return _cache[key]
-    from codegen.layout.resolve import _sttm_facts, resolve_workbook
+    from codegen.layout.resolve import layout_sttm_facts, resolve_workbook
 
     doc, workbook = resolve_workbook(path, config, provider=None, base_dir=base_dir)
-    raw = _sttm_facts(doc.profile, workbook, config)
+    raw = layout_sttm_facts(doc.profile, workbook, config)
     facts = _Facts(texts=list(raw["texts"]))
     for entry in raw["sheet_tables"]:
         for layer in ("stage", "standard"):
@@ -281,12 +281,12 @@ def vdd_facts(path: Path, config: Config, base_dir: Path, sttm_tables: tuple[str
     from openpyxl.utils import get_column_letter
 
     from codegen.layout.profile import Role
-    from codegen.layout.resolve import _vdd_facts, resolve_workbook, text
+    from codegen.layout.resolve import layout_vdd_facts, resolve_workbook, text
 
     doc, workbook = resolve_workbook(path, config, provider=None, base_dir=base_dir,
                                      document="vdd", sttm_tables=list(sttm_tables))
     facts = _Facts()
-    for meta_key, values in _vdd_facts(doc.profile, workbook).items():
+    for meta_key, values in layout_vdd_facts(doc.profile, workbook).items():
         if values:
             facts.meta[meta_key] = values[0]
     for sp in doc.profile.sheets:
@@ -315,7 +315,7 @@ def _name_signals(sttm_name: str, candidate: str, weights: dict[str, float],
     weighed by the ``name_stem`` knob; an overlap below it (``name_overlap``,
     weight 0: it never pairs, it ranks the question)."""
     signals = []
-    shared = _pair_key(sttm_name) & _pair_key(candidate)
+    shared = pair_key(sttm_name) & pair_key(candidate)
     if shared:
         signals.append(PairSignal("ticket", weights["ticket"],
                                   f"both names carry {', '.join(sorted(shared))}"))

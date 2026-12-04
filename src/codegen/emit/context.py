@@ -210,7 +210,7 @@ def schedule_from_sla(frequency: str | None) -> dict[str, str] | None:
     return {"quartz_cron_expression": f"0 0 {hour} ? * {day}", "timezone_id": "America/New_York"}
 
 
-def _sanitize_name_part(value: str | None) -> str:
+def sanitize_name_part(value: str | None) -> str:
     """EDO name component: uppercase, runs of non-alphanumerics → ``_``."""
     if value is None:
         return ""
@@ -224,15 +224,15 @@ def _sanitize_name_part(value: str | None) -> str:
 _MAX_NAME_TOKEN = 32
 
 
-def _abbreviate(value: str | None, abbreviations: dict[str, str]) -> str:
+def abbreviate(value: str | None, abbreviations: dict[str, str]) -> str:
     """EDO abbreviation-table lookup (case-insensitive on the sanitized key);
     an unmapped value falls back to its sanitized uppercase form — unless it
     is prose (a line break, or longer than the token cap), which leaves the
     component blank rather than slugging a description into a name."""
     if value is None or "\n" in value or "\r" in value:
         return ""
-    normalized = _sanitize_name_part(value)
-    by_normalized = {_sanitize_name_part(k): v for k, v in abbreviations.items()}
+    normalized = sanitize_name_part(value)
+    by_normalized = {sanitize_name_part(k): v for k, v in abbreviations.items()}
     if normalized in by_normalized:
         return by_normalized[normalized]
     return normalized if len(normalized) <= _MAX_NAME_TOKEN else ""
@@ -255,7 +255,7 @@ def _name_components(
     product, sub_product = (codes if codes is not None
                             else (standards.product_code, standards.sub_product_code))
     if len(lobs) == 1:
-        lob = _abbreviate(lobs[0], standards.lob_abbreviations)
+        lob = abbreviate(lobs[0], standards.lob_abbreviations)
     else:
         lob = standards.multi_lob_abbreviation if lobs else ""
     frequency = standards.frequency_abbreviations.get(
@@ -264,12 +264,12 @@ def _name_components(
     return {
         "prefix": standards.job_prefix_by_frequency.get(faq.load_frequency.value, ""),
         "slug": slug,
-        "feed": _sanitize_name_part(slug),
-        "product": _sanitize_name_part(product),
-        "subproduct": _sanitize_name_part(sub_product),
-        "source": _abbreviate(stated_source(source), standards.source_abbreviations),
-        "domain": _abbreviate(domain, standards.domain_abbreviations),
-        "subdomain": _abbreviate(sub_domain, standards.domain_abbreviations),
+        "feed": sanitize_name_part(slug),
+        "product": sanitize_name_part(product),
+        "subproduct": sanitize_name_part(sub_product),
+        "source": abbreviate(stated_source(source), standards.source_abbreviations),
+        "domain": abbreviate(domain, standards.domain_abbreviations),
+        "subdomain": abbreviate(sub_domain, standards.domain_abbreviations),
         "lob": lob,
         "frequency": frequency,
     }

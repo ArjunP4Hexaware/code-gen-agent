@@ -203,13 +203,13 @@ def test_the_notebook_runs_the_rule_as_a_null_check():
 
 def test_a_run_rebuilds_the_feed_from_the_spec_with_the_code(pair4_spec):
     """The real run path: the IIG's FRD feed is rebuilt from the resolved spec
-    (metadata_sheet._feed_from_spec) - the code must survive it (the tester pairs' mock
+    (metadata_sheet.feed_from_spec) - the code must survive it (the tester pairs' mock
     run left INPUT_PARAM open before this)."""
-    from codegen.metadata_sheet import _feed_from_spec
+    from codegen.metadata_sheet import feed_from_spec
 
     spec = pair4_spec.model_copy(update={"frd_mandatory_error_code": "9001",
                                          "frd_mandatory_error_source": "table 9, row 2"})
-    feed = _feed_from_spec(spec)
+    feed = feed_from_spec(spec)
     assert (feed.mandatory_error_code, feed.mandatory_error_source) == ("9001", "table 9, row 2")
 
 

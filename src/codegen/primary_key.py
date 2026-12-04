@@ -132,9 +132,9 @@ def corpus_keys(paths: list[str], base: Path | None = None) -> dict[str, str]:
     """TGT_TABLE_NAME (case-folded) -> TGT_PRIMARY_KEY of every corpus row that
     states one (the loaded goldens; a table with two different keys is left
     out — no single statement)."""
-    from codegen.input_choices import _corpus_files
+    from codegen.input_choices import corpus_files
 
-    files = [p for p in _corpus_files(paths, base) if p.suffix.lower() == ".xlsx"]
+    files = [p for p in corpus_files(paths, base) if p.suffix.lower() == ".xlsx"]
     stamp = tuple((str(p), p.stat().st_mtime_ns, p.stat().st_size) for p in files)
     if stamp not in _CORPUS_CACHE:
         seen: dict[str, set[str]] = {}
@@ -178,9 +178,9 @@ def _workbook_keys(path: Path) -> list[tuple[str, str]]:
 def proposal(table: TableKey, spec, faq=None,
              corpus: dict[str, str] | None = None) -> KeyProposal:
     """The table's key proposal from the explicit signals, in order."""
-    from codegen.metadata_template import _primary_key
+    from codegen.metadata_template import primary_key_columns
 
-    marked = _primary_key(table.fields, table.layer)
+    marked = primary_key_columns(table.fields, table.layer)
     if marked:
         band = "Stage" if table.layer == "stage" else "Standard"
         return KeyProposal(tuple(marked), f"the STTM's Primary Key cells ({band} band)", "sttm")
@@ -251,7 +251,7 @@ def key_cell(tab: str, table: TableKey, spec, faq, offer: KeyProposal, *,
              merge: bool, load_option: str = "") -> dict | None:
     """The row's TGT_PRIMARY_KEY cell (None: nothing to say — the caller's
     own blank / family convention stands)."""
-    from codegen.metadata_template import _cell
+    from codegen.metadata_sheet import sheet_cell as _cell
 
     where = f"{tab}.{HEADER}"
     how = answered(faq)

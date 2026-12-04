@@ -366,7 +366,7 @@ def _expand_multi_file_frd(
         return frd
     if n_sheets < len(tables):
         return frd
-    from codegen.extract.frd_docx import _name_similarity
+    from codegen.extract.frd_docx import name_similarity
 
     remaining = list(patterns)
     expanded: list[FrdFeed] = []
@@ -376,7 +376,7 @@ def _expand_multi_file_frd(
         else:
             best = max(
                 remaining,
-                key=lambda p: _name_similarity(p, table),
+                key=lambda p: name_similarity(p, table),
             )
             remaining.remove(best)
         extra = remaining if idx == len(tables) - 1 else []
@@ -486,7 +486,7 @@ def _match_file_details(feed: FrdFeed, ir: WorkbookIR) -> FileDetailsRow:
 
 
 
-def _extension_delimiter(file_name: str | None, formats: dict[str, str]) -> str | None:
+def extension_delimiter(file_name: str | None, formats: dict[str, str]) -> str | None:
     """The delimiter a file extension implies (csv / psv / tsv), else None —
     the last resort when neither contract states one and the FRD's 'format'
     is prose ("File Data Ingestion")."""
@@ -502,7 +502,7 @@ def _resolve_delimiter(feed: FrdFeed, file_name: str | None,
         return feed.delimiter
     implied = formats.get((feed.file_format or "").strip().lower())
     if implied is None:
-        implied = _extension_delimiter(file_name, formats)
+        implied = extension_delimiter(file_name, formats)
     if implied is None:
         raise located(ExtractionError(
             f"feed {feed.feed_name!r}: format {feed.file_format!r} has no implied "
@@ -524,7 +524,7 @@ def _resolve_targets(sheet: SheetIR, frd_feed: FrdFeed, file_details: FileDetail
     from dataclasses import replace
 
     from codegen.contracts.sttm import PendingAnswer
-    from codegen.extract.generic import NeedsAnswers, _schema_chain, _table_chain
+    from codegen.extract.generic import NeedsAnswers, schema_chain, table_chain
 
     cells = dict(sheet.blank_targets)
     prefix = f"feeds[{feed_index}]."
@@ -539,11 +539,11 @@ def _resolve_targets(sheet: SheetIR, frd_feed: FrdFeed, file_details: FileDetail
             details = ((file_details.target_table, f"{file_details.target_cell} (the row of "
                         "this feed's file)") if layer == "stage" and file_details.target_table
                        else None)
-            value = _table_chain(layer, None, provenance, details, list(target.tables),
-                                 sheet.sheet_name, notes, flags)
+            value = table_chain(layer, None, provenance, details, list(target.tables),
+                                sheet.sheet_name, notes, flags)
         else:
-            value = _schema_chain(layer, None, provenance, target.schema_name, config,
-                                  sheet.sheet_name, notes, flags)
+            value = schema_chain(layer, None, provenance, target.schema_name, config,
+                                 sheet.sheet_name, notes, flags)
         if value is None:
             pending.append(PendingAnswer(
                 feed_name=frd_feed.feed_name, sheet=sheet.sheet_name,

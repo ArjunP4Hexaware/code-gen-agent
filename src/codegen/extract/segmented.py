@@ -52,7 +52,12 @@ from codegen.contracts.sttm import (
 from codegen.extract.audit_names import clean_audit_column
 from codegen.extract.audit_types import audit_datatype
 from codegen.extract.audit_types import expectation as audit_expectation
-from codegen.extract.workbook import SegmentedWorkbookError, WorkbookParseError, _norm, _text
+from codegen.extract.workbook import (
+    SegmentedWorkbookError,
+    WorkbookParseError,
+    cell_text,
+    norm_text,
+)
 from codegen.faq import load_faq
 from codegen.layout.discover import header_key
 from codegen.layout.profile import LayoutProfile, SheetProfile
@@ -97,8 +102,8 @@ def _canonical_file_name(name: str) -> str:
 def _hkey(value: object) -> str:
     """post231: a HEADER / label cell's lookup key - the shared post198 header key (case,
     spaces, punctuation ignored: "FIELD_NAME:" is "Field Name"), or the old form when that
-    is empty ("#"). Values (segment names, yes words, markers) keep ``_norm``."""
-    return header_key(value) or _norm(value)
+    is empty ("#"). Values (segment names, yes words, markers) keep ``norm_text``."""
+    return header_key(value) or norm_text(value)
 
 
 def _label_pair(row) -> tuple[object, object] | None:
@@ -155,7 +160,7 @@ def _parse_metadata_block(rows, band_row: int, seg_config: SegmentedExtractorCon
             continue
         label, cell = pair
         key = _hkey(label)
-        value = _text(cell)
+        value = cell_text(cell)
         if key in wanted and value is not None:
             logical = wanted[key]
             if logical in facts:
@@ -180,7 +185,7 @@ def _resolve_blocks(header: list, band_starts: dict[str, int], max_col: int,
 
     # (full key, prefix key) per synonym: the prefix is the name before " (" (the old rule)
     source_synonyms = {
-        logical: [(_hkey(s), _hkey(_norm(s).split(" (")[0])) for s in names]
+        logical: [(_hkey(s), _hkey(norm_text(s).split(" (")[0])) for s in names]
         for logical, names in seg_config.source_headers.items()
     }
     source: dict[str, int] = {}
@@ -207,7 +212,7 @@ def _resolve_blocks(header: list, band_starts: dict[str, int], max_col: int,
 
     def _table_block(start: int, end: int, band: str) -> dict[str, int]:
         # matched by _hkey, stored under the old key ("mandatory column") the reader uses
-        known = {_hkey(h): _norm(h) for h in seg_config.table_headers}
+        known = {_hkey(h): norm_text(h) for h in seg_config.table_headers}
         resolved: dict[str, int] = {}
         for index in range(start, end):
             text = _hkey(header[index]) if index < len(header) else ""
@@ -240,11 +245,11 @@ def _segment_rows(rows, header_row: int, blocks: _Blocks,
     canonical = dict(seg_config.segment_names)
     out: list[_SegRow] = []
     for row_number, row in enumerate(rows[header_row + 1:], start=header_row + 2):
-        if all(_text(cell) is None for cell in row):
+        if all(cell_text(cell) is None for cell in row):
             continue
         segment_raw = _cell(row, blocks.source["segment"])
         field_name = _cell(row, blocks.source["field_name"])
-        segment = canonical.get(_norm(segment_raw)) if segment_raw is not None else None
+        segment = canonical.get(norm_text(segment_raw)) if segment_raw is not None else None
         if segment_raw is not None and segment is None:
             raise located(WorkbookParseError(
                 f"{sheet} row {row_number}: unrecognized Segment value {segment_raw!r} "
@@ -265,11 +270,11 @@ def _segment_rows(rows, header_row: int, blocks: _Blocks,
 def _cell(row: tuple, index: int | None) -> str | None:
     if index is None or index >= len(row):
         return None
-    return _text(row[index])
+    return cell_text(row[index])
 
 
 def _is_yes(value: str | None) -> bool:
-    return _norm(value) in _YES_VALUES
+    return norm_text(value) in _YES_VALUES
 
 
 def _derive_identification(seg_rows: list[_SegRow], blocks: _Blocks,
@@ -434,7 +439,7 @@ def extract_segmented_contract(
         # post104: the row's Field Description (the DDL COMMENT; never Comments);
         # an audit marker ("NA") is no description
         description = _cell(row, blocks.stage.get("field description"))
-        if _norm(description) in {_norm(m) for m in config.extractor.audit_source_markers}:
+        if norm_text(description) in {norm_text(m) for m in config.extractor.audit_source_markers}:
             description = None
         audit_by_segment.setdefault(current_segment, []).append(
             (column, datatype, rule, description))
@@ -703,8 +708,8 @@ def _build_recycle(frd_feed: FrdFeed, fields_by_segment, blocks: _Blocks,
         return None
     member_field = next(
         (r for rows_ in fields_by_segment.values() for r in rows_
-         if _norm(_cell(r.values, blocks.source["field_name"]))
-         == _norm(seg_config.member_field)),
+         if norm_text(_cell(r.values, blocks.source["field_name"]))
+         == norm_text(seg_config.member_field)),
         None,
     )
     if member_field is None:

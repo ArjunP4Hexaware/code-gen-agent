@@ -469,7 +469,7 @@ def _mark_feed_starts(workbook, ranges: dict[str, list[tuple[str, int, int]]]) -
 
 def _log_text(sttm, kept, excluded, names, written, merge, ddl_skipped, conflicts,
               failed_checks, provenance, config) -> str:
-    from codegen.emit.framework import _review_flow
+    from codegen.emit.framework import review_flow
 
     lines = [f"# {sttm} DDL and IIG", "",
              "One set of framework artefacts for every feed generated from this STTM "
@@ -557,7 +557,7 @@ def _log_text(sttm, kept, excluded, names, written, merge, ddl_skipped, conflict
         lines += ["", "## Framework-assigned IDs left blank", "",
                   ", ".join(blank) + " — the agent never invents them."]
     if "iig" in written:
-        flow = _review_flow(f"`{written.get('ddl', 'the DDL')}`", written["review"],
-                            written["iig"])
+        flow = review_flow(f"`{written.get('ddl', 'the DDL')}`", written["review"],
+                           written["iig"])
         lines += ["", "## Review flow", "", flow.strip()]
     return "\n".join(lines).rstrip() + "\n"

@@ -2337,7 +2337,7 @@ class DemoRunner:
         landing (inbound) path no document states (its convention pre-filled)."""
         from codegen.environments import required_items
         from codegen.metadata_template import landing_question
-        from codegen.owed_inputs import _template, frd_feed_index
+        from codegen.owed_inputs import owed_iig_template, frd_feed_index
         from codegen.resolve.resolver import lob_question_item
 
         out = []
@@ -2355,7 +2355,7 @@ class DemoRunner:
                 out.append(lob)
         parts = self.effective_output_parts()
         if "notebook" in parts:
-            tpl = _template(config, parts, self.iig_template)
+            tpl = owed_iig_template(config, parts, self.iig_template)
             for spec in specs:
                 asked = landing_question(tpl, spec, frd_feed_index(frd_path, spec.feed_id,
                                                                    config))
@@ -2741,9 +2741,9 @@ class DemoRunner:
         from codegen.faq import faq_for_spec
         from codegen.input_choices import resolve_feed
         from codegen.metadata_template import with_run_frequency_from_frd
-        from codegen.owed_inputs import _template, frd_feed_index
+        from codegen.owed_inputs import owed_iig_template, frd_feed_index
 
-        tpl = _template(config, self.effective_output_parts(), self.iig_template)
+        tpl = owed_iig_template(config, self.effective_output_parts(), self.iig_template)
         if tpl is None or not tpl.owed_cells:
             return []
         tpl = with_run_frequency_from_frd(tpl, frd_path)   # post177: the masters' frequency

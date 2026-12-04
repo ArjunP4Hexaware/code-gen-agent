@@ -187,7 +187,7 @@ def _answered_unstated(frd_feed: FrdFeed, gaps: dict[str, str] | None, feed_inde
     """A ``gaps:`` answer for a value the FRD leaves empty (the QUESTION of
     :class:`UnstatedValue`) fills it, flagged ``frd_unstated:<field>
     source_used:user``; a value the FRD states is never overwritten."""
-    from codegen.layout.resolve import _feed_get, _feed_set
+    from codegen.layout.resolve import feed_get, feed_set
     from codegen.resolve.gapfill import Statement, canonical_strategy, fill_flag
 
     feed_id = normalize_feed_name(frd_feed.feed_name)
@@ -195,7 +195,7 @@ def _answered_unstated(frd_feed: FrdFeed, gaps: dict[str, str] | None, feed_inde
         answer = str((gaps or {}).get(f"feeds[{feed_index}].{field}")
                      or (gaps or {}).get(f"feeds.{feed_id}.{field}") or "").strip()
         target = _UNSTATED_TARGET.get(field, field)
-        if not answer or _feed_get(frd_feed, target) not in (None, "", []):
+        if not answer or feed_get(frd_feed, target) not in (None, "", []):
             continue
         from codegen.layout.answers import blank_answer
 
@@ -223,7 +223,7 @@ def _answered_unstated(frd_feed: FrdFeed, gaps: dict[str, str] | None, feed_inde
                     Coord("answers"), "answers.file")
         else:
             value = answer
-        frd_feed = _feed_set(frd_feed, target, value)
+        frd_feed = feed_set(frd_feed, target, value)
         flags.append(fill_flag(target, Statement(answer, "user",
                                                  f"answers gaps: feeds[{feed_index}].{field}")))
     return frd_feed
@@ -406,7 +406,7 @@ def _resolve_widths(sttm_feed: SttmFeed, vdd, feed_index: int, flags: list[str])
     return sttm_feed.model_copy(update={"fields": fields})
 
 
-def _is_fixed_width(file_format: str | None, config: Config) -> bool:
+def is_fixed_width_format(file_format: str | None, config: Config) -> bool:
     fmt = (file_format or "").lower()
     return any(token.lower() in fmt for token in config.extractor.vdd.fixed_width_tokens)
 
@@ -443,12 +443,12 @@ def _flag_implied_delimiter(frd_feed: FrdFeed, sttm_feed: SttmFeed, stated: str,
     changed value."""
     if config is None:
         return
-    from codegen.extract.extractor import _extension_delimiter
+    from codegen.extract.extractor import extension_delimiter
 
     formats = config.extractor.format_delimiters
     implied = [(f"the FRD file format {frd_feed.file_format!r}",
                 formats.get((frd_feed.file_format or "").strip().lower()))]
-    implied += [(f"the file pattern {pattern!r}", _extension_delimiter(pattern, formats))
+    implied += [(f"the file pattern {pattern!r}", extension_delimiter(pattern, formats))
                 for pattern in dict.fromkeys((*frd_feed.file_name_patterns,
                                               sttm_feed.source_file.name_pattern or ""))
                 if pattern]
@@ -488,7 +488,7 @@ def _resolve_delimiter(frd_feed: FrdFeed, sttm_feed: SttmFeed, errors: list[str]
                          "which names no delimiter character; the file extension decides")
         else:
             explicit.append(char)
-    if not explicit and config is not None and _is_fixed_width(frd_feed.file_format, config):
+    if not explicit and config is not None and is_fixed_width_format(frd_feed.file_format, config):
         # M3: a fixed-width file has no delimiter by definition (positions
         # come from the VDD / STTM); an empty delimiter is the honest value.
         return ""
@@ -505,10 +505,10 @@ def _resolve_delimiter(frd_feed: FrdFeed, sttm_feed: SttmFeed, errors: list[str]
     implied = formats.get((frd_feed.file_format or "").strip().lower())
     if implied is None:
         # Last resort: the delimiter the file extension implies (csv / psv / tsv).
-        from codegen.extract.extractor import _extension_delimiter
+        from codegen.extract.extractor import extension_delimiter
 
         for pattern in (*frd_feed.file_name_patterns, sttm_feed.source_file.name_pattern or ""):
-            implied = _extension_delimiter(pattern, formats)
+            implied = extension_delimiter(pattern, formats)
             if implied is not None:
                 flags.append(f"delimiter_from_extension:{pattern} -> {implied!r} — no document "
                              "states a delimiter; the file extension implies it (.csv ',', "

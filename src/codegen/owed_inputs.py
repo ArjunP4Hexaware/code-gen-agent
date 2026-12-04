@@ -121,7 +121,7 @@ def answers_for(inputs: dict[str, str], index: int | str,
     return out
 
 
-def _template(config, output_mode, iig_template):
+def owed_iig_template(config, output_mode, iig_template):
     """The run's IIG template (None: no owed cells apply). post68: one input
     set whatever the output mode — a notebook run owes, asks and applies the
     same inputs as a framework run (``output_mode`` is kept for the callers)."""
@@ -145,7 +145,8 @@ def owed_inputs(spec, config, *, index: int | str | None = None, faq, output_mod
     )
 
     # post177: the run-level masters' frequency from the run's feeds (``frd_path``)
-    tpl = with_run_frequency_from_frd(_template(config, output_mode, iig_template), frd_path)
+    tpl = with_run_frequency_from_frd(owed_iig_template(config, output_mode, iig_template),
+                                      frd_path)
     blank_items = left_blank_inputs(spec, index)
     # post84: the landing written from the convention — changeable, not open
     landing = landing_default(tpl, spec)
@@ -246,7 +247,7 @@ def run_owed_inputs(config, inputs: dict[str, str] | None, *, output_mode=None,
     from codegen import input_choices as ic
     from codegen.metadata_template import owed_questions
 
-    tpl = _template(config, output_mode, iig_template)
+    tpl = owed_iig_template(config, output_mode, iig_template)
     if tpl is None or not tpl.owed_cells:
         return []
     answered = {key for key, value in (inputs or {}).items() if str(value).strip()}
@@ -284,11 +285,11 @@ def run_owed_inputs(config, inputs: dict[str, str] | None, *, output_mode=None,
             and status_item.kind == ic.PROFILE_DEFAULT):
         # post61: the profile's status set (email_status_default, else every
         # template row) is written — shown as changeable, not open
-        from codegen.metadata_template import _pick_statuses, email_status_default_label
+        from codegen.metadata_template import email_status_default_label, pick_statuses
 
         statuses = [str(r.get("STATUS") or "") for r in
                     tpl.template_rows.get("EMAIL_TEMPLATE_CONFIG") or []]
-        written = _pick_statuses(statuses, tpl.email_status_default) or statuses
+        written = pick_statuses(statuses, tpl.email_status_default) or statuses
         label = email_status_default_label(tpl)
         items.append(OwedInput(
             run_key(rule.faq), f"{rule.question} — profile default applied: "
@@ -299,11 +300,11 @@ def run_owed_inputs(config, inputs: dict[str, str] | None, *, output_mode=None,
         # 2026-10-14 (framework owner): the email status set, default all four;
         # 2026-10-15: or the overlay's email_status_default. post59: proposed —
         # unanswered, every template status row is written
-        from codegen.metadata_template import _pick_statuses, email_status_default_label
+        from codegen.metadata_template import email_status_default_label, pick_statuses
 
         statuses = [str(r.get("STATUS") or "") for r in
                     tpl.template_rows.get("EMAIL_TEMPLATE_CONFIG") or []]
-        proposed = _pick_statuses(statuses, tpl.email_status_default) or statuses
+        proposed = pick_statuses(statuses, tpl.email_status_default) or statuses
         items.append(OwedInput(
             run_key(rule.faq), f"{rule.question} — every template status written "
             f"({', '.join(statuses)}); proposed {email_status_default_label(tpl)!r}: "
@@ -321,7 +322,7 @@ def environment_inputs(config, *, output_mode=None,
     Runs whose IIG template has environment cells (post68: any output mode)."""
     from codegen import environments as envs
 
-    tpl = _template(config, output_mode, iig_template)
+    tpl = owed_iig_template(config, output_mode, iig_template)
     if tpl is None or not tpl.environment_cells:
         return []
     env = envs.run_environment(config)
@@ -337,10 +338,10 @@ def environment_inputs(config, *, output_mode=None,
 def _default_tokens(spec) -> dict:
     """The tokens an owed cell's default may name (D1 post45: {source} — the
     feed's SOURCE, APPLICATION_NAME's default)."""
-    from codegen.metadata_sheet import _feed_from_spec
-    from codegen.metadata_template import _source_value
+    from codegen.metadata_sheet import feed_from_spec
+    from codegen.metadata_template import source_value
 
-    return {"source": _source_value(_feed_from_spec(spec))}
+    return {"source": source_value(feed_from_spec(spec))}
 
 
 def input_line(item: OwedInput) -> str:

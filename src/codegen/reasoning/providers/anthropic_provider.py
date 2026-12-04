@@ -19,7 +19,7 @@ from codegen.reasoning.providers.ask import AttemptFailure, ask_batch, ask_candi
 from codegen.reasoning.schema import CandidateResponse, ContextPack, batch_pack
 from codegen.reasoning.usage import add_tokens, message_tokens, timed
 
-_SYSTEM_PROMPT = (
+SYSTEM_PROMPT = (
     "You are a data-engineering assistant proposing a REVIEW CANDIDATE for one "
     "free-text validation rule from an ingestion contract. Your output is never "
     "deployed directly; an engineer reviews it.\n"
@@ -42,7 +42,7 @@ _SYSTEM_PROMPT = (
 )
 
 # post76: ONE request per feed — every unmapped rule of the feed in one pack.
-_BATCH_SYSTEM_PROMPT = (
+BATCH_SYSTEM_PROMPT = (
     "You are a data-engineering assistant proposing REVIEW CANDIDATES for the "
     "free-text validation rules of one ingestion feed. Your output is never "
     "deployed directly; an engineer reviews it.\n"
@@ -113,7 +113,7 @@ class AnthropicProvider:
             message = self._client.messages.create(
                 model=self._model,
                 max_tokens=max_tokens,
-                system=_SYSTEM_PROMPT,
+                system=SYSTEM_PROMPT,
                 messages=[{"role": "user", "content": prompt}],
             )
             add_tokens(self, message_tokens(message))
@@ -134,7 +134,7 @@ class AnthropicProvider:
             message = self._client.messages.create(
                 model=self._model,
                 max_tokens=max_tokens,
-                system=_BATCH_SYSTEM_PROMPT,
+                system=BATCH_SYSTEM_PROMPT,
                 messages=[{"role": "user", "content": prompt}],
             )
             add_tokens(self, message_tokens(message))

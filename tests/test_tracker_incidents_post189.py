@@ -128,7 +128,7 @@ def test_src_compression_follows_the_archive_statement(archive, expected):
 
 
 def test_the_archive_statement_reaches_the_iig_builder(env, capsys):
-    from codegen.metadata_sheet import _feed_from_spec
+    from codegen.metadata_sheet import feed_from_spec
     from codegen.resolve.resolver import resolve_feeds
 
     archive = "Once the file is processed it should be compressed and moved to archive."
@@ -144,7 +144,7 @@ def test_the_archive_statement_reaches_the_iig_builder(env, capsys):
     specs = resolve_feeds(contract, sttm, load_config(CONFIG), frd_sha256="0" * 64,
                           sttm_sha256="0" * 64)
     assert specs and all(s.archive_retention == archive for s in specs)
-    assert _feed_from_spec(specs[0]).archive_retention == archive
+    assert feed_from_spec(specs[0]).archive_retention == archive
 
 
 # 4 ---------------------------------------------------------------------------------

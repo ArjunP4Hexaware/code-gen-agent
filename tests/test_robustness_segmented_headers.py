@@ -1,6 +1,6 @@
 """post231 (the robustness check, 2026-12-01): a segmented-family STTM whose labels are
 written "FIELD_NAME:" / "SOURCE_LAYOUT:" (case, underscore, colon) was no longer read by
-the segmented reader (`workbook._norm` keeps punctuation) - the general reader took it and
+the segmented reader (`workbook.norm_text` keeps punctuation) - the general reader took it and
 pair_12 moved 414 IIG cells (post230 flagged it). Header / label cells now match by the
 shared header key; values (segment names, yes words) are compared as before. Synthetic."""
 from __future__ import annotations

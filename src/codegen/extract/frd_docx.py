@@ -78,7 +78,7 @@ _SCALAR_FIELDS = {
     "recycle_process": "recycle_rule",
     "primary_key": "key_statement",          # post70: a key signal
 }
-_FALLBACK_FIELDS = {          # used only when the primary label is blank/absent
+FALLBACK_FIELDS = {          # used only when the primary label is blank/absent
     "name": "feed_name",
     "vendor_name": "source_system",
 }
@@ -92,8 +92,8 @@ _LIST_FIELDS = {
     "target_table_name": "tables",
     "traced_requirements": "requirement_ids",
 }
-_RULE_LABELS = ("business_rules", "transformation_logic", "filter_criteria",
-                "solution_acceptance_criteria", "functional_requirement")
+RULE_LABELS = ("business_rules", "transformation_logic", "filter_criteria",
+               "solution_acceptance_criteria", "functional_requirement")
 
 
 class FrdDocxError(ValueError):
@@ -262,7 +262,7 @@ class LabelSet(frozenset):
         return LabelSet([*self, *other])
 
 
-def _lookup(table: dict[str, list[str]]) -> LabelTable:
+def label_lookup(table: dict[str, list[str]]) -> LabelTable:
     return LabelTable((normalize_label(spelling), key) for key, spellings in table.items()
                       for spelling in spellings)
 
@@ -326,8 +326,8 @@ def _place_domain_cell(profile: FrdLayoutProfile, content: DocxContent) -> FrdLa
 def _discover_family(content: DocxContent, config: FrdExtractorConfig) -> FrdLayoutProfile:
     tables = content.tables
     digest = frd_fingerprint(tables)
-    sections = _lookup(config.section_titles)
-    labels = _lookup(config.labels)
+    sections = label_lookup(config.section_titles)
+    labels = label_lookup(config.labels)
     signals = {i: s for i in range(len(tables))
                if (s := sr_signal(i, tables[i], content, config)) is not None}
     # A table with the Solution Requirement row labels is never an F1 section
@@ -633,7 +633,7 @@ def _row_label(row: list[str], labels: dict[str, str], title: str,
 
 
 def _discover_f1(tables, f1_tables, labels, digest, config) -> FrdLayoutProfile:
-    fixed = _lookup(config.fixed_rows)
+    fixed = label_lookup(config.fixed_rows)
     fields: dict[str, FrdFieldSource] = {}
     confidence: dict[str, float] = {}
     unresolved: list[FrdUnresolved] = []
@@ -648,7 +648,7 @@ def _discover_f1(tables, f1_tables, labels, digest, config) -> FrdLayoutProfile:
             seen = set()
         seen.add(section)
         rows = tables[table_index]
-        title, _key, ref = section_title(rows, _lookup(config.section_titles))
+        title, _key, ref = section_title(rows, label_lookup(config.section_titles))
         refs.append(FrdSectionRef(table=table_index, section=section, title=title,
                                   feed_index=feed_index))
         for row_index, row in enumerate(rows[1:], start=1):
@@ -671,14 +671,14 @@ def _discover_f1(tables, f1_tables, labels, digest, config) -> FrdLayoutProfile:
                 if key == "recycle_process":
                     fields[f"feeds[{feed_index}].recycle_rule"] = source
                 continue
-            if (key in _FALLBACK_FIELDS and _FALLBACK_FIELDS[key] == "feed_name"
+            if (key in FALLBACK_FIELDS and FALLBACK_FIELDS[key] == "feed_name"
                     and section not in config.feed_name_sections):
                 # post208: a Data Quality / Vendor / ... section's Name row names the
                 # section, never the feed (extractor.frd.feed_name_sections)
                 notes.append(f"table {table_index} ({title}) row {row_index}: the {section} "
                              f"section's {label!r} row names the section, not the feed")
                 continue
-            paths = [] if key is None else _paths_for(key, feed_index, section, rule_counts)
+            paths = [] if key is None else paths_for(key, feed_index, section, rule_counts)
             if not paths:
                 notes.append(f"table {table_index} ({title}) row {row_index}: label "
                              f"{label!r} maps to no contract field")
@@ -691,13 +691,13 @@ def _discover_f1(tables, f1_tables, labels, digest, config) -> FrdLayoutProfile:
     return _with_unresolved(profile, unresolved, feed_index + 1)
 
 
-def _paths_for(key: str, feed_index: int, section: str | None,
-               rule_counts: dict[int, int]) -> list[str]:
+def paths_for(key: str, feed_index: int, section: str | None,
+              rule_counts: dict[int, int]) -> list[str]:
     prefix = f"feeds[{feed_index}]"
     if key in _SCALAR_FIELDS:
         return [f"{prefix}.{_SCALAR_FIELDS[key]}"]
-    if key in _FALLBACK_FIELDS:
-        return [f"{prefix}.{_FALLBACK_FIELDS[key]}#fallback"]
+    if key in FALLBACK_FIELDS:
+        return [f"{prefix}.{FALLBACK_FIELDS[key]}#fallback"]
     if key in _LIST_FIELDS:
         target = _LIST_FIELDS[key]
         if target == "tables":
@@ -720,7 +720,7 @@ def _paths_for(key: str, feed_index: int, section: str | None,
         # CONFIRMING source on the same slot (ADLS Location stays primary),
         # and the value when ADLS Location is blank.
         return [f"{prefix}.landing_location#confirming"]
-    if key in _RULE_LABELS:
+    if key in RULE_LABELS:
         # Only sections whose rule rows are business/functional rules feed
         # validation_rules; a section's Functional Requirement row does when
         # it is the descriptive or technical section (the others repeat it).
@@ -735,7 +735,7 @@ def _paths_for(key: str, feed_index: int, section: str | None,
 
 
 def _discover_f2(tables, sr_tables, sections, labels, digest, config) -> FrdLayoutProfile:
-    fixed = _lookup(config.fixed_rows)
+    fixed = label_lookup(config.fixed_rows)
     fields: dict[str, FrdFieldSource] = {}
     confidence: dict[str, float] = {}
     refs: list[FrdSectionRef] = []
@@ -774,12 +774,12 @@ def _discover_f2(tables, sr_tables, sections, labels, digest, config) -> FrdLayo
                 if section == "recycle":
                     fields[f"feeds[{feed_index}].recycle_rule"] = source
                 continue
-            if key in _RULE_LABELS:
+            if key in RULE_LABELS:
                 # Per-requirement acceptance criteria / business rules rows
                 # are requirement boilerplate in F2; only the Functional
                 # Requirement row is the section's rule.
                 continue
-            for path in _paths_for(key, feed_index, section, rule_counts):
+            for path in paths_for(key, feed_index, section, rule_counts):
                 fields.setdefault(path, source)
                 confidence[path] = 1.0
         # Label: value pairs inside the section row's text, same synonyms.
@@ -794,7 +794,7 @@ def _discover_f2(tables, sr_tables, sections, labels, digest, config) -> FrdLayo
             source = FrdFieldSource(table=table_index, row=section_row, col=label_col,
                                     value_col=value_col, label=section_label, section=section,
                                     inline_label=inline_label, feed_index=feed_index)
-            for path in _paths_for(key, feed_index, section, rule_counts):
+            for path in paths_for(key, feed_index, section, rule_counts):
                 fields.setdefault(path, source)
                 confidence[path] = 1.0
     # Chunk B (cold drill): the F2 documents state Domain / Sub Domain in a
@@ -854,7 +854,7 @@ def line_field_labels(config: FrdExtractorConfig) -> dict[str, list[str]]:
     (+ ``extractor.frd.cell_line_labels``) - field -> spellings."""
     return {field: [*config.cell_line_labels.get(field, []),
                     *(label for key, synonyms in config.labels.items()
-                      if {**_SCALAR_FIELDS, **_FALLBACK_FIELDS}.get(key) == field
+                      if {**_SCALAR_FIELDS, **FALLBACK_FIELDS}.get(key) == field
                       for label in synonyms)]
             for field in _LINE_FIELDS}
 
@@ -1569,8 +1569,8 @@ def _parse_target_schema(text: str, config: FrdExtractorConfig) -> tuple[
     return _part(stage), _part(standard)
 
 
-_CADENCE_RE = re.compile(r"\b(daily|weekly|monthly|quarterly|yearly|annual(?:ly)?)\b",
-                         re.IGNORECASE)
+CADENCE_RE = re.compile(r"\b(daily|weekly|monthly|quarterly|yearly|annual(?:ly)?)\b",
+                        re.IGNORECASE)
 _MENTION_LIMIT = 12
 _MENTION_CHARS = 120
 
@@ -1589,7 +1589,7 @@ def frequency_mentions(content: DocxContent) -> list[str]:
         for sentence in re.split(r"(?<=[.;])\s+|\n+", text or ""):
             sentence = " ".join(sentence.split())
             key = sentence.lower()
-            if not sentence or key in seen or not _CADENCE_RE.search(sentence):
+            if not sentence or key in seen or not CADENCE_RE.search(sentence):
                 continue
             seen.add(key)
             shown = (sentence if len(sentence) <= _MENTION_CHARS
@@ -1607,7 +1607,7 @@ def read_frd(content: DocxContent, profile: FrdLayoutProfile, config: Config, *,
     evidence: dict[str, FieldEvidence] = {}
     ambiguities: list[str] = []
     structured: dict = {}
-    labels = _lookup(frd_config.labels)
+    labels = label_lookup(frd_config.labels)
     mentions = frequency_mentions(content)
     # post168: values another field's cell states on its own labelled line
     # (path -> (value, evidence)), and the flags saying which cell was read so
@@ -1683,7 +1683,7 @@ def read_frd(content: DocxContent, profile: FrdLayoutProfile, config: Config, *,
                                   f"{source.table} row {source.row} ({source.label!r}) cell's "
                                   f"{source.inline_label!r} line; the rest of the cell is "
                                   "not read for it")
-        own = {k for k, v in {**_SCALAR_FIELDS, **_FALLBACK_FIELDS}.items() if v == field}
+        own = {k for k, v in {**_SCALAR_FIELDS, **FALLBACK_FIELDS}.items() if v == field}
         if field == "domain":
             own |= {"domain_subdomain", "domain"}
         if field in ("domain", "sub_domain") and split_domain_labels(value):
@@ -2246,7 +2246,7 @@ def _canonical_pattern(name: str) -> str:
     return re.sub(r"(?i)ccyy", "yyyy", name.strip().lower())
 
 
-def _name_similarity(a: str, b: str) -> float:
+def name_similarity(a: str, b: str) -> float:
     """Token-overlap similarity (Jaccard on underscore-split stems)."""
     tokens_a = set(re.split(r"[_\-.]+", _canonical_pattern(re.sub(r"\.[a-z0-9]{2,4}$", "", a))))
     tokens_b = set(re.split(r"[_\-.]+", _canonical_pattern(re.sub(r"\.[a-z0-9]{2,4}$", "", b))))
@@ -2282,7 +2282,7 @@ def _split_multi_file_feeds(
         if not remaining:
             assignments.append((table, None))
             continue
-        best = max(remaining, key=lambda p: _name_similarity(p, table))
+        best = max(remaining, key=lambda p: name_similarity(p, table))
         assignments.append((table, best))
         remaining.remove(best)
 
@@ -2297,7 +2297,7 @@ def _split_multi_file_feeds(
             "standard_target": feed.standard_target.model_copy(
                 update={"tables": [table] if feed.standard_target.tables else []}),
         }))
-        sim = _name_similarity(pattern, table) if pattern else 0.0
+        sim = name_similarity(pattern, table) if pattern else 0.0
         flags.append(
             f"QUESTION multi_file_split:feeds[{idx}] — proposed pairing: "
             f"file {pattern!r} → table {table!r} (similarity {sim:.2f}); "

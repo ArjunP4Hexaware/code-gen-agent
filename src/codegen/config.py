@@ -1871,7 +1871,7 @@ class CorpusCellConfig(BaseModel):
     value: str | None = None
     # 2026-10-14 (D1 post45): + notebook_kind (the flow, the file format and a
     # TPL subdomain: stg_to_std, fixed_width[_tpl], pipe_segmented[_tpl],
-    # delimited[_tpl] — metadata_template._notebook_kind)
+    # delimited[_tpl] — metadata_template.flow_notebook_kind)
     by: Literal["flow", "status", "frequency", "notebook_kind"] | None = None
     values: dict[str, str] = Field(default_factory=dict)
     share: str

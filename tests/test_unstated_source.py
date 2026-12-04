@@ -74,13 +74,13 @@ def test_no_artefact_of_an_unsourced_feed_carries_the_placeholder(pair4_config, 
 
 
 def test_the_iig_v2_source_cell_is_blank_needs_template():
-    from codegen.metadata_template import _source_cell, _source_value
+    from codegen.metadata_template import _source_cell, source_value
 
     feed = _feed_with(UNSTATED_SOURCE)
     cell = _source_cell(feed)
     assert cell["value"] == "" and cell["badge_entry"]["badge"] == "needs_template"
     assert "states no source" in cell["badge_entry"]["tooltip"]
-    assert _source_value(feed) == ""
+    assert source_value(feed) == ""
 
 
 def test_the_iig_v1_source_cells_are_blank_needs_template():

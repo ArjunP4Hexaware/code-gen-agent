@@ -290,8 +290,9 @@ bend, working rules, tests) stay in the root `AGENTS.md`. Moved here verbatim fr
   Rejection" row = no rule row.
   **`metadata_inserts.sql` and the DML runner notebooks are RETIRED** (post194, Soham
   2026-11-16): never re-add them; the IIG workbook is the framework hand-over. The
-  `dml:` config section and `emit_dml` stay ACCEPTED (an overlay may set them) but
-  nothing reads them.
+  `dml:` config section and `emit_dml` are REMOVED from the model (D4(d), 2026-12-04):
+  an overlay that still sets them loads - `config._drop_retired` drops them with one
+  stderr notice, never an error.
   STGDELTA `SRC_DATA_TYPE` is base types under ACFC (the standard load splits it on
   commas; post193).
 - **Scoring vs prod goldens:** `tools/iig_diff.py --golden <xlsx> --agent <every feed's

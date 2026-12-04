@@ -21,7 +21,6 @@ SHAPES = REPO / "fixtures" / "acfc_shapes"
 PAIR_1 = SHAPES / "sttm" / "pair_1_family_a.xlsx"
 PAIR_1_FRD = SHAPES / "frd" / "f1_pair_1.docx"
 VDD = SHAPES / "vdd" / "pair_1_v1_segments.xlsx"
-DML_ON = REPO / "tests" / "fixtures" / "dml_on_overlay.yaml"
 DATE = "2026-09-18"
 FEED = "vnd_p_accum_client"
 EMIT_SUFFIXES = (".xlsx", ".sql")
@@ -35,8 +34,6 @@ def contracts(tmp_path, monkeypatch, capsys):
             pytest.skip(f"synthetic fixture absent: {path.name}")
     monkeypatch.setenv("CODEGEN_FORCE_MOCK_LAYOUT", "1")
     overlays = [SHAPES / "pair_1" / "config_overlay.yaml"]
-    if DML_ON.is_file():
-        overlays.append(DML_ON)
     monkeypatch.setenv("CODEGEN_CONFIG_OVERLAYS", ";".join(str(p) for p in overlays))
     monkeypatch.setenv("CODEGEN_STORAGE_STATE", f"local:{(tmp_path / 'state').as_posix()}")
     monkeypatch.setenv("CODEGEN_STORAGE_OUTPUTS", f"local:{(tmp_path / 'out').as_posix()}")

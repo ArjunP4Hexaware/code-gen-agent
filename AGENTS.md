@@ -288,7 +288,8 @@ as the Databricks App `codegen-agent` and through the container harness (`docs/R
 ## Repo layout
 
 `ls` / `codegen --help` show the tree. Not derivable from it:
-- `emit/rfc.py` is unreachable, kept with its tests.
+- `emit/rfc.py` was removed with its tests (D4(d), 2026-12-04); the `rfc:` / `playbook:`
+  config and the no-op `--playbook-template` flag stay (the App reads `config.playbook`).
 - `fixtures/` is synthetic / scrubbed only, each path re-included deliberately in
   `.gitignore`; `acfc_shapes/` pair 1 = the aliased client golden.
 - prod IIG goldens exist only on D1 (never in `docs/acfc/iig_goldens/`); `acfc_run.py`

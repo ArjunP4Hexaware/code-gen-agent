@@ -30,6 +30,7 @@ from codegen.config import load_config  # noqa: E402
 from codegen.layout.discover import discover, header_key  # noqa: E402
 
 TRAILING = ("recycle_flag", "dq_mandatory")
+DETAIL = os.environ.get("TRAILING_DETAIL") == "1"
 
 
 def main(dirs):
@@ -65,13 +66,27 @@ def main(dirs):
                 if keys.get(header_key(cell)) is None:
                     continue
                 c["A" if col in placed else "B"] += 1
+                if col not in placed and DETAIL:
+                    vals = [r[0] for r in ws.iter_rows(min_row=sp.header_row + 1, min_col=col,
+                                                       max_col=col, values_only=True)]
+                    filled = [str(v).strip() for v in vals if v not in (None, "")]
+                    no = {w.lower() for w in ext.discovery.no_values}
+                    in_span = any(b.col_start <= col <= b.col_end for b in sp.bands)
+                    print(f"    B detail: sheet_index={found.profile.sheets.index(sp)} "
+                          f"role={keys[header_key(cell)]} col={col} "
+                          f"last_col={ws.max_column} in_band_span={in_span} "
+                          f"mapping_prefix={sp.name.startswith(ext.mapping_sheet_prefix)} "
+                          f"bands={[(b.layer, b.col_start, b.col_end) for b in sp.bands]} "
+                          f"nonblank={len(filled)} no_word={sum(v.lower() in no for v in filled)} "
+                          f"y_start={sum(v.upper().startswith('Y') for v in filled)}")
             layers = [b.layer for b in sorted(sp.bands, key=lambda b: b.col_start)]
             if any(a in ("stage", "standard") and b == "rules"
                    for a, b in zip(layers, layers[1:], strict=False)):
                 c["C"] += 1
         if c["mapping_sheets"]:
             totals["workbooks_with_mapping"] += 1
-            pair = path.parent.name if re.fullmatch(r"pair_\d+", path.parent.name) else ""
+            pair = next((f"pair {q.name[5:]}" for q in path.parents
+                         if re.fullmatch(r"pair_\d+", q.name)), "")
             per_file.append((pair, c))
             for k, v in c.items():
                 totals[k] += v

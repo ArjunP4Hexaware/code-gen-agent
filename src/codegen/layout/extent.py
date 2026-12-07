@@ -110,11 +110,31 @@ def trim_workbook(workbook, stop_after: int) -> TrimReport:
     return report
 
 
+# post238 (2026-12-07): a run's layout step opened the same STTM up to 9 times, and a
+# sheet formatted a million rows down costs openpyxl ~27 s a load BEFORE the trim (pair 3:
+# 142 s a run). The trimmed workbook is kept per (path, content, stop_after) and every
+# caller gets its own copy, unpickled from the bytes kept (0.03 s; identical cells, styles,
+# merges and trim report), so no caller can change what the next one reads. NEVER
+# copy.deepcopy: it empties openpyxl's style lists (every cell.font -> IndexError). A few
+# entries only: a run reads 2-3 files.
+_CACHE_SIZE = 4
+_document_cache: dict[tuple[str, str, int], bytes] = {}
+
+
 def load_document(path: Path, stop_after: int):
     """``load_workbook(path, data_only=True)`` trimmed to the used range —
-    the ONE way a document workbook is opened for discovery and extraction."""
+    the ONE way a document workbook is opened for discovery and extraction.
+    Loaded once per (path, content, stop_after) per process, a fresh copy each call."""
+    import hashlib
+    import pickle
+
     from openpyxl import load_workbook
 
-    workbook = load_workbook(path, data_only=True)
-    workbook.trim_report = trim_workbook(workbook, stop_after)   # type: ignore[attr-defined]
-    return workbook
+    key = (str(path), hashlib.sha256(Path(path).read_bytes()).hexdigest(), stop_after)
+    if key not in _document_cache:
+        workbook = load_workbook(path, data_only=True)
+        workbook.trim_report = trim_workbook(workbook, stop_after)   # type: ignore[attr-defined]
+        while len(_document_cache) >= _CACHE_SIZE:
+            _document_cache.pop(next(iter(_document_cache)))
+        _document_cache[key] = pickle.dumps(workbook, protocol=pickle.HIGHEST_PROTOCOL)
+    return pickle.loads(_document_cache[key])  # noqa: S301 - bytes this process pickled

@@ -4,6 +4,20 @@ What each version marker changes for a run inside ACFC. Newest first. Values tha
 must not enter git (storage account, containers, notebook names, status sets) are
 named by field only — see `docs/acfc/OVERLAY_FIELDS.md`.
 
+## 0.5.8.post238 — 2026-12-07 (a document workbook opened once per process)
+
+From profiling the slowest pair (pair 3, 142 s a run): its STTM has a sheet formatted
+about a million rows down, and openpyxl spends ~27 s loading it BEFORE the used-range
+trim; the layout step asked `extent.load_document` for the same file up to 9 times.
+`load_document` now keeps the trimmed workbook per (path, content sha256, stop_after), at
+most 4, as pickled bytes, and gives every caller a fresh unpickled copy (cells, styles,
+merges and the trim report identical to a fresh load; never `copy.deepcopy`, which empties
+openpyxl's style lists - the first try of this version failed ~280 tests that way and was
+amended before any push). 18-pair check: same outcomes, no artefact changed on any pair;
+pair 3: 142 -> 61 s (each CLI step is its own process and still loads the file once), all
+18 pairs: 218 -> 135 s. Both suites, one after the other: 14 min (`.venv` 2931 passed,
+`.venv-d1` 2564).
+
 ## 0.5.8.post237 — 2026-12-07 (config YAML parsed once, with libyaml)
 
 From the test-speed profile (`tools/check/test_profile.py`): the suite's workers are 96%

@@ -4,7 +4,7 @@ Where the work is now. Update this file at the end of a session; when a block st
 being current, move it to `docs/CLAUDE_HISTORY.md` (rules still in force go to
 `AGENTS.md`, the rules file - `CLAUDE.md` until 2026-11-03). What each version did: `CHANGELOG_ACFC.md`.
 
-## Start here (2026-12-07 - feature = post237 (not deployed); staging = post236 (main 66dd48d); dev STOPPED on post232)
+## Start here (2026-12-07 - feature = post238 (not deployed); staging = post236 (main 66dd48d); dev STOPPED on post232)
 
 **Who uses the agent: a data engineer, not a BSA** (the CodeGen Data Engineer Agent;
 AGENTS.md "Purpose") - write App text, review notes and manuals for that reader.
@@ -15,7 +15,7 @@ URL back at once). A restored checkout comes back on `main`: read RESTART AFTER 
 bootstrap. `git fetch` - `origin/feature/multi-table` = post236 (2026-12-07: post235 = a tester's one-block, two-file
 FRD, FAIL -> PASS_WITH_OPEN_INPUTS, on staging (2b7b994, health + smoke green, dev skipped on
 Soham's word); post236 = item -13, per-file FRD lines, on staging (66dd48d, health + smoke green); post237 =
-config YAML parsed once with libyaml (suites 20 -> 14 min, no output change) - NOT deployed) + docs. **THREE wip branches wait (2026-12-04 evening, D3 / D4 / D5 - read
+config YAML parsed once with libyaml (suites 20 -> 14 min, no output change); post238 = a document workbook opened once per process (pair 3: 142 -> 61 s, no output change) - NOT deployed) + docs. **THREE wip branches wait (2026-12-04 evening, D3 / D4 / D5 - read
 "Parked on wip" below FIRST)** (formerly: no wip branches,
 no worktrees).
 - **staging `codegen-agent-staging` = post233** (795ac72, 2026-12-04, health + smoke green; dev still post232, stopped). Before: post232 (`main` = c46686f, 2026-12-02, identical-tree
@@ -222,8 +222,8 @@ Each: what - my recommendation - age. Older than two weeks: re-ask or drop.
 ### Parked on wip (2026-12-04 evening - Soham: "yes to D3, D4 and D5"; session closed mid-check)
 
 Nothing below is on `feature/multi-table` yet. **Renumbered 2026-12-07:** post235 is now
-the tester fix, post236 item -13 and post237 the YAML speed-up, so D4(d) lands as
-**post238** (re-bump after the rebase) and D5 as **post239**. Order to land them:
+the tester fix, post236 item -13, post237 the YAML speed-up and post238 the workbook cache, so D4(d) lands as
+**post239** (re-bump after the rebase) and D5 as **post240**. Order to land them:
 1. **`wip/post235`** (15133c4, one commit on feature's b6491d2 - this docs commit sits
    beside it: `git rebase origin/feature/multi-table` it first) - **D4(d)**: `emit/rfc.py`
    + `test_m5_rfc_package.py` + m7's manifest test deleted; `DmlConfig` / `Config.dml` /

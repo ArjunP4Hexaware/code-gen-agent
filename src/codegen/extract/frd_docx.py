@@ -639,14 +639,9 @@ def _discover_f1(tables, f1_tables, labels, digest, config) -> FrdLayoutProfile:
     unresolved: list[FrdUnresolved] = []
     refs: list[FrdSectionRef] = []
     notes: list[str] = []
-    feed_index = -1
-    seen: set[str] = set()
     rule_counts: dict[int, int] = {}
-    for table_index, section in f1_tables:
-        if section in seen or feed_index < 0:
-            feed_index += 1
-            seen = set()
-        seen.add(section)
+    groups = _f1_feed_groups(f1_tables, config.feed_identity_sections, notes)
+    for (table_index, section), feed_index in zip(f1_tables, groups, strict=True):
         rows = tables[table_index]
         title, _key, ref = section_title(rows, _lookup(config.section_titles))
         refs.append(FrdSectionRef(table=table_index, section=section, title=title,
@@ -688,7 +683,44 @@ def _discover_f1(tables, f1_tables, labels, digest, config) -> FrdLayoutProfile:
                 confidence[path] = 1.0
     profile = FrdLayoutProfile(fingerprint=digest, family="F1", source="synonyms",
                                fields=fields, confidence=confidence, sections=refs, notes=notes)
-    return _with_unresolved(profile, unresolved, feed_index + 1)
+    return _with_unresolved(profile, unresolved, max(groups, default=-1) + 1)
+
+
+def _f1_feed_groups(f1_tables: list[tuple[int, str]], identity: list[str],
+                    notes: list[str]) -> list[int]:
+    """The feed index of every F1 section table. A run of tables starts at a section
+    that repeats; a run holding no ``identity`` section (post235: a document-level Data
+    Quality table before the metadata block, then the block's own after it) joins the
+    run before it (a leading one: the run after it) - it states no file and no table,
+    so it is no feed. When no run holds one, every run stays a feed."""
+    runs: list[int] = []
+    seen: set[str] = set()
+    for _table, section in f1_tables:
+        if section in seen or not runs:
+            runs.append(runs[-1] + 1 if runs else 0)
+            seen = set()
+        else:
+            runs.append(runs[-1])
+        seen.add(section)
+    members: dict[int, list[tuple[int, str]]] = {}
+    for item, run in zip(f1_tables, runs, strict=True):
+        members.setdefault(run, []).append(item)
+    has_identity = {run: any(s in identity for _t, s in items)
+                    for run, items in members.items()}
+    if not any(has_identity.values()) or all(has_identity.values()):
+        return runs
+    owner: dict[int, int] = {}
+    for run in members:
+        if has_identity[run]:
+            owner[run] = run
+            continue
+        before = [r for r in members if r < run and has_identity[r]]
+        owner[run] = before[-1] if before else min(r for r in members if has_identity[r])
+        notes.append(f"tables {[t for t, _s in members[run]]}: a run of section tables with "
+                     f"no {'/'.join(identity)} section - read with the feed of table "
+                     f"{members[owner[run]][0][0]}, not a feed of its own")
+    feeds = {run: index for index, run in enumerate(sorted(set(owner.values())))}
+    return [feeds[owner[run]] for run in runs]
 
 
 def _paths_for(key: str, feed_index: int, section: str | None,
@@ -1298,7 +1330,7 @@ def parse_object_name_block(value: str, nested: list[list[str]] | None,
     if nested:
         pairs = _table_pairs(nested, feed_labels | file_labels)
     elif "\n" in value:
-        pairs = _block_pairs(value)
+        pairs = _numbered_items(value) or _block_pairs(value)
     else:
         pairs = None
     if not pairs:
@@ -1308,9 +1340,12 @@ def parse_object_name_block(value: str, nested: list[list[str]] | None,
     for label, text in pairs:
         key = normalize_label(label) if label else ""
         single = "\n" not in text and len(text) <= _FEED_NAME_MAX
+        # post235: a numbered item is one file per line - its name may hold a space
+        spaced_ok = bool(label) and _NUMBERED_ITEM_RE.fullmatch(f"{label} x") is not None
         if key in feed_labels and single and not _FILE_LIKE_RE.search(text):
             feed_name = feed_name or text
-        elif label and (key in file_labels or _FILE_LIKE_RE.search(text)) and " " not in text:
+        elif (label and (key in file_labels or _FILE_LIKE_RE.search(text))
+              and (spaced_ok or " " not in text)):
             # Only a LABELLED value: a flattened table ("Vendor / FileName /
             # VENDOR_A / x.csv", one cell per line) has no label to read by and
             # keeps the M7 refusal.
@@ -1321,6 +1356,23 @@ def parse_object_name_block(value: str, nested: list[list[str]] | None,
 
 
 _FEED_NAME_MAX = 80
+
+# post235 (a tester's FRD: "1) <file>.csv" / "2) <file>.csv" in one Object Name cell): a
+# numbered item line - the number with ")" or "." is its label.
+_NUMBERED_ITEM_RE = re.compile(r"\s*(\d{1,2}[).])\s+(\S.*?)\s*")
+
+
+def _numbered_items(value: str) -> list[tuple[str, str]] | None:
+    """``[(label, text)]`` when EVERY non-blank line of the cell is a numbered item
+    (``1) x`` / ``2. y``, numbered 1, 2, ... in order), else None - a cell mixing items
+    with other lines is read by its other grammars."""
+    lines = [line for line in value.split("\n") if line.strip()]
+    items = [_NUMBERED_ITEM_RE.fullmatch(line) for line in lines]
+    if len(lines) < 2 or not all(items):
+        return None
+    if [int(m.group(1)[:-1]) for m in items] != list(range(1, len(items) + 1)):
+        return None
+    return [(m.group(1), m.group(2)) for m in items]
 
 
 def nested_table_names(rows: list[list[str]], config: FrdExtractorConfig

@@ -502,7 +502,10 @@ def _resolve_delimiter(frd_feed: FrdFeed, sttm_feed: SttmFeed, errors: list[str]
         _flag_implied_delimiter(frd_feed, sttm_feed, explicit[0], config, flags)
         return explicit[0]
     formats = config.extractor.format_delimiters if config is not None else {}
-    implied = formats.get((frd_feed.file_format or "").strip().lower())
+    # post235: ".csv" (a tester's FRD) implies "," like "csv"
+    from codegen.resolve.gapfill import implied_format_delimiter
+
+    implied = implied_format_delimiter(frd_feed.file_format, formats)
     if implied is None:
         # Last resort: the delimiter the file extension implies (csv / psv / tsv).
         from codegen.extract.extractor import _extension_delimiter

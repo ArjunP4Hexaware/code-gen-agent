@@ -460,6 +460,13 @@ class FrdExtractorConfig(BaseModel):
     # "Name" row may name the FEED (the fallback when Object Name is blank / absent); a
     # Name row in any other section names that section.
     feed_name_sections: list[str] = Field(default_factory=lambda: ["descriptive"])
+    # post235 (a tester's FRD: a general Data Quality table before the metadata block,
+    # the block's own Data Quality table after it): the F1 sections that make a run of
+    # section tables a FEED of its own. A run holding none of them (a repeated Data
+    # Quality / Vendor table) joins the feed next to it, never a feed with no file or
+    # tables - unless no run of the document holds one (then every run stays a feed).
+    feed_identity_sections: list[str] = Field(
+        default_factory=lambda: ["descriptive", "structural"])
     solution_requirement_prefix: str = "Solution Requirement"
     # 0-based row index whose first cell names the metadata section (F2); a
     # table whose row there names none is scanned for the row that does.

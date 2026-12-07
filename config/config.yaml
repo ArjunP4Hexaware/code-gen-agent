@@ -408,6 +408,9 @@ extractor:
     # post208: the F1 sections whose "Name" row may name the feed (Object Name's
     # fallback); a Name row elsewhere (Data Quality, Vendor ...) names its section.
     feed_name_sections: [descriptive]
+    # post235: the F1 sections that make a run of section tables a feed of its own; a
+    # run with none of them (a repeated Data Quality / Vendor table) joins its neighbour.
+    feed_identity_sections: [descriptive, structural]
     fixed_rows:
       name: ["Name"]
       description: ["Description"]

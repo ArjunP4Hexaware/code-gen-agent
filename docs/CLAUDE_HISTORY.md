@@ -5981,3 +5981,55 @@ his CodeGen work only (RESTART "Docs out").
   Soham's login has WRITE, visibility needs ADMIN (Arjun). Before it goes private: the two
   Apps deploy from this GitHub repo - their GitHub access must reach a private repo; test one
   deploy after the switch. No Databricks Git folder on this repo under Soham's user.
+
+## §[H38] Session 2026-12-04: the WSR + a Copilot slide, robustness (b) = the tool, post233 (the Notes-column cut + the dialog note) on staging
+
+- **Decks (Workspace):** the weekly status report `AI_in_Engineering_ WSR_Dec 04.pptx` -
+  slides 4 / 6, the CodeGen panels only (COMPLETED: post225-232 shipped, the robustness
+  re-run; IN PROGRESS: the DAB job config, testers' re-runs + the two framework
+  confirmations; NEXT: time a real run (replaced the Abbreviation List v28 line - only the
+  notebook-mode names wait on it), the raw-file location), footer "WSR | Dec 2026". The
+  original was exported to /tmp before the overwrite. `CodeGen_Agent_Copilot_Plugin.pptx`
+  = the STTM agent's Copilot plug-in slide re-texted for CodeGen (data engineer in Copilot;
+  six PROPOSED MCP tools over EXISTING endpoints - run-live, status, layout-answers /
+  rerun-with-answers, feeds, the confirm-gated SharePoint publish; Approve -> Publish, since
+  CodeGen does not read edits back). Two caveats told to Soham: the App's SharePoint link
+  is unproven against ACFC's tenant; "fixed choices only" (C45) leaves typed-value
+  questions in the App. Tools: `tools/deck/swap_text.py` + `codegen_copilot_edits.json`.
+- **Robustness (b), pair_1 NEEDS_ANSWERS under s_col_on_left = the TOOL:** the pair's saved
+  answers.yaml places 8 roles by column INDEX; the inserted column left them one short (the
+  validator rejected the two target_type answers; schema / table / column passed onto the
+  wrong columns, unwritten). The App re-reads a revised STTM (the fingerprint holds every
+  header cell's position) and keeps answers per run - not a user case.
+  `tools/check/robustness/shift_answers.py`; pair_1 then stops at the known re-save
+  FixedWidthStartError.
+- **Robustness (a), the Notes-column cut -> post233:** the tool writes "Notes" into EVERY
+  row of 3+ labels, the band-title row included - a new title; the untitled Recycle Flag
+  column between the standard title's merge and it sat in no band (`_bands_from_band_row`).
+  A header-only Notes column was always fine (synthetic repro). Reach scan
+  `tools/check/reach/trailing_roles.py` (A = flag inside a band: 1 of 37 pair workbooks, 1
+  of 16 staging uploads; B = unplaced: pair 7 + pair 17 - both FALSE ALARMS, read with
+  `TRAILING_DETAIL=1`: pair 7's answered layout places it, pair 17 has an open band-layer
+  question). Soham: "fix what you can" -> post233 = the gap run of header-carrying columns
+  is a 'rules' band + the dialog note (RESTART -11). 17-pair check: same outcomes, no
+  artefact moved, pair_06 reads a load-rule column into 4 audit `value_spec`s. Re-run of
+  s_notes_column: the RECYCL / DQ moves gone (ACTIVE_START_DATE = the run date).
+  Suites 2904 / 2537, vitest 298. **Slip:** `npx` was missing in one shell - the first UI
+  revert proof printed nothing; re-run with `node node_modules/...`. Staging: Soham's "ship
+  to staging" -> 795ac72, health post233, smoke green. Dev stays stopped on post232.
+- **Text for Soham:** a ~15-min brief of the week for Raj; daily updates (rule now in
+  RESTART: Updates = today, Action Items = the NEXT WORKING DAY - Friday -> Monday).
+
+## §[H39] Session 2026-12-04 (evening): D3 / D4 / D5 built, parked on wip at the close
+
+Soham: "yes to D3, D4 and D5". Built: D4(d) (post235 - the RFC emitter and the dml /
+emit_dml config removed; retired keys load with a notice), D4(c) (60 private cross-module
+names public, a guard test), D5 (#12 STGDELTA TGT_DATA_TYPE base types; #9 / #10
+fixed-width SRC_FORMAT CSV + '|' as a cited constant - knobs on in the ACFC overlay
+only), D3 Phase 0 started (the shape corpus, 9 replicas). The session closed mid-verify
+(post235: `.venv` suite green, D1 suite + pair check stopped): everything on
+`wip/post235`, `wip/d4c`, `wip/d3-corpus`; landing order and checks in RESTART "Parked on
+wip". Lessons: a mass rename needs its own oracle (every module imports + the inventory)
+before ruff is read - two renamer redos (continuation alignment; a same-named private
+helper in two modules); a hook (a) on ruff there was a false trigger (spiral-log).
+

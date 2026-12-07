@@ -300,3 +300,35 @@
 - Approx. time lost: ~3 minutes
 - Permanent fix: none - a revert-proof run looks like a repeat failure to hook (a); the
   hook refinement belongs to /spiral-retro.
+
+## 2026-12-04: hook (a) on `ruff check` during D4(c)'s mechanical rename
+- Actual cause: not a fix spiral. ruff was the progress meter of a scripted rename of 60
+  private cross-module names (29 -> 41 -> 9 errors, the rest plain E501 long lines left for
+  hand wraps). The renamer itself was redone twice: v1 left continuation lines misaligned
+  (fixed with tokenizer-aligned re-indenting), v2 swept metadata_template's own private
+  `_cell` wrapper (a same-named helper in two modules; kept private, fixed by an exception).
+- Pattern: B in part (the renamer had no oracle of its own) - otherwise a false trigger
+- Caught by skill: false trigger (diagnostic: every codegen module imports from the
+  worktree, `tools/check/private_imports.py` reports only `codegen._build`, no lint error
+  but E501)
+- Earliest signal that would have revealed it: the rename plan had two keys with the same
+  private name (`metadata_sheet._cell`, `metadata_template._cell`)
+- Approx. time lost: ~15 minutes (two renamer redos)
+- Permanent fix: `tools/check/private_imports.py` (the inventory + its collision check);
+  a mass rename is checked by "every module imports" before ruff is read.
+
+## 2026-12-07: hook (b) on a new test file during post235 (one F1 block, two files)
+- Actual cause: not a fix spiral. Edits 1-3 to frd_docx.py were three different parts of
+  the fix (feed grouping, the feed count, numbered Object Name items), each verified on the
+  tester's pair (FAIL -> NEEDS_ANSWERS -> PASS_WITH_OPEN_INPUTS); the new test file then ran
+  red 3 times by design, edit 4 fixed a real bug it caught (the run counter), and the one
+  red test left was its own fixture's assumption (a synthetic "Record Recycle Process" row
+  is a DQ rule, not recycle_rule, under the config's spellings).
+- Pattern: none (not a spiral) - B in part: a fixture assertion written without checking
+  what the reader maps
+- Caught by skill: false trigger (diagnostic: re-ran the exact command - 9 passed, 1 red;
+  printed the synthetic profile: tables 3-4 on feed 0 as designed)
+- Earliest signal that would have revealed it: the test file was untracked and its first run
+- Approx. time lost: ~5 minutes
+- Permanent fix: none - assert a fixture's mapping by printing the profile before writing
+  the assertion.

@@ -1716,9 +1716,11 @@ def _build_feed(sheet: SheetData, ir: GenericIR, frd: FrdContract, config: Confi
                      f"answered {answer!r}")
         return answer
 
+    from codegen.resolve.gapfill import implied_format_delimiter  # post235: ".csv"
+
     file_format = answered("file_format", feed.file_format)
     delimiter = feed.delimiter or sheet.meta.get("delimiter") or \
-        config.extractor.format_delimiters.get((file_format or "").strip().lower())
+        implied_format_delimiter(file_format, config.extractor.format_delimiters)
     frequency = (details or {}).get("frequency") or sheet.meta.get("frequency") or feed.frequency
     source_system = answered("source_system", (details or {}).get("vendor")
                              or sheet.meta.get("file_generator") or feed.source_system)

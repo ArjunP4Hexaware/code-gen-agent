@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Rebuild this repo's dev environment after a container reset (2026-10-23):
-# the two venvs, the headless Chromium for browser checks, the git hooks, the
+# the two venvs (.venv with the deck extra), the deck fonts, the headless Chromium for browser checks, the git hooks, the
 # work branch (from a clean main) and the git push login. Idempotent: every step checks before it acts, so a re-run
 # on a working container only verifies. The recipe it automates is
 # docs/RESTART.md "After a container reset".
@@ -56,8 +56,23 @@ venv() {   # <dir> <extras> [constraints]
     "$dir/bin/python" -c "import codegen, pytest, xdist" && ok "$dir ($extras)"
 }
 command -v uv >/dev/null || { echo "uv is required (https://docs.astral.sh/uv/)" >&2; exit 1; }
-venv .venv "dev,ui,live,databricks"
+venv .venv "dev,ui,live,databricks,deck"
 [ "$DO_D1" = 1 ] && venv .venv-d1 "dev,databricks" constraints/acfc_d1.txt
+
+# -- deck fonts: Carlito (Calibri metrics) for tools/deck/mock_render.py (2026-12-04) ----
+step "deck fonts"
+FONTS=/tmp/fonts
+if ! ls "$FONTS"/Carlito-Regular.ttf >/dev/null 2>&1; then
+    mkdir -p "$FONTS"
+    ( cd "$FONTS" && apt-get download fonts-crosextra-carlito >/dev/null 2>&1 \
+      && dpkg-deb -x fonts-crosextra-carlito*.deb x && find x -name 'Carlito-*.ttf' -exec cp {} . \; \
+      && rm -rf x fonts-crosextra-carlito*.deb ) || true
+fi
+if ls "$FONTS"/Carlito-Regular.ttf >/dev/null 2>&1; then
+    ok "deck: .venv has python-pptx; fonts in $FONTS (mock_render.py --fonts $FONTS)"
+else
+    todo "deck fonts: apt-get download fonts-crosextra-carlito failed - mock_render needs them"
+fi
 
 # -- headless Chromium for Playwright checks (no root: libs unpacked to /tmp) ----
 chromium() {

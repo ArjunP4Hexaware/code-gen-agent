@@ -136,7 +136,7 @@ Entry format:
 - Check: compare the `cannot import name 'X' from 'M'` lines of the two runs, and whether the
   test file is untracked. A different X (or M) on a new file = planned progression, not a spiral.
 - Pattern: none (not a spiral)
-- Seen: 2026-10-13, 2026-11-13 (assertion failures, not an ImportError), 2026-11-18 (the red run, then the fix stashed for the revert proof)
+- Seen: 2026-10-13, 2026-11-13 (assertion failures, not an ImportError), 2026-11-18 (the red run, then the fix stashed for the revert proof), 2026-12-07 (post235: three fix parts, then the new tests)
 - Permanent fix: none yet — candidate hook refinement logged for /spiral-retro (proposals.md).
 ## Windows host without symlink privilege (state_mirror tests)
 - Signature: tests/test_state_volume_mirror.py fails with MirrorStatus error 'OSError, error code
@@ -169,3 +169,15 @@ Entry format:
 - Seen: 2026-11-06
 - Permanent fix: restore the App by deploying the last good commit by sha; retry later, not
   in a loop (each failure takes the App down).
+
+## Hook (a) false positive: a lint run used as the progress meter of a mass rename
+- Signature: spiral-detector signal (a) on `ruff check` "failed 2 times in a row with the same
+  error signature" while a scripted rename / refactor is being applied and re-applied.
+- Usual cause: ruff exits 1 on the long lines the rename created - outstanding work, not a
+  failing fix; the count of errors falls between runs.
+- Check: the error count / kinds between runs, and the refactor's own oracle (every module
+  imports, the inventory tool reports zero). Falling count + oracle green = false trigger; a
+  renamer redone twice is the real Pattern B signal - give it an oracle before a third run.
+- Pattern: none (not a spiral), or B for the renamer
+- Seen: 2026-12-04 (D4(c), 60 private names made public)
+- Permanent fix: `tools/check/private_imports.py`; candidate hook refinement for /spiral-retro.

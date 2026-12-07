@@ -29,6 +29,64 @@ number.
 
 ---
 
+## 0.5.8.post235 — staging tester run: one FRD block for two files FAILED before any question
+
+- **Symptom:** a tester's new ingestion (one STTM with two mapping sheets, one FRD) ended
+  "The run didn't finish": ExtractionError - an STTM sheet "matches 0 FRD feeds", both FRD
+  feeds unnamed; nothing to answer, nothing written.
+- **Reproduced:** her staging upload (2026-12-07), mock, post234, `/tmp/t/rp` (deleted
+  after): FAIL at `extract/generic.py :: _match_feed`. The FRD has ONE F1 metadata block
+  (Descriptive ... Vendor) describing two files with numbered lines (`1) ... / 2) ...`),
+  a document-level Data Quality requirement table before the block and the block's own
+  Data Quality table after it.
+- **Root cause:** `extract/frd_docx.py :: _discover_f1` opened a feed at every repeated
+  section: the second Data Quality table started "feed 2" (Data Quality + Vendor rows, no
+  file, no table). With two FRD feeds the layout stage's split of ONE FRD feed per STTM
+  mapping sheet (`split_frd_feeds_by_sttm`) never ran, so neither sheet paired. Behind
+  it: `parse_object_name_block` skipped numbered lines (no `label:`; one name has a
+  space), and three format -> delimiter lookups (`resolver._resolve_delimiter`,
+  `generic`, `segmented`) took the format cell as written, so ".csv" implied nothing.
+- **Change:** `frd_docx :: _f1_feed_groups` (new, used by `_discover_f1`): a run of section
+  tables with no `extractor.frd.feed_identity_sections` section (new key: descriptive,
+  structural) joins the feed before it (a leading run: the one after), with a profile
+  note; nothing changes when no run or every run has one (post208's shape).
+  `frd_docx :: _numbered_items` (new) + `parse_object_name_block`: an Object Name cell
+  whose EVERY line is a numbered item (1, 2, ... in order) lists the feed's files, a
+  name may hold a space; the existing `file_pattern_from_object_name:` flag cites it.
+  `resolve/gapfill.py :: implied_format_delimiter` (new) in the three lookups: a leading
+  dot is dropped (".csv" -> ","), nothing else (free text is not read for delimiter
+  words: a first try with `format_delimiter` read "pipe" out of "txt (pipe delimited |)"
+  and overrode a deliberate blank answer - `test_blank_answer` caught it).
+  No new reader pass: a numbered list is the "lists" grammar of READER_GENERALIZATION
+  step A, wired to the one cell that needed it.
+- **Reach:** 17-pair check post234 vs post235 (alone, mock): same outcomes (7
+  PASS_WITH_OPEN_INPUTS / 6 NEEDS_ANSWERS / 2 GATE_FAIL / 2 FAIL), 394 / 394 files, no IIG
+  / DDL / test-case file moved; the 17 report lines = the side-specific "environment ...
+  from <state path>" line (as in post233). Staging FRDs (`tools/check/reach/f1_blocks.py`,
+  counts only): 17 documents, the feed count changes on 1 (hers), a numbered Object Name
+  cell on 1 (hers), a dotted format cell on 2. Her pair: FAIL -> PASS_WITH_OPEN_INPUTS,
+  two feeds, each file paired to its own sheet and that sheet's stage table; the only open
+  line is `run.email_to` (non-blocking).
+- **Side effects:** none found in the pairs or suites.
+- **Unchanged:** her FRD's other numbered cells (frequency, Target Table Name, the standard
+  load strategy) are not read per file: each stays a multiline cell (`frd_multiline:`).
+  The STTM states the tables; the standard load strategy - stated per file in her FRD -
+  is left blank + flagged on both feeds (`frd_unstated:standard_target.load_strategy`,
+  non-blocking; the DDL test case says OPEN). A follow-up, not built: read a numbered
+  per-file cell by each item's file label (READER_GENERALIZATION step A / C). Whether a free-text format's delimiter words ("pipe
+  delimited") should imply a delimiter is left as is (a blank answer wins today).
+- **Tests:** `tests/test_one_block_feed_post235.py` (11). With only `frd_docx.py` reverted
+  the two document tests fail on assertions (2 feeds instead of 1; no file patterns), the
+  helper tests on their import; with only `resolver.py` reverted the ".csv" test fails.
+- **Verified:** both suites on `2a11452` (`.venv` 2916 passed, `.venv-d1` 2549); ruff
+  clean; the 17-pair check alone; her pair re-run (mock).
+- **Revert:** `feed_identity_sections: []` in config (every run is a feed again); drop
+  `_numbered_items` from `parse_object_name_block`; `implied_format_delimiter` back to
+  `formats.get(<cell as written>)` in the three callers.
+- **Deployed:** not yet
+
+---
+
 ## 0.5.8.post233 — robustness check: a column between two band titles was in no band
 
 - **Symptom:** the robustness check's s_notes_column edit (a "Notes" column after an STTM's
@@ -67,10 +125,10 @@ number.
   separator). The dialog note: `ModesPage.test.tsx` fails without it.
 - **Verified:** both suites on `df1b629` (`.venv` 2904 passed, `.venv-d1` 2537); ruff
   clean; vitest 298 + tsc clean, dist rebuilt; the 17-pair check alone; the robustness
-  s_notes_column re-run. Not deployed (dev stopped; staging on Soham's word).
+  s_notes_column re-run; staging after the deploy: health post233, smoke green.
 - **Revert:** drop the `if header is not None:` gap block in `_bands_from_band_row` and the
   `header` argument at its call.
-- **Deployed:** not yet
+- **Deployed:** staging 795ac72 (`main`) 2026-12-04 - health post233, smoke green; dev not (stopped, on post232).
 
 ---
 

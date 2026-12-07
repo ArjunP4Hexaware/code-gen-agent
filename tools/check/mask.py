@@ -1,7 +1,8 @@
 """The one mask for diagnostics over client files (AGENTS.md "Client documents").
 
-Every word that is not already in the repo's own public text (`src/` + `config/`) prints
-as `w`; pure numbers stay (counts are what we report) unless `--numbers` masks them too
+Every word that is not already in the repo's own public text (`src/` + `config/` +
+`tools/check/` - the check scripts hold no client text by rule, so their own labels such as
+`trailing_in_band` print; Soham 2026-12-04) prints as `w`; pure numbers stay (counts are what we report) unless `--numbers` masks them too
 (an error code or a member count can be client data). A word is `[A-Za-z0-9_]+`, so a
 file name with spaces is masked word by word - the 2026-11-23 slip (`[^ ]+\\.docx`
 missed spaced names) cannot recur.
@@ -23,9 +24,10 @@ _SUFFIXES = (".py", ".yaml", ".yml", ".j2", ".md", ".json", ".txt")
 
 @lru_cache(maxsize=1)
 def known_words(repo: Path = REPO) -> frozenset[str]:
-    """The words of the repo's public source: src/ and config/ (never docs/ or inputs)."""
+    """The words of the repo's public source: src/, config/ and tools/check/ (never docs/,
+    fixtures or inputs)."""
     words: set[str] = set()
-    for root in (repo / "src", repo / "config"):
+    for root in (repo / "src", repo / "config", repo / "tools" / "check"):
         for f in root.rglob("*"):
             if f.is_file() and f.suffix in _SUFFIXES:
                 words.update(WORD.findall(f.read_text(encoding="utf-8", errors="ignore")))

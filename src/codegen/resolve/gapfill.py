@@ -184,6 +184,16 @@ def is_format_text(text: str | None, tokens: list[str]) -> bool:
                          text.lower()) for t in tokens)
 
 
+def implied_format_delimiter(file_format: str | None, formats: dict[str, str]) -> str | None:
+    """post235: the delimiter a file-format cell implies through
+    ``extractor.format_delimiters`` - the cell as a whole ("csv", "PSV"), a leading dot
+    dropped (".csv", a tester's FRD). Deliberately NOT :func:`format_delimiter`: that
+    also reads delimiter words inside free text ("txt (pipe delimited |)"), which would
+    override a blank answer (post170) - a separate decision."""
+    key = (file_format or "").strip().lower()
+    return formats.get(key[1:] if key.startswith(".") else key)
+
+
 def format_delimiter(text: str | None, words: dict[str, str],
                      formats: dict[str, str] | None = None) -> str | None:
     """The delimiter a format statement implies: a format name ("csv", "PSV";

@@ -4,7 +4,7 @@ Where the work is now. Update this file at the end of a session; when a block st
 being current, move it to `docs/CLAUDE_HISTORY.md` (rules still in force go to
 `AGENTS.md`, the rules file - `CLAUDE.md` until 2026-11-03). What each version did: `CHANGELOG_ACFC.md`.
 
-## Start here (2026-12-03 late - staging = post232; main = d2f115e (tree = feature, docs only since post232); dev STOPPED on post232)
+## Start here (2026-12-07 - feature = post235 (not deployed); staging = post233; main = 795ac72; dev STOPPED on post232)
 
 **Who uses the agent: a data engineer, not a BSA** (the CodeGen Data Engineer Agent;
 AGENTS.md "Purpose") - write App text, review notes and manuals for that reader.
@@ -12,9 +12,11 @@ AGENTS.md "Purpose") - write App text, review notes and manuals for that reader.
 **First check:** after a reset: `~/bootstrap` (clones `feature/multi-table`), then the
 OAuth login (recipe below; a login code expires in minutes - paste the `localhost:8020`
 URL back at once). A restored checkout comes back on `main`: read RESTART AFTER the
-bootstrap. `git fetch` - `origin/feature/multi-table` = post232 + docs (no wip branches,
+bootstrap. `git fetch` - `origin/feature/multi-table` = post235 (2026-12-07: a tester's one-block, two-file FRD
+- FAIL -> PASS_WITH_OPEN_INPUTS; NOT deployed - staging on Soham's word; BUG_FIX_LOG) + docs. **THREE wip branches wait (2026-12-04 evening, D3 / D4 / D5 - read
+"Parked on wip" below FIRST)** (formerly: no wip branches,
 no worktrees).
-- **staging `codegen-agent-staging` = post232** (`main` = c46686f, 2026-12-02, identical-tree
+- **staging `codegen-agent-staging` = post233** (795ac72, 2026-12-04, health + smoke green; dev still post232, stopped). Before: post232 (`main` = c46686f, 2026-12-02, identical-tree
   merge; health + smoke green). **dev `codegen-agent`:** post232 (9174559, 2026-12-02, health
   + smoke + `ui_run` / `ui_walk` green), STOPPED 2026-12-02 on Soham's word (starting it bills compute - Soham's call too; right after `apps start` the API needs
   ~1 min before `ship.sh` sees it - retry, never route around).
@@ -25,19 +27,30 @@ no worktrees).
   `segmented_family_fallback:`, post231 segmented headers by the shared key + the flag
   narrowed) and post232 (a typed load strategy read by the one reader; an unreadable one
   asked again - it crashed the run). Each: BUG_FIX_LOG entry (reach, revert).
-- **Open items -12 / -11 are new (2026-12-02):** the DAB request; the blank-question re-ask.
+- **Shipped 2026-12-04: post233** (staging only; dev stopped on post232) - a column between
+  two band titles is a rules band (the robustness Notes-column case; pair_06 now reads a
+  load-rule column there, no artefact change) + the dialog note that blanks come back.
+- **Open item -13 (2026-12-07, from post235):** a numbered per-file FRD cell (`1) <file> -
+  <value>`) is read for Object Name only; her frequency / standard load strategy cells stay
+  multiline (the standard strategy blank + flagged on both feeds). Reading them per file
+  by each item's label = READER_GENERALIZATION step A / C - on Soham's word. Her pair:
+  staging uploads (2026-12-07 07:50), not saved as a Workspace pair (not asked yet).
+- **Open item -12 (2026-12-02):** the DAB request (-11, the re-ask note, built in post233).
   `tools/check/staging_repro.sh fetch /tmp/t/rp` re-runs a tester's staging case locally.
-- **The last session (2026-12-03, CLAUDE_HISTORY §[H37]): CodeGen one-slide decks (Workspace
+- **The last session (2026-12-04, CLAUDE_HISTORY §[H38]): the WSR's CodeGen panels + a
+  CodeGen Copilot plug-in slide (Workspace), robustness (b) traced to the TOOL, the
+  Notes-column cut fixed (post233) + its reach scan, the dialog note, post233 on staging.**
+- **The session before (2026-12-03, CLAUDE_HISTORY §[H37]): CodeGen one-slide decks (Workspace
   `presentations/codegen_agent/`, builder `tools/deck/`), Rama's DAB direction (item -12), the
   D1 drift jobs named in the state notes, the robustness re-run (item -10), main merged
   (d2f115e), the model calls listed, repo-private answered (needs Arjun: admin).**
-- **The session before (2026-12-02): post225-post232 shipped to dev + staging, the browser
+- **2026-12-02: post225-post232 shipped to dev + staging, the browser
   checks, the tester's abandoned staging run traced (post232's crash fixed; the re-ask is by
   design), the DAB request assessed with Genie Code in D1 / A2 / PR** - what it did:
   CHANGELOG_ACFC; why / decisions: CLAUDE_HISTORY §[H36] (before: §[H35], §[H34]).
-- **Every shipped version:** both suites green on the pushed tree (2026-12-02 post232: 2898 /
-  2531), the pair check alone where output can move. Pairs 1-17 by default: 7
-  PASS_WITH_OPEN_INPUTS, 6 NEEDS_ANSWERS, 2 GATE_FAIL, 2 FAIL (unchanged by post226-232).
+- **Every shipped version:** both suites green on the pushed tree (2026-12-04 post233: 2904 /
+  2537), the pair check alone where output can move. Pairs 1-17 by default: 7
+  PASS_WITH_OPEN_INPUTS, 6 NEEDS_ANSWERS, 2 GATE_FAIL, 2 FAIL (unchanged by post226-233).
 - **Other workspaces (A2 / PR): Genie Code**, run by Soham there, read-only prompts (the
   2026-12-02 ones: CLAUDE_HISTORY §[H36]); client values it returns go to the STATE
   folder's `codegen-state/notes/`, never git.
@@ -55,12 +68,40 @@ no worktrees).
   Workspace `frd_sttm_pairs/pair_13..17`.
 - **Tracker:** `tools/tracker/` (update scripts quote client text - chat + /tmp only).
 - **Docs out:** the user manual = Workspace `code-gen-agent-documentation.docx`; model
-  comparisons = `docs/MODEL_COMPARISON.md`. One-slide decks = Workspace `presentations/codegen_agent/`;
+  comparisons = `docs/MODEL_COMPARISON.md`. One-slide decks = Workspace `presentations/codegen_agent/`; the CodeGen Copilot plug-in
+  slide = Workspace `CodeGen_Agent_Copilot_Plugin.pptx` (rebuild: `tools/deck/swap_text.py
+  <STTM_Agent_Copilot_Plugin.pptx> tools/deck/codegen_copilot_edits.json <out>`); a weekly
+  status report's CodeGen panels: `tools/deck/swap_text.py` with an edits file in /tmp;
   rebuild: `tools/deck/build_codegen_onepagers.py <STTM arch pptx> <STTM conn pptx> <out>` (python-pptx
   in a /tmp venv), fit: `tools/deck/mock_render.py` (Carlito from the `fonts-crosextra-carlito` deb). Text Soham pastes: plain paragraphs, his voice;
-  his daily update = "MM/DD/YYYY Updates:" / "MM/DD/YYYY Action Items:" lines, no
-  container / VM chatter (2026-12-01); HIS work only - a report he pastes may be a
+  his daily update = "MM/DD/YYYY Updates:" (what he did TODAY) + "MM/DD/YYYY Action
+  Items:" (what he does on the NEXT WORKING DAY - a Friday's are the Monday's, 2026-12-04)
+  lines, no container / VM chatter (2026-12-01); HIS work only - a report he pastes may be a
   colleague's (2026-12-02: Arjun's STTM-agent lines).
+
+**Decisions for Soham (the Friday list, 2026-12-04; /handoff replaces it each Friday).**
+Each: what - my recommendation - age. Older than two weeks: re-ask or drop.
+- D1 Re-ask Lokesh: the Abbreviation List v28 + standards docs (item 5) - only notebook-mode
+  names wait on it; recommend re-ask once, else drop - 21 days.
+- D2 Venu's DDL-tests pick (item 0) - recommend option 1 ("Open in Databricks", no rule
+  change); re-ask Venu - ~16 days.
+- D3 READER_GENERALIZATION phases 0-1 (item 2; no output change) - **YES (2026-12-04)**; Phase 0
+  started on `wip/d3-corpus` ("Parked on wip").
+- D4 Health review (item 1): (c) private imports -> a public module YES; (d) remove
+  `emit/rfc.py` + the `dml:` section YES; (e) the header-key merge LATER (moves matches) -
+  **(c) and (d) BUILT 2026-12-04, on `wip/d4c` / `wip/post235`, checks to finish.**
+- D5 Tracker calls (item 3): #12 drop the STGDELTA precision YES (tester's ask); #9/#10
+  fixed-width -> CSV + `|` as a cited constant YES; #14 / #16 / #3 / #2 wait on ACFC -
+  **#12 / #9 / #10 BUILT 2026-12-04 on `wip/d4c` (post236 to be), checks to finish.**
+- D6 DL-006 (item 6): ask ACFC abfss vs a UC volume - recommend ASK (with Lokesh's two) - 3+ weeks.
+- D7 Lokesh's two confirmations (item -9) - re-send with D1 / D6 as one message - 11 days.
+- D8 Testers' re-runs of post217-221 + post233 (item -8) - one nudge Monday - 11 days.
+- D9 Feedback admins (item -4): the addresses for `feedback_admins.txt` - 11 days.
+- D10 PY-006 on pair_12 (item 8), NO_OF_CYCLE_PER_DAY "1" on pairs 11 / 12 (item 11) -
+  recommend LEAVE AS IS until a tester reports it - 3+ weeks.
+- D11 Dev App: keep STOPPED (staging carries the testers) unless a dev check is needed.
+- D12 `codingapp` deploy (item 12) - recommend at the next quiet session end.
+- Not Soham's: the DAB files (Rama, item -12).
 
 **Open, in order:**
 -12. **DAB for Workflow runs (Nikshit's request, 2026-12-02) - ASSESSED, NOT BUILT** (build on
@@ -82,7 +123,7 @@ no worktrees).
 -11. **The re-ask of blank layout questions (UX REQUEST, Soham's call):** the tester's
    2026-11-30 staging run was abandoned 11 s after the dialog re-asked the 2 of 4 questions
    left blank (by design; logs + local repro, CLAUDE_HISTORY §[H36]). **BUILT in post233**
-   (Soham's yes 2026-12-04): one line above the dialog's buttons - pushed, NOT deployed.
+   (Soham's yes 2026-12-04): one line above the dialog's buttons - ON STAGING (795ac72).
 -10. **The robustness check (2026-11-30; CLAUDE_HISTORY §[H34] / §[H35]):** meaning-preserving
    edits of the 17 pairs (mock, /tmp; `tools/check/robustness/run.sh`). Its fixes post225-231
    are ON STAGING (c46686f, 2026-12-02). **Re-run DONE 2026-12-03** (§[H37]): no crash; FRD
@@ -98,7 +139,7 @@ no worktrees).
    `TRAILING_DETAIL=1`): pair 7's answered layout places it; pair 17's sheet has an OPEN
    band-layer question (asked, not silent) and once answered the column is placed. So the
    only real case is A + a column added after it: 1 upload today. **FIXED in post233**
-   (Soham's "fix what you can", 2026-12-04; BUG_FIX_LOG) - pushed, NOT deployed. (b) DONE 2026-12-04: the TOOL - pair_1's saved
+   (Soham's "fix what you can", 2026-12-04; BUG_FIX_LOG) - ON STAGING (795ac72, 2026-12-04). (b) DONE 2026-12-04: the TOOL - pair_1's saved
    answers.yaml places roles by column index; s_col_on_left now shifts them
    (`shift_answers.py`); pair_1 then reaches generate (the known re-save stop).
 -9. **Soham's two defaults - now two confirmations for Lokesh** (the 2026-11-23 review;
@@ -177,6 +218,56 @@ no worktrees).
     Gemini 4 Neon (2026-11-20) and the GPT-6.2 Astra summary (2026-11-19); verdict both
     times: stay on Opus (the vendor rule). Add every new one there.
 
+### Parked on wip (2026-12-04 evening - Soham: "yes to D3, D4 and D5"; session closed mid-check)
+
+Nothing below is on `feature/multi-table` yet. **Renumbered 2026-12-07:** post235 is now
+the tester fix on feature, so D4(d) lands as **post236** (re-bump after the rebase) and D5
+as **post237**. Order to land them:
+1. **`wip/post235`** (15133c4, one commit on feature's b6491d2 - this docs commit sits
+   beside it: `git rebase origin/feature/multi-table` it first) - **D4(d)**: `emit/rfc.py`
+   + `test_m5_rfc_package.py` + m7's manifest test deleted; `DmlConfig` / `Config.dml` /
+   the profiles' `emit_dml` removed (config.py, config.yaml, conftest `with_dml`,
+   `tests/dml_on_overlay.yaml`); `config._drop_retired` lets an overlay that still sets
+   `dml:` / `emit_dml` load with one stderr notice (`tests/test_retired_dml_keys_d4d.py`,
+   revert-proven). AGENTS.md / pipeline.md / ACFC_DEPLOY.md lines updated in the same
+   commit. Version post235 already bumped. **Checks:** ruff clean, the `.venv` suite
+   2898 passed (exit 0); the `.venv-d1` suite and the pair check were STOPPED by the
+   close - run `tools/check/verify.sh` (expect no output change), then the one docs commit
+   (CHANGELOG post235 - not written yet; no BUG_FIX_LOG entry: not a bug fix), push.
+2. **`wip/d4c`** (3 commits on 15133c4) - **D4(c)**: 60 private cross-module names made
+   public (14 clashing ones qualified: `cell_text`, `norm_text`, `jinja_environment`,
+   `label_lookup`, `layout_sttm_facts`, `layout_vdd_facts`, `sheet_cell`,
+   `feed_frequency_cell`, `flow_notebook_kind`, `primary_key_columns`,
+   `owed_iig_template`, `is_fixed_width_format`, `feed_input_choices`,
+   `feed_lob_question`); metadata_template keeps its private `_cell`; `codegen._build`
+   stays (a generated module). Guard `tests/test_no_private_cross_imports_d4c.py` (fails
+   on the old tree) + `tools/check/private_imports.py`. **D5** on top: #12
+   (`tgt_data_type_style: base` - STGDELTA TGT_DATA_TYPE without precision) and #9 / #10
+   (`fixed_width_src_format: CSV`, `fixed_width_delimiter: "|"`, `fixed_width_citation`
+   required by a validator) - knobs off in config.yaml (the pair-1 golden unchanged), ON
+   in `config/overlays/acfc_env.yaml`; `metadata_template :: _stg_tgt_data_type_cell`,
+   `_fixed_width_constants`; a stated delimiter is never replaced; a differing extension
+   is noted (`iig_fixed_width_format:`). `tests/test_d5_tracker_9_10_12.py` (13; 6 fail
+   with only metadata_template.py reverted); `test_iig_cheap_misses` pin updated (post193
+   had kept TGT precision). Checked: ruff, 140 related tests. To land as **post236**:
+   cherry-pick onto feature after post235, bump, `verify.sh` (pairs - D5 MOVES output:
+   expect STGDELTA TGT_DATA_TYPE on decimal feeds + ADLS SRC_FORMAT / delimiter on
+   fixed-width feeds, e.g. pair_01 / pair_13) AND `PAIR_CHECK_MODE=notebook
+   tools/check/pair_check.sh run` (the notebook reads a fixed-width source with sep '|'
+   now), then BUG_FIX_LOG entries (#12, #9/#10 - reach, revert = the overlay lines) +
+   CHANGELOG + RESTART in one docs commit. Tell the tracker (#9, #10, #12) once shipped.
+3. **`wip/d3-corpus`** (caebabd, tests only, on feature b6491d2) - **D3 Phase 0 started**:
+   `tests/shape_corpus.py` (9 replicas: post168 172 175 179 192 196 197 207 233, each
+   reusing its own test's builder; readers frd / frd_direct / sttm) +
+   `tests/test_shape_corpus.py` (exit test + every catalogued version replicated or in
+   `MISSING` with a reason). Next: an STTM-contract reader kind and a pair reader kind,
+   then the 14 MISSING shapes (post156 160 161 180 183 189 209 225 228 229 118 57 84
+   176); then Phase 1 (the statement extractor + dump tool, coverage per field).
+   Version map (23 of 25 have a synthetic replica) from a read-only pass, every pointer
+   checked.
+- Spiral check 2026-12-04 (hook (a) on ruff during the D4(c) rename): a false trigger,
+  logged (`docs/spiral-log.md`, a known cause, a replay scenario).
+
 ## Recipes (tracked since 2026-11-10 - `tools/check/`, `/tmp` holds only copies)
 
 - **Question count (P4, 2026-11-24; scripts were /tmp only):** per tree a detached
@@ -188,6 +279,13 @@ no worktrees).
   `questions[]` (choices = `candidates`; stdout carries a trailing text line - use
   `raw_decode`); then the harness on a copy of the pairs WITHOUT their `answers.yaml`
   for the blocking keys (the run report's "Needed answers", deduped).
+- **verify (2026-12-04):** `tools/check/verify.sh [--old <ref>] [--rob s_x,s_y] [--no-pairs]` on a
+  committed version: ruff, frontend (if `ui/frontend/src` moved), both suites, the 17-pair
+  check alone, the robustness edits; one masked summary in `/tmp/t/verify/summary.txt` to
+  paste into BUG_FIX_LOG / CHANGELOG. Then ONE docs commit, push both (AGENTS.md).
+- **The weekly status report:** `.venv/bin/python tools/deck/wsr_codegen.py <WSR.pptx>
+  /tmp/<bullets.yaml> <out>` (keys in its docstring; shape names as of the Dec 04 copy -
+  `tools/deck/dump_shapes.py` when the deck is reshaped).
 - **12-pair check:** `tools/check/pair_check.sh run [<old-sha>]` (skill `/pair-check`):
   copies the pairs + the state volume's `environments overlays leakgate answers` into
   `$PAIR_CHECK_DIR` (default `/tmp/t/pairs`), a worktree of the old sha, warms + runs the

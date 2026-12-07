@@ -3,7 +3,7 @@ name = "codegen-data-engineer-agent"
 # Bump on every Apps redeploy that changes src/ — the Apps pip install
 # reuses its cached wheel for an unchanged version, silently deploying
 # stale code against fresh config (bitten 2026-08-28).
-version = "0.5.8.post233"
+version = "0.5.8.post235"
 description = "Generates Databricks ingestion pipelines (PySpark + Delta) from approved machine-readable contracts"
 requires-python = ">=3.10"
 dependencies = [
@@ -59,6 +59,12 @@ ui = [
 # Databricks connection, and every other command runs without this extra.
 databricks = [
     "databricks-sdk>=0.30",
+]
+# 2026-12-04: the status / one-slide decks (tools/deck/ - python-pptx + PIL for mock_render);
+# never imported by src/, never in the App's requirements.
+deck = [
+    "python-pptx>=1.0",
+    "pillow>=10.0",
 ]
 
 [project.scripts]

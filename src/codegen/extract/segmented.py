@@ -600,9 +600,12 @@ def extract_segmented_contract(
         )
 
     file_pattern = _match_file_pattern(facts["files"], frd_feed, workbook_path.name)
+    from codegen.resolve.gapfill import implied_format_delimiter  # post235: ".csv"
+
     delimiter = (frd_feed.delimiter
                  or _metadata_delimiter(facts, config.extractor.delimiter_words)
-                 or config.extractor.format_delimiters.get(frd_feed.file_format.strip().lower()))
+                 or implied_format_delimiter(frd_feed.file_format,
+                                             config.extractor.format_delimiters))
     if delimiter is None:
         raise located(ExtractionError(
             f"feed {frd_feed.feed_name!r}: no delimiter in the FRD, the metadata "

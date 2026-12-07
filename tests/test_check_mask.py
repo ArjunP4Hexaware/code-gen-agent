@@ -39,3 +39,10 @@ def test_an_answer_key_keeps_only_its_shape():
 def test_the_vocabulary_is_the_repo_source():
     words = mask.known_words()
     assert "MandatoryColumnCheckRule" in words and "NullCheckRule" in words
+
+
+def test_the_check_scripts_own_labels_are_known():
+    # 2026-12-04: a reach scan's labels were masked to "w" until tools/check/ counted
+    words = mask.known_words()
+    assert "trailing_in_band" in words and "shift_answers" in words
+    assert "Zorblax" not in words

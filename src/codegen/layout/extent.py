@@ -21,7 +21,10 @@ incomplete), and ``TrimReport`` counts them.
 
 from __future__ import annotations
 
+import re
+import zipfile
 from dataclasses import dataclass, field
+from io import BytesIO
 from pathlib import Path
 
 
@@ -110,11 +113,104 @@ def trim_workbook(workbook, stop_after: int) -> TrimReport:
     return report
 
 
+# post239 (2026-12-07): the dead tail is cut from the sheet XML BEFORE openpyxl reads it -
+# a million formatted empty rows cost ~27 s to build and are then deleted by the trim. Cut
+# only rows the trim always deletes: the trim's cut never passes (last valued row +
+# stop_after), and a row past (last valued + 2 x stop_after) cannot move it (its `held`
+# bound is then above `used + stop_after`, see trim_worksheet). The LAST row holding a
+# cell is kept, after a gap of at least stop_after rows, so `declared` (the sheet's
+# max_row, in the trim report and its notes) is what a full load reports; the trim then
+# deletes that row as before. Anything unexpected in a sheet's XML (a prefixed namespace,
+# a row without an `r`, rows out of order) = the sheet is passed through whole.
+_ROW = re.compile(rb"<row\b([^>]*?)(?:/>|>(.*?)</row>)", re.S)
+_ROW_TAG = re.compile(rb"<row[\s/>]")
+_ROW_NUMBER = re.compile(rb'\br="(\d+)"')
+_VALUE_TAGS = (b"<v", b"<is", b"<f")       # any of them = a valued row (conservative)
+
+
+def _sheet_without_dead_rows(xml: bytes, stop_after: int) -> bytes | None:
+    """The sheet XML with its dead rows cut, or None to leave it as it is."""
+    if b"<sheetData" not in xml:
+        return None
+    rows = list(_ROW.finditer(xml))
+    if not rows or len(rows) != len(_ROW_TAG.findall(xml)):
+        return None
+    numbers = []
+    last_valued = last_cell = 0
+    last_cell_match = None
+    for match in rows:
+        number = _ROW_NUMBER.search(match.group(1))
+        if number is None:
+            return None
+        n = int(number.group(1))
+        if numbers and n <= numbers[-1]:
+            return None
+        numbers.append(n)
+        body = match.group(2) or b""
+        if any(tag in body for tag in _VALUE_TAGS):
+            last_valued = n
+        if b"<c" in body:
+            last_cell, last_cell_match = n, match
+    keep_to = last_valued + 2 * stop_after
+    if last_cell_match is None or last_cell < keep_to + stop_after + 1:
+        return None
+    first_cut = next(i for i, n in enumerate(numbers) if n > keep_to)
+    return (xml[:rows[first_cut].start()] + last_cell_match.group(0)
+            + xml[rows[-1].end():])
+
+
+def without_dead_rows(data: bytes, stop_after: int) -> bytes:
+    """The .xlsx bytes with each worksheet's dead rows cut (see above); the file as it is
+    when nothing is cut or it is no zip openpyxl would read the same way."""
+    if stop_after <= 0:
+        return data
+    try:
+        source = zipfile.ZipFile(BytesIO(data))
+        changed = {}
+        for info in source.infolist():
+            name = info.filename
+            if name.startswith("xl/worksheets/") and name.endswith(".xml"):
+                cut = _sheet_without_dead_rows(source.read(info), stop_after)
+                if cut is not None:
+                    changed[name] = cut
+    except (zipfile.BadZipFile, OSError, ValueError):
+        return data
+    if not changed:
+        return data
+    out = BytesIO()
+    with zipfile.ZipFile(out, "w") as target:
+        for info in source.infolist():
+            target.writestr(info, changed.get(info.filename) or source.read(info),
+                            compress_type=info.compress_type)
+    return out.getvalue()
+
+
+# post238 (2026-12-07): a run's layout step opened the same STTM up to 9 times, and a
+# sheet formatted a million rows down costs openpyxl ~27 s a load BEFORE the trim (pair 3:
+# 142 s a run). The trimmed workbook is kept per (path, content, stop_after) and every
+# caller gets its own copy, unpickled from the bytes kept (0.03 s; identical cells, styles,
+# merges and trim report), so no caller can change what the next one reads. NEVER
+# copy.deepcopy: it empties openpyxl's style lists (every cell.font -> IndexError). A few
+# entries only: a run reads 2-3 files.
+_CACHE_SIZE = 4
+_document_cache: dict[tuple[str, str, int], bytes] = {}
+
+
 def load_document(path: Path, stop_after: int):
     """``load_workbook(path, data_only=True)`` trimmed to the used range —
-    the ONE way a document workbook is opened for discovery and extraction."""
+    the ONE way a document workbook is opened for discovery and extraction.
+    Loaded once per (path, content, stop_after) per process, a fresh copy each call."""
+    import hashlib
+    import pickle
+
     from openpyxl import load_workbook
 
-    workbook = load_workbook(path, data_only=True)
-    workbook.trim_report = trim_workbook(workbook, stop_after)   # type: ignore[attr-defined]
-    return workbook
+    data = Path(path).read_bytes()
+    key = (str(path), hashlib.sha256(data).hexdigest(), stop_after)
+    if key not in _document_cache:
+        workbook = load_workbook(BytesIO(without_dead_rows(data, stop_after)), data_only=True)
+        workbook.trim_report = trim_workbook(workbook, stop_after)   # type: ignore[attr-defined]
+        while len(_document_cache) >= _CACHE_SIZE:
+            _document_cache.pop(next(iter(_document_cache)))
+        _document_cache[key] = pickle.dumps(workbook, protocol=pickle.HIGHEST_PROTOCOL)
+    return pickle.loads(_document_cache[key])  # noqa: S301 - bytes this process pickled

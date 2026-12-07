@@ -24,7 +24,8 @@ MODE="${PAIR_CHECK_MODE:-framework}"           # framework | notebook (one --out
 PROFILE="${DATABRICKS_PROFILE_ARG:-}"         # e.g. "--profile DEFAULT"; empty = the default
 
 tree_key() {   # the code tree a run depends on (docs-only commits share a key)
-  { git -C "$1" rev-parse "HEAD:src" "HEAD:config" "HEAD:scripts"; [ "$MODE" = framework ] || echo "$MODE"; } \
+  { git -C "$1" rev-parse "HEAD:src" "HEAD:config" "HEAD:scripts"; [ "$MODE" = framework ] || echo "$MODE"
+    echo "$PAIRS"; } \
     | sha1sum | cut -c1-16
 }
 

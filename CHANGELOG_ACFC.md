@@ -4,6 +4,19 @@ What each version marker changes for a run inside ACFC. Newest first. Values tha
 must not enter git (storage account, containers, notebook names, status sets) are
 named by field only — see `docs/acfc/OVERLAY_FIELDS.md`.
 
+## 0.5.8.post236 — 2026-12-07 (per-file FRD lines give each derived feed its own value)
+
+Open item -13, on the post235 tester's FRD (now `pair_18`): one F1 block states the
+standard load strategy and the Business Key once PER FILE ("[n)] <file> - <value>").
+When the layout stage has split the FRD feed per STTM mapping sheet, each derived feed
+now gets its own line (`extractor.frd.per_file_line_fields`: frequency, stage / standard
+load strategy, key statement), read by that field's one reader and matched by file name;
+a one-feed FRD reads as before. pair_18: one file Upsert with its keys, one Append.
+
+`pair_18` (Workspace `frd_sttm_pairs/pair_18`, the tester's pair) joins the default pair
+check (pairs 1-18); the pair check's cache is keyed on the pair set too;
+`tools/check/one_pair.sh` re-runs one pair with masked output.
+
 ## 0.5.8.post235 — 2026-12-07 (one FRD metadata block is one feed; numbered file lines; ".csv")
 
 From a tester's staging run (a new ingestion; FAIL before any question: an STTM sheet

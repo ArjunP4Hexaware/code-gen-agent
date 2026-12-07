@@ -1362,6 +1362,28 @@ _FEED_NAME_MAX = 80
 _NUMBERED_ITEM_RE = re.compile(r"\s*(\d{1,2}[).])\s+(\S.*?)\s*")
 
 
+# post236: "[n)] <file label> - <value>" - a dash with a space on each side (an en / em dash
+# too), so a hyphenated name ("z-use-pr") is never cut.
+_PER_FILE_LINE_RE = re.compile(r"\s*(?:\d{1,2}[).]\s+)?(\S.{0,59}?)\s+[-\u2013\u2014]\s+(\S.*?)\s*")
+
+
+def per_file_lines(value: str) -> list | None:
+    """``StructuredRow``s (key = the line's label, values = {"value": ...}) when EVERY
+    non-blank line of the cell is ``[n)] <label> - <value>`` with two or more different
+    labels, else None (one line, or any other line, is the cell's ordinary reading)."""
+    from codegen.contracts.frd import StructuredRow
+
+    lines = [line for line in value.split("\n") if line.strip()]
+    found = [_PER_FILE_LINE_RE.fullmatch(line) for line in lines]
+    if len(lines) < 2 or not all(found):
+        return None
+    labels = [m.group(1).strip() for m in found]
+    if len({label.lower() for label in labels}) != len(labels):
+        return None
+    return [StructuredRow(key=label, values={"value": m.group(2)})
+            for label, m in zip(labels, found, strict=True)]
+
+
 def _numbered_items(value: str) -> list[tuple[str, str]] | None:
     """``[(label, text)]`` when EVERY non-blank line of the cell is a numbered item
     (``1) x`` / ``2. y``, numbered 1, 2, ... in order), else None - a cell mixing items

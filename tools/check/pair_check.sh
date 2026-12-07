@@ -19,12 +19,13 @@ REPO="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 RP="${PAIR_CHECK_DIR:-/tmp/t/pairs}"
 PY="$REPO/.venv-d1/bin/python"
 TOOLS="$REPO/tools/check"
-PAIRS="${PAIR_CHECK_PAIRS:-1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17}"   # 13-17: tester pairs (2026-11-23)
+PAIRS="${PAIR_CHECK_PAIRS:-1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18}"   # 13-18: tester pairs (2026-11-23; 18 = 2026-12-07)
 MODE="${PAIR_CHECK_MODE:-framework}"           # framework | notebook (one --output-mode)
 PROFILE="${DATABRICKS_PROFILE_ARG:-}"         # e.g. "--profile DEFAULT"; empty = the default
 
 tree_key() {   # the code tree a run depends on (docs-only commits share a key)
-  { git -C "$1" rev-parse "HEAD:src" "HEAD:config" "HEAD:scripts"; [ "$MODE" = framework ] || echo "$MODE"; } \
+  { git -C "$1" rev-parse "HEAD:src" "HEAD:config" "HEAD:scripts"; [ "$MODE" = framework ] || echo "$MODE"
+    echo "$PAIRS"; } \
     | sha1sum | cut -c1-16
 }
 

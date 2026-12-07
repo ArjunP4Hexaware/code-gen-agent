@@ -29,6 +29,52 @@ number.
 
 ---
 
+## 0.5.8.post236 — open item -13: per-file FRD lines were not given to the derived feeds
+
+- **Symptom:** on the post235 tester's pair (pair_18) the standard load strategy was blank
+  + flagged on both feeds and both feeds carried the whole two-file Business Key cell,
+  though the FRD states each file's strategy and keys on its own line.
+- **Reproduced:** pair_18, mock, post235 (`tools/check/one_pair.sh`, `/tmp`, deleted after):
+  `frd_unstated:standard_target.load_strategy ... left blank` on both feeds; the key
+  statement two lines on each.
+- **Root cause:** the FRD reader refuses a multi-line single-value cell (`multiline`,
+  unstated); `layout/resolve.py :: resolve_structured_fields` gave derived feeds their own
+  value only for nested tables / per-file blocks ("<File>:" headings). A "[n)] <file
+  label> - <value>" line per file had no reading, and the key statement (no refused
+  cell) was copied to every derived feed as written.
+- **Change:** `extract/frd_docx.py :: per_file_lines` (new; every line "[n)] <label> -
+  <value>", a dash with a space on each side, 2+ distinct labels).
+  `resolve_structured_fields`: for a split contract (2+ feeds) a `multiline` cell of
+  `extractor.frd.per_file_line_fields` (new key: frequency, stage / standard load
+  strategy, key_statement) is read as per-file rows, matched by `_match_rows_to_feeds`
+  (the existing file-name rule), the value through the field's ONE reader
+  (`_per_file_value`: `strategy_reading` / `frequency_token`; the key statement as text);
+  `_shared_per_file_lines` (new) does the same for a raw value every derived feed carries.
+  The cell stays `multiline` in the contract, so a ONE-feed FRD keeps today's reading (gap
+  chain, the live line locator). Flags `frd_nested:` / `frd_per_file_lines:` cite the line;
+  a line its reader cannot read ("<TBD>") stays unstated + flagged. Generic (the "lists"
+  grammar + one scope-to-feed binding, READER_GENERALIZATION A / C), no field-specific pass.
+- **Reach:** 18-pair check post235 vs post236 (alone, mock; pair_18 added to the default set
+  this version): same outcomes (8 PASS_WITH_OPEN_INPUTS / 6 NEEDS_ANSWERS / 2 GATE_FAIL / 2
+  FAIL), 432 / 432 files. Pairs 1-17: only the side-specific report line (as in post235).
+  pair_18: its two feeds get their own standard strategies (one Upsert, one Append) and
+  keys; the IIG / review copy / DDL test cases follow (the Upsert feed's merge keys and key
+  tests). Frequency: both lines `<TBD>` - unstated, as before. Staging FRDs: the shape is
+  pair_18's only (post235's scan).
+- **Side effects:** the Upsert feed's DDL test cases gain the key uniqueness cases (from
+  the stated keys) - intended.
+- **Unchanged:** a one-feed FRD; a per-file line whose label names no feed's file (the value
+  stays as stated / unstated, flagged); Target Table Name lines (the STTM is authoritative
+  for tables).
+- **Tests:** `tests/test_per_file_lines_post236.py` (6); with only `layout/resolve.py`
+  reverted the per-feed tests fail on assertions (strategies None).
+- **Verified:** both suites on `6bf8a00` (`.venv` 2922 passed, `.venv-d1` 2555); ruff clean;
+  the 18-pair check alone; pair_18 re-run.
+- **Revert:** `per_file_line_fields: []` in config (nothing is read per file).
+- **Deployed:** not yet
+
+---
+
 ## 0.5.8.post235 — staging tester run: one FRD block for two files FAILED before any question
 
 - **Symptom:** a tester's new ingestion (one STTM with two mapping sheets, one FRD) ended

@@ -4,7 +4,7 @@ Where the work is now. Update this file at the end of a session; when a block st
 being current, move it to `docs/CLAUDE_HISTORY.md` (rules still in force go to
 `AGENTS.md`, the rules file - `CLAUDE.md` until 2026-11-03). What each version did: `CHANGELOG_ACFC.md`.
 
-## Start here (2026-12-07 - feature = post235 (not deployed); staging = post233; main = 795ac72; dev STOPPED on post232)
+## Start here (2026-12-07 - feature = post236 (not deployed); staging = post235 (main 2b7b994); dev STOPPED on post232)
 
 **Who uses the agent: a data engineer, not a BSA** (the CodeGen Data Engineer Agent;
 AGENTS.md "Purpose") - write App text, review notes and manuals for that reader.
@@ -12,8 +12,9 @@ AGENTS.md "Purpose") - write App text, review notes and manuals for that reader.
 **First check:** after a reset: `~/bootstrap` (clones `feature/multi-table`), then the
 OAuth login (recipe below; a login code expires in minutes - paste the `localhost:8020`
 URL back at once). A restored checkout comes back on `main`: read RESTART AFTER the
-bootstrap. `git fetch` - `origin/feature/multi-table` = post235 (2026-12-07: a tester's one-block, two-file FRD
-- FAIL -> PASS_WITH_OPEN_INPUTS; NOT deployed - staging on Soham's word; BUG_FIX_LOG) + docs. **THREE wip branches wait (2026-12-04 evening, D3 / D4 / D5 - read
+bootstrap. `git fetch` - `origin/feature/multi-table` = post236 (2026-12-07: post235 = a tester's one-block, two-file
+FRD, FAIL -> PASS_WITH_OPEN_INPUTS, on staging (2b7b994, health + smoke green, dev skipped on
+Soham's word); post236 = item -13, per-file FRD lines - NOT deployed; BUG_FIX_LOG) + docs. **THREE wip branches wait (2026-12-04 evening, D3 / D4 / D5 - read
 "Parked on wip" below FIRST)** (formerly: no wip branches,
 no worktrees).
 - **staging `codegen-agent-staging` = post233** (795ac72, 2026-12-04, health + smoke green; dev still post232, stopped). Before: post232 (`main` = c46686f, 2026-12-02, identical-tree
@@ -30,11 +31,10 @@ no worktrees).
 - **Shipped 2026-12-04: post233** (staging only; dev stopped on post232) - a column between
   two band titles is a rules band (the robustness Notes-column case; pair_06 now reads a
   load-rule column there, no artefact change) + the dialog note that blanks come back.
-- **Open item -13 (2026-12-07, from post235):** a numbered per-file FRD cell (`1) <file> -
-  <value>`) is read for Object Name only; her frequency / standard load strategy cells stay
-  multiline (the standard strategy blank + flagged on both feeds). Reading them per file
-  by each item's label = READER_GENERALIZATION step A / C - on Soham's word. Her pair:
-  staging uploads (2026-12-07 07:50), not saved as a Workspace pair (not asked yet).
+- **Item -13 DONE in post236 (2026-12-07):** per-file "[n)] <file> - <value>" FRD lines give
+  each derived feed its own frequency / load strategy / key statement. The tester's pair is
+  Workspace `frd_sttm_pairs/pair_18` (README) and in the default pair check (pairs 1-18).
+  Tell the tester once post236 is on staging (her re-run of post235 can go ahead now).
 - **Open item -12 (2026-12-02):** the DAB request (-11, the re-ask note, built in post233).
   `tools/check/staging_repro.sh fetch /tmp/t/rp` re-runs a tester's staging case locally.
 - **The last session (2026-12-04, CLAUDE_HISTORY §[H38]): the WSR's CodeGen panels + a
@@ -221,8 +221,8 @@ Each: what - my recommendation - age. Older than two weeks: re-ask or drop.
 ### Parked on wip (2026-12-04 evening - Soham: "yes to D3, D4 and D5"; session closed mid-check)
 
 Nothing below is on `feature/multi-table` yet. **Renumbered 2026-12-07:** post235 is now
-the tester fix on feature, so D4(d) lands as **post236** (re-bump after the rebase) and D5
-as **post237**. Order to land them:
+the tester fix and post236 item -13, so D4(d) lands as **post237** (re-bump after the
+rebase) and D5 as **post238**. Order to land them:
 1. **`wip/post235`** (15133c4, one commit on feature's b6491d2 - this docs commit sits
    beside it: `git rebase origin/feature/multi-table` it first) - **D4(d)**: `emit/rfc.py`
    + `test_m5_rfc_package.py` + m7's manifest test deleted; `DmlConfig` / `Config.dml` /

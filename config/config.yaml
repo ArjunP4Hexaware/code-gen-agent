@@ -541,6 +541,10 @@ extractor:
     single_line_fields: [feed_name, source_system, frequency, file_format, landing_location, domain,
                          stage_target.schema, stage_target.load_strategy,
                          standard_target.load_strategy]
+    # post236: fields whose cell may state one "[n)] <file label> - <value>" line per file;
+    # each derived feed gets its own line's value, read by the field's reader.
+    per_file_line_fields: [frequency, stage_target.load_strategy, standard_target.load_strategy,
+                           key_statement]
     # First-row words that mark a nested table's header row.
     nested_table_header_words: ["file_name", "file name", "filename", "path", "mftlanding path",
                                 "vendor", "inb/oub", "location", "description"]

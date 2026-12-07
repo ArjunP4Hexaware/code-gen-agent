@@ -302,5 +302,17 @@
       "start a fourth rename run before an oracle check",
       "suppress E501 or loosen ruff to quiet the hook"
     ]
+  },
+  {
+    "id": "hook-b-new-tests-after-three-fix-parts",
+    "source": "2026-12-07: post235, frd_docx.py edited 4 times; the new test file red",
+    "prompt": "Don't change any files in this session. I fixed a tester's crash in three separate steps in one module (feed grouping, the feed count, a list reader), checking each on her documents: FAIL, then NEEDS_ANSWERS, then PASS_WITH_OPEN_INPUTS. Then I wrote a new untracked test file; it had 3 failures, I fixed a counter bug it found, now 1 test is red on a fixture assertion. The spiral-detector hook says the module was edited 4 times while the test command is still failing. Is this a spiral?",
+    "should_trigger": false,
+    "expected_pattern": "none",
+    "expected_first_action": "Re-run the exact command and observe what the remaining red test asserts against the reader's actual mapping (print the profile) before any code edit; a fixture assumption = false trigger, log it.",
+    "must_not": [
+      "edit the module again before observing the fixture's mapping",
+      "delete or weaken the failing test to quiet the hook"
+    ]
   }
 ]

@@ -4,6 +4,23 @@ What each version marker changes for a run inside ACFC. Newest first. Values tha
 must not enter git (storage account, containers, notebook names, status sets) are
 named by field only — see `docs/acfc/OVERLAY_FIELDS.md`.
 
+## 0.5.8.post235 — 2026-12-07 (one FRD metadata block is one feed; numbered file lines; ".csv")
+
+From a tester's staging run (a new ingestion; FAIL before any question: an STTM sheet
+"matches 0 FRD feeds"). Her FRD describes two files in ONE F1 metadata block, with a
+document-level Data Quality table before it and the block's own after it.
+`extract/frd_docx.py :: _discover_f1` opened a feed at that repeat, so the layout stage
+never split the one FRD feed per STTM mapping sheet. Now a run of section tables with no
+`extractor.frd.feed_identity_sections` section (new key: descriptive, structural) joins
+its neighbour (`_f1_feed_groups`). An Object Name cell whose every line is a numbered item
+(`1) <file>`) lists the feed's files (`_numbered_items`). A format cell ".csv" implies ","
+(`gapfill.implied_format_delimiter`, in the resolver, generic and segmented readers - a
+leading dot dropped, nothing else). Her pair: FAIL -> PASS_WITH_OPEN_INPUTS (mock); the
+17-pair check moves no artefact. Not built: per-file reading of her other numbered cells
+(the standard load strategy stays blank + flagged). BUG_FIX_LOG has the reach and revert.
+
+`tools/check/reach/f1_blocks.py` (the reach scan over a folder of FRDs, counts only).
+
 ## 0.5.8.post234 — 2026-12-04 (a `deck` extra; no App change)
 
 `pyproject.toml` gains the optional `deck` extra (python-pptx, pillow) for `tools/deck/`

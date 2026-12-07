@@ -316,3 +316,19 @@
 - Approx. time lost: ~15 minutes (two renamer redos)
 - Permanent fix: `tools/check/private_imports.py` (the inventory + its collision check);
   a mass rename is checked by "every module imports" before ruff is read.
+
+## 2026-12-07: hook (b) on a new test file during post235 (one F1 block, two files)
+- Actual cause: not a fix spiral. Edits 1-3 to frd_docx.py were three different parts of
+  the fix (feed grouping, the feed count, numbered Object Name items), each verified on the
+  tester's pair (FAIL -> NEEDS_ANSWERS -> PASS_WITH_OPEN_INPUTS); the new test file then ran
+  red 3 times by design, edit 4 fixed a real bug it caught (the run counter), and the one
+  red test left was its own fixture's assumption (a synthetic "Record Recycle Process" row
+  is a DQ rule, not recycle_rule, under the config's spellings).
+- Pattern: none (not a spiral) - B in part: a fixture assertion written without checking
+  what the reader maps
+- Caught by skill: false trigger (diagnostic: re-ran the exact command - 9 passed, 1 red;
+  printed the synthetic profile: tables 3-4 on feed 0 as designed)
+- Earliest signal that would have revealed it: the test file was untracked and its first run
+- Approx. time lost: ~5 minutes
+- Permanent fix: none - assert a fixture's mapping by printing the profile before writing
+  the assertion.

@@ -17,6 +17,29 @@ from typing import Literal
 import yaml
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
+# post237 (test-speed profile, 2026-12-07): a third of a full CLI chain was spent parsing
+# YAML - config.yaml (114 KB) twice per command (active_defaults + load_config) with the
+# pure-Python parser. libyaml's loader where installed (the same documents: every
+# config/*.yaml parses identically), and one parse per file CONTENT per process; the
+# caller always gets its own copy, so nothing can mutate the cache.
+_YAML_LOADER = getattr(yaml, "CSafeLoader", yaml.SafeLoader)
+_yaml_cache: dict[tuple[str, str], object] = {}
+
+
+def read_yaml(path: str | Path) -> object:
+    """``yaml.safe_load`` of the file - parsed once per (path, content), a fresh copy each
+    call. Raises OSError / yaml.YAMLError as safe_load would."""
+    import copy
+
+    text = Path(path).read_text(encoding="utf-8")
+    key = (str(path), text)
+    if key not in _yaml_cache:
+        if len(_yaml_cache) > 256:            # a test suite writes many tmp overlays
+            _yaml_cache.clear()
+        _yaml_cache[key] = yaml.load(text, Loader=_YAML_LOADER)  # noqa: S506 - a safe loader
+    return copy.deepcopy(_yaml_cache[key])
+
+
 _MODEL_CONFIG = ConfigDict(frozen=True, extra="forbid")
 # D1 post50: a field named after a BaseModel attribute ("validate", "schema")
 # made pydantic print a UserWarning on every import - read by a harness as the
@@ -2931,7 +2954,7 @@ def state_overlay(path: str | Path, before: list[Path]) -> Path | None:
     profile = None
     for source in (Path(path), *before):
         try:
-            raw = yaml.safe_load(Path(source).read_text(encoding="utf-8"))
+            raw = read_yaml(Path(source))
         except (OSError, yaml.YAMLError):
             continue
         conventions = raw.get("conventions") if isinstance(raw, dict) else None
@@ -2958,9 +2981,9 @@ def active_defaults(path: str | Path, overlays: list[str | Path] | None = None) 
     the stderr announcement, so the CLI's first line can name them BEFORE
     load_config runs; {} when the files cannot be read."""
     try:
-        raw = yaml.safe_load(Path(path).read_text(encoding="utf-8"))
+        raw = read_yaml(Path(path))
         for overlay_path in overlay_paths(path, overlays):
-            overlay = yaml.safe_load(overlay_path.read_text(encoding="utf-8"))
+            overlay = read_yaml(overlay_path)
             if isinstance(raw, dict) and isinstance(overlay, dict):
                 raw = _deep_merge(raw, overlay)
     except (OSError, yaml.YAMLError):
@@ -3000,14 +3023,14 @@ def load_config(path: str | Path, overlays: list[str | Path] | None = None) -> C
     client-document run via the gitignored ``.env`` while the tracked YAML
     keeps its synthetic stand-in.
     """
-    raw = yaml.safe_load(Path(path).read_text(encoding="utf-8"))
+    raw = read_yaml(Path(path))
     if not isinstance(raw, dict):
         raise ValueError(f"config file {path} is not a YAML mapping")
     applied = overlay_paths(path, overlays)
     _announce(applied)
     _last_applied[:] = [str(p) for p in applied]
     for overlay_path in applied:
-        overlay = yaml.safe_load(overlay_path.read_text(encoding="utf-8"))
+        overlay = read_yaml(overlay_path)
         if not isinstance(overlay, dict):
             raise ValueError(f"config overlay {overlay_path} is not a YAML mapping")
         raw = _deep_merge(raw, overlay)

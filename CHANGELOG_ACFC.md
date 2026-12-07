@@ -4,6 +4,16 @@ What each version marker changes for a run inside ACFC. Newest first. Values tha
 must not enter git (storage account, containers, notebook names, status sets) are
 named by field only — see `docs/acfc/OVERLAY_FIELDS.md`.
 
+## 0.5.8.post237 — 2026-12-07 (config YAML parsed once, with libyaml)
+
+From the test-speed profile (`tools/check/test_profile.py`): the suite's workers are 96%
+busy, so the time is in the work itself, and a third of a full CLI chain was the
+pure-Python parse of `config.yaml` (114 KB), twice per command. `config.read_yaml` now
+parses with libyaml's safe loader where installed (every `config/*.yaml` reads
+identically) and once per file content in a process, handing each caller its own copy.
+One cold-pair chain: 3.8 s -> 2.7 s. 18-pair check: no artefact changed on any pair. Both suites, one after the other: 20 -> 14 min (`.venv` 2926 passed, `.venv-d1` 2559). The App's
+runs get the same saving per command.
+
 ## 0.5.8.post236 — 2026-12-07 (per-file FRD lines give each derived feed its own value)
 
 Open item -13, on the post235 tester's FRD (now `pair_18`): one F1 block states the

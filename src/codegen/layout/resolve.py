@@ -3175,15 +3175,62 @@ def split_single_frd_feed(frd: FrdContract, profile: LayoutProfile, workbook, co
                         flags=[lead, *flags, *structured_flags, *open_files])
 
 
+def _per_file_value(field: str, stated: str, config: Config) -> str | None:
+    """post236: a per-file line's value as the contract holds ``field`` - through the
+    field's ONE reader (post199: load strategies; post210: frequency) - or None."""
+    from codegen.resolve.gapfill import strategy_reading
+
+    if field.endswith("load_strategy"):
+        return strategy_reading(stated, config.extractor.frd.load_strategy_synonyms)[0]
+    if field == "frequency":
+        from codegen.metadata_template import frequency_token
+
+        return stated if frequency_token(stated) is not None else None
+    if field == "key_statement":
+        return stated            # free text: the resolver reads its columns, as for any feed
+    return None
+
+
+def _shared_per_file_lines(feeds: list, config: Config, flags: list[str]) -> list:
+    """post236: derived feeds that all carry the SAME raw multi-line value of a
+    ``per_file_line_fields`` field (copied from the one FRD feed - a key statement that
+    names each file's keys on its own "[n)] <file label> - <keys>" line): each feed keeps
+    the line whose label names its file; a feed no line names keeps the value as stated."""
+    if len(feeds) < 2:
+        return feeds
+    from codegen.extract.frd_docx import per_file_lines
+
+    for name in config.extractor.frd.per_file_line_fields:
+        values = {str(_feed_get(f, name) or "") for f in feeds}
+        shared = next(iter(values)) if len(values) == 1 else ""
+        rows = per_file_lines(shared) if "\n" in shared else None
+        if not rows:
+            continue
+        matched = _match_rows_to_feeds([r.key for r in rows], feeds)
+        for index, feed in enumerate(feeds):
+            key = f"feeds[{index}].{name}"
+            row = rows[matched[index]] if index in matched else None
+            value = _per_file_value(name, row.values["value"], config) if row else None
+            if value is None:
+                flags.append(f"frd_per_file_lines:{key} — no line of the {len(rows)}-line "
+                             f"{name} cell names this feed's file and reads as one; kept "
+                             "as stated")
+                continue
+            feeds[index] = _feed_set(feed, name, value)
+            flags.append(f"frd_per_file_lines:{key} source_used:the FRD {name} cell, line "
+                         f"{row.key!r}: {row.values['value']!r}")
+    return feeds
+
+
 def resolve_structured_fields(contract: FrdContract, config: Config
                               ) -> tuple[FrdContract, list[str]]:
     """Give every (derived) feed its own row of a nested table / its own
     per-file block, matched by file name; everything else refused stays
     unstated and is flagged. Provenance on every value; nothing is guessed."""
-    if not contract.structured:
-        return contract, []
     flags: list[str] = []
-    feeds = list(contract.feeds)
+    feeds = _shared_per_file_lines(list(contract.feeds), config, flags)
+    if not contract.structured:
+        return (contract.model_copy(update={"feeds": feeds}) if flags else contract), flags
     for path, item in contract.structured.items():
         field = path.split(".", 1)[1] if "." in path else path
         where = f"FRD table {item.table} row {item.row} ({item.label!r})"
@@ -3191,6 +3238,16 @@ def resolve_structured_fields(contract: FrdContract, config: Config
             # M9.3: the reader already took the listed files as the feed's
             # patterns and flagged the unnamed feed (contract.extraction_flags).
             continue
+        if (item.kind == "multiline" and len(feeds) > 1
+                and field in config.extractor.frd.per_file_line_fields):
+            # post236: the cell states one "<file label> - <value>" line per file;
+            # read only for derived feeds - one feed keeps the multiline reading (the
+            # gap chain / line locator); the cell's text is never truncated below a line
+            from codegen.extract.frd_docx import per_file_lines
+
+            rows = per_file_lines(item.text) if "…" not in item.text else None
+            if rows:
+                item = item.model_copy(update={"kind": "per_file_blocks", "rows": rows})
         if item.kind in ("nested_table", "per_file_blocks") and item.rows:
             matched = _match_rows_to_feeds([r.key for r in item.rows], feeds)
             for index, feed in enumerate(feeds):
@@ -3225,6 +3282,20 @@ def resolve_structured_fields(contract: FrdContract, config: Config
                     if applied:
                         flags.append(f"frd_nested:feeds[{index}].domain source_used:{where} block "
                                      f"{row.key!r}: {', '.join(applied)}")
+                elif (field in config.extractor.frd.per_file_line_fields
+                      and "value" in row.values):
+                    # post236: one "<file label> - <value>" line per file - read by the
+                    # field's own reader; a line it cannot read ("<TBD>") stays unstated
+                    stated = row.values["value"]
+                    value = _per_file_value(field, stated, config)
+                    if value is None:
+                        flags.append(f"frd_{item.kind}:{key} — line {row.key!r} of the "
+                                     f"{item.label!r} cell ({where}) states {stated!r}, which "
+                                     f"reads as no {field}; unstated")
+                        continue
+                    feeds[index] = _feed_set(feeds[index], field, value)
+                    flags.append(f"frd_nested:{key} source_used:{where} line {row.key!r}: "
+                                 f"{stated!r}")
                 else:
                     flags.append(f"frd_{item.kind}:{key} — the {item.label!r} cell is a table "
                                  f"({where}); the feed is named after the STTM stage band")

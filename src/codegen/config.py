@@ -560,6 +560,11 @@ class FrdExtractorConfig(BaseModel):
     # blocks, a label-prefixed description or remaining line breaks make
     # them unstated (StructuredValue) instead of a value.
     single_line_fields: list[str] = Field(default_factory=list)
+    # post236 (a tester's FRD: one block for two files, "<file> - <value>" per line): the
+    # single-line fields whose cell may state a value PER FILE, one "[n)] <label> - <value>"
+    # line each; the layout stage gives each derived feed the line whose label names its
+    # file, read through the field's own reader (layout.resolve.resolve_structured_fields).
+    per_file_line_fields: list[str] = Field(default_factory=list)
     # 2026-10-14 (D1 pair_12): the LOB cell may hold a Region / LOB table (a
     # nested table, or its cells flattened one per line under a header row).
     # A header in ``lob_table_lob_headers`` is the LOB column; every other

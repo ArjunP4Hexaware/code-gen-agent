@@ -6033,3 +6033,32 @@ wip". Lessons: a mass rename needs its own oracle (every module imports + the in
 before ruff is read - two renamer redos (continuation alignment; a same-named private
 helper in two modules); a hook (a) on ruff there was a false trigger (spiral-log).
 
+## §[H40] Session 2026-12-07: a tester's two-file FRD (post235 / 236), pair_18, test speed (post237), the efficiency sheet, the slowest pair (post238 / 239), all on staging
+
+- **Bootstrap** after a reset; OAuth profile in /tmp (the callback URL pasted back, curled).
+- **The tester's EDO pair** (one FRD metadata block for two files, FAIL before any
+  question): post235 (a run of section tables without an identity section joins its
+  neighbour, numbered file lines, ".csv" delimiters) -> PASS_WITH_OPEN_INPUTS; post236
+  (item -13: "[n)] <file> - <value>" lines give each derived feed its own value). Both on
+  staging (dev skipped, Soham's word). The pair is Workspace `frd_sttm_pairs/pair_18`,
+  in the default pair check (pairs 1-18).
+- **Test speed** (Soham: "are the pytests optimized?"): workers 96% busy, so only cheaper
+  work helps; post237 parses config YAML once with libyaml: suites 20 -> 14 min
+  (`tools/check/test_profile.py`).
+- **The efficiency sheet** (Soham: "re-measure" + "refresh built today"): backup, "Built
+  today?" -> post237, a "Measured 2026-12-07" tab; no hours changed
+  (`tools/check/measure_artefacts.py`). The DDL / test-case counts differ from 11-05's on
+  the same pairs and were not traced (11-05's counting script was not kept).
+- **The slowest pair** (pair_03, 142 s; profiled per CLI process): its STTM is formatted
+  ~1M rows down; openpyxl ~27 s a load, the layout step asked up to 9 times. post238 caches
+  the trimmed workbook (pickled; a fresh copy per caller) -> 61 s; post239 cuts the dead
+  rows from the XML before the load (`tools/check/load_equivalence.py`: 38/38 identical)
+  -> 15 s. All 18 pairs 218 -> 89 s, no artefact changed. Staging: post239 (31ceafd).
+- **Process slip:** post238's first version copied with `copy.deepcopy`, which empties
+  openpyxl's style lists - ~280 tests failed per suite. The pre-commit check compared cell
+  VALUES only. Caught by the full suites before any push; amended. Prevent: an
+  equivalence check of a workbook compares styles too (load_equivalence does); the rule is
+  in AGENTS.md (the .venv-d1 bullet).
+- **Soham's words today:** "Staging only" (post235); "Do that and save the pair"; "Go for
+  it" (test speed, ship post237); "do the one more option before shipping to staging".
+

@@ -253,6 +253,8 @@ as the Databricks App `codegen-agent` and through the container harness (`docs/R
   `protected_namespaces=()`; byte-pinned xlsx fixtures compare cell by cell when openpyxl
   ≠ 3.1.5; fastapi-only tests `importorskip`. openpyxl 3.1.2 keeps a
   `load_workbook(path)` file open — read workbooks on the generate path from bytes.
+  Never `copy.deepcopy` an openpyxl workbook: it empties the style lists (`cell.font` ->
+  IndexError; post238's first try failed ~280 tests) - copy by pickle.
 - **The test suite blocks every live model call** (`tests/conftest.py` sets
   `CODEGEN_BLOCK_LIVE_MODEL`; `CODEGEN_ALLOW_LIVE_TESTS=1` opts in) and runs WITHOUT the
   ACFC overlay (`CODEGEN_SKIP_ENV_OVERLAY=1`) on its own synthetic D1 profile

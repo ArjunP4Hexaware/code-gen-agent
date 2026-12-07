@@ -29,6 +29,71 @@ number.
 
 ---
 
+## 0.5.8.post239 — profiling: the slowest pair still spent ~27 s per load building rows the trim deletes
+
+- **Symptom:** after post238, pair_03 still took 61 s a run (median pair 4 s); a tester
+  with a sheet formatted far down waits a minute on staging.
+- **Reproduced:** pair_03, mock, post238 (cProfile per CLI process, /tmp, deleted after):
+  each process' one `load_workbook` of the STTM ~27 s, 1,048,795 row-dimension objects.
+- **Root cause:** `layout/extent.py :: load_document` let openpyxl build every formatted
+  empty row of the sheet's XML, then `trim_worksheet` deleted them.
+- **Change:** `layout/extent.py :: without_dead_rows` / `_sheet_without_dead_rows` (new),
+  called by `load_document` on the file's bytes: per worksheet, rows past (last valued row
+  + 2 x `extractor.used_range_empty_rows`) leave `sheetData`, except the last row holding
+  a cell (so `declared` = the full load's max_row). Why 2 x: the trim's cut never passes
+  last valued + stop_after, and a row beyond 2 x cannot move its `held` bound below that.
+  Prefixed namespaces, rows without `r`, rows out of order, a short tail, stop_after 0,
+  not a zip = the bytes unchanged.
+- **Reach:** 18-pair check: outcomes unchanged, 0 artefacts changed on any pair (build
+  stamps only). `tools/check/load_equivalence.py` over the 38 pair workbooks: 38 identical
+  to plain load + trim, XML cut in 2. pair_03 61 -> 15 s.
+- **Side effects:** none seen; a workbook is now opened from bytes in memory (as openpyxl
+  3.1.2 needs anyway).
+- **Unchanged:** the trim itself (still the one exact cut), values below a long gap (kept
+  and read, `beyond` counted), merges, the trim report and its notes.
+- **Tests:** `tests/test_dead_rows_xml_post239.py` (9: styled tail, values below a gap,
+  formatting dragged down, merge in the tail, short tail, stop_after 0, a row without
+  `r`, not a zip, openpyxl never builds the dead rows); the last fails with ONLY the fix
+  reverted (3,010 cells built), the rest are equivalence oracles.
+- **Verified:** both suites (2940 / 2573), the 18-pair check alone, load_equivalence 38/38,
+  staging health + smoke.
+- **Revert:** in `load_document`, `load_workbook(BytesIO(data), ...)` instead of
+  `BytesIO(without_dead_rows(data, stop_after))`.
+- **Deployed:** staging 31ceafd (`main`) 2026-12-07 - health post239, smoke green; dev not (stopped, on post232).
+
+---
+
+## 0.5.8.post238 — profiling: one run opened the same STTM up to 9 times (pair_03 142 s)
+
+- **Symptom:** pair_03 took 142 s a run, the median pair 4 s.
+- **Reproduced:** pair_03, mock, post237, cProfile per CLI process (/tmp, deleted after):
+  the layout step called `extent.load_document` 9 times on the same 2-3 files, ~27 s per
+  STTM load.
+- **Root cause:** `layout/extent.py :: load_document` loaded from disk on every call; the
+  layout, answer and extraction paths each ask for the document again.
+- **Change:** `load_document` keeps the trimmed workbook per (path, content sha256,
+  stop_after), at most 4 (`_CACHE_SIZE`), as pickled bytes; each caller gets a fresh
+  unpickled copy.
+- **Defect found in the check (before any push):** the first version handed out
+  `copy.deepcopy` copies - deepcopy empties openpyxl's style lists, so every `cell.font`
+  raised IndexError (~280 tests failed in each suite). My pre-commit check compared values
+  only. Amended to pickle; a style test added.
+- **Reach:** 18-pair check: outcomes unchanged, 0 artefacts changed. pair_03 142 -> 61 s;
+  all 18 pairs 218 -> 135 s.
+- **Side effects:** none; memory: up to 4 pickled workbooks per process.
+- **Unchanged:** what is read (same cells, styles, merges, trim report); a changed file or
+  trim setting is read again.
+- **Tests:** `tests/test_document_cache_post238.py` (5: opened once, a caller cannot change
+  the next one's copy, changed file / setting read again, cache bounded, styles kept);
+  "opened once" fails with ONLY the cache reverted, "styles kept" fails on the deepcopy
+  version.
+- **Verified:** both suites (2931 / 2564), the 18-pair check alone, staging health + smoke.
+- **Revert:** `load_document` back to `load_workbook(path, data_only=True)` + trim, no
+  cache.
+- **Deployed:** staging 31ceafd (`main`) 2026-12-07 (with post239) - health post239, smoke green; dev not (stopped).
+
+---
+
 ## 0.5.8.post236 — open item -13: per-file FRD lines were not given to the derived feeds
 
 - **Symptom:** on the post235 tester's pair (pair_18) the standard load strategy was blank
@@ -71,7 +136,7 @@ number.
 - **Verified:** both suites on `6bf8a00` (`.venv` 2922 passed, `.venv-d1` 2555); ruff clean;
   the 18-pair check alone; pair_18 re-run.
 - **Revert:** `per_file_line_fields: []` in config (nothing is read per file).
-- **Deployed:** not yet
+- **Deployed:** staging 66dd48d (`main`) 2026-12-07 - health post236, smoke green; dev not (stopped, on post232).
 
 ---
 
@@ -129,7 +194,7 @@ number.
 - **Revert:** `feed_identity_sections: []` in config (every run is a feed again); drop
   `_numbered_items` from `parse_object_name_block`; `implied_format_delimiter` back to
   `formats.get(<cell as written>)` in the three callers.
-- **Deployed:** not yet
+- **Deployed:** staging 2b7b994 (`main`) 2026-12-07 - health post235, smoke green; dev skipped on Soham's word (stopped, on post232).
 
 ---
 

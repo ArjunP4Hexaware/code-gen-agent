@@ -4,7 +4,7 @@ Where the work is now. Update this file at the end of a session; when a block st
 being current, move it to `docs/CLAUDE_HISTORY.md` (rules still in force go to
 `AGENTS.md`, the rules file - `CLAUDE.md` until 2026-11-03). What each version did: `CHANGELOG_ACFC.md`.
 
-## Start here (2026-12-07 - feature = post238 (not deployed); staging = post236 (main 66dd48d); dev STOPPED on post232)
+## Start here (2026-12-07 - feature = post239; staging = post239 (main 31ceafd); dev STOPPED on post232)
 
 **Who uses the agent: a data engineer, not a BSA** (the CodeGen Data Engineer Agent;
 AGENTS.md "Purpose") - write App text, review notes and manuals for that reader.
@@ -12,13 +12,13 @@ AGENTS.md "Purpose") - write App text, review notes and manuals for that reader.
 **First check:** after a reset: `~/bootstrap` (clones `feature/multi-table`), then the
 OAuth login (recipe below; a login code expires in minutes - paste the `localhost:8020`
 URL back at once). A restored checkout comes back on `main`: read RESTART AFTER the
-bootstrap. `git fetch` - `origin/feature/multi-table` = post236 (2026-12-07: post235 = a tester's one-block, two-file
+bootstrap. `git fetch` - `origin/feature/multi-table` = post239 (2026-12-07: post235 = a tester's one-block, two-file
 FRD, FAIL -> PASS_WITH_OPEN_INPUTS, on staging (2b7b994, health + smoke green, dev skipped on
 Soham's word); post236 = item -13, per-file FRD lines, on staging (66dd48d, health + smoke green); post237 =
-config YAML parsed once with libyaml (suites 20 -> 14 min, no output change); post238 = a document workbook opened once per process (pair 3: 142 -> 61 s, no output change) - NOT deployed) + docs. **THREE wip branches wait (2026-12-04 evening, D3 / D4 / D5 - read
+config YAML parsed once with libyaml (suites 20 -> 14 min, no output change; staging 60fb3b2); post238 = a document workbook opened once per process, post239 = a sheet's dead rows cut from its XML before the load (pair 3: 142 -> 61 -> 15 s, no output change; both on staging 31ceafd, health + smoke green) + docs. **THREE wip branches wait (2026-12-04 evening, D3 / D4 / D5 - read
 "Parked on wip" below FIRST)** (formerly: no wip branches,
 no worktrees).
-- **staging `codegen-agent-staging` = post233** (795ac72, 2026-12-04, health + smoke green; dev still post232, stopped). Before: post232 (`main` = c46686f, 2026-12-02, identical-tree
+- **staging `codegen-agent-staging` = post239** (31ceafd, 2026-12-07, health + smoke green; dev still post232, stopped). Before: post237 (60fb3b2), post236 (66dd48d), post235 (2b7b994), all 2026-12-07; post233 (795ac72, 2026-12-04). Before that: post232 (`main` = c46686f, 2026-12-02, identical-tree
   merge; health + smoke green). **dev `codegen-agent`:** post232 (9174559, 2026-12-02, health
   + smoke + `ui_run` / `ui_walk` green), STOPPED 2026-12-02 on Soham's word (starting it bills compute - Soham's call too; right after `apps start` the API needs
   ~1 min before `ship.sh` sees it - retry, never route around).
@@ -63,7 +63,8 @@ no worktrees).
   goes there (AGENTS.md).
 - **The efficiency sheet** = Workspace `STTM_to_Artefacts_Agent_Delegation (1).xlsx` (the
   first data engineer's estimate as notes, 2026-11-30; hours columns unchanged until
-  timed). The time-savings deck (69 / 49 / 40 h) unchanged until timed hours arrive.
+  timed). 2026-12-07: "Built today?" refreshed to post237 + a "Measured 2026-12-07" tab
+  (`tools/check/measure_artefacts.py`; backup `..._backup_2026-12-07.xlsx`). The time-savings deck (69 / 49 / 40 h) unchanged until timed hours arrive.
 - **Testers' documents** (staging uploads, `/Workspace/Users/<me>/codegen/inputs/
   codegen-agent-staging/uploads`): mock only, /tmp, delete after. pairs 13-17 =
   Workspace `frd_sttm_pairs/pair_13..17`.
@@ -222,8 +223,8 @@ Each: what - my recommendation - age. Older than two weeks: re-ask or drop.
 ### Parked on wip (2026-12-04 evening - Soham: "yes to D3, D4 and D5"; session closed mid-check)
 
 Nothing below is on `feature/multi-table` yet. **Renumbered 2026-12-07:** post235 is now
-the tester fix, post236 item -13, post237 the YAML speed-up and post238 the workbook cache, so D4(d) lands as
-**post239** (re-bump after the rebase) and D5 as **post240**. Order to land them:
+the tester fix, post236 item -13, post237 the YAML speed-up, post238 the workbook cache and post239 the
+XML cut, so D4(d) lands as **post240** (re-bump after the rebase) and D5 as **post241**. Order to land them:
 1. **`wip/post235`** (15133c4, one commit on feature's b6491d2 - this docs commit sits
    beside it: `git rebase origin/feature/multi-table` it first) - **D4(d)**: `emit/rfc.py`
    + `test_m5_rfc_package.py` + m7's manifest test deleted; `DmlConfig` / `Config.dml` /

@@ -18,40 +18,25 @@ Soham's word); post236 = item -13, per-file FRD lines, on staging (66dd48d, heal
 config YAML parsed once with libyaml (suites 20 -> 14 min, no output change; staging 60fb3b2); post238 = a document workbook opened once per process, post239 = a sheet's dead rows cut from its XML before the load (pair 3: 142 -> 61 -> 15 s, no output change; both on staging 31ceafd, health + smoke green) + docs. **THREE wip branches wait (2026-12-04 evening, D3 / D4 / D5 - read
 "Parked on wip" below FIRST)** (formerly: no wip branches,
 no worktrees).
-- **staging `codegen-agent-staging` = post239** (31ceafd, 2026-12-07, health + smoke green; dev still post232, stopped). Before: post237 (60fb3b2), post236 (66dd48d), post235 (2b7b994), all 2026-12-07; post233 (795ac72, 2026-12-04). Before that: post232 (`main` = c46686f, 2026-12-02, identical-tree
-  merge; health + smoke green). **dev `codegen-agent`:** post232 (9174559, 2026-12-02, health
-  + smoke + `ui_run` / `ui_walk` green), STOPPED 2026-12-02 on Soham's word (starting it bills compute - Soham's call too; right after `apps start` the API needs
-  ~1 min before `ship.sh` sees it - retry, never route around).
-- **Shipped 2026-12-02: post225-post232** - the robustness fixes (post225 MAPPING- helper
-  sheets by content, post226 LOB-table headers by the shared key, post227 a fixed-width STTM
-  with no starts = that feed FAIL with a clear message, post228 side sheets at their headers'
-  columns, post229 the segmented metadata block wherever it starts, post230 the fallback flag
-  `segmented_family_fallback:`, post231 segmented headers by the shared key + the flag
-  narrowed) and post232 (a typed load strategy read by the one reader; an unreadable one
-  asked again - it crashed the run). Each: BUG_FIX_LOG entry (reach, revert).
-- **Shipped 2026-12-04: post233** (staging only; dev stopped on post232) - a column between
-  two band titles is a rules band (the robustness Notes-column case; pair_06 now reads a
-  load-rule column there, no artefact change) + the dialog note that blanks come back.
-- **Item -13 DONE in post236 (2026-12-07):** per-file "[n)] <file> - <value>" FRD lines give
-  each derived feed its own frequency / load strategy / key statement. The tester's pair is
-  Workspace `frd_sttm_pairs/pair_18` (README) and in the default pair check (pairs 1-18).
-  post236 is on staging: the tester can re-run (both strategies + the Upsert key now written).
-- **Open item -12 (2026-12-02):** the DAB request (-11, the re-ask note, built in post233).
-  `tools/check/staging_repro.sh fetch /tmp/t/rp` re-runs a tester's staging case locally.
-- **The last session (2026-12-04, CLAUDE_HISTORY §[H38]): the WSR's CodeGen panels + a
-  CodeGen Copilot plug-in slide (Workspace), robustness (b) traced to the TOOL, the
-  Notes-column cut fixed (post233) + its reach scan, the dialog note, post233 on staging.**
-- **The session before (2026-12-03, CLAUDE_HISTORY §[H37]): CodeGen one-slide decks (Workspace
-  `presentations/codegen_agent/`, builder `tools/deck/`), Rama's DAB direction (item -12), the
-  D1 drift jobs named in the state notes, the robustness re-run (item -10), main merged
-  (d2f115e), the model calls listed, repo-private answered (needs Arjun: admin).**
-- **2026-12-02: post225-post232 shipped to dev + staging, the browser
-  checks, the tester's abandoned staging run traced (post232's crash fixed; the re-ask is by
-  design), the DAB request assessed with Genie Code in D1 / A2 / PR** - what it did:
-  CHANGELOG_ACFC; why / decisions: CLAUDE_HISTORY §[H36] (before: §[H35], §[H34]).
-- **Every shipped version:** both suites green on the pushed tree (2026-12-04 post233: 2904 /
-  2537), the pair check alone where output can move. Pairs 1-17 by default: 7
-  PASS_WITH_OPEN_INPUTS, 6 NEEDS_ANSWERS, 2 GATE_FAIL, 2 FAIL (unchanged by post226-233).
+- **staging `codegen-agent-staging` = post239** (31ceafd, 2026-12-07, health + smoke green).
+  The day's staging ships: post235 (2b7b994), post236 (66dd48d), post237 (60fb3b2), post239
+  with post238 (31ceafd); before: post233 (795ac72, 2026-12-04). **dev `codegen-agent`:**
+  post232 (9174559), STOPPED 2026-12-02 on Soham's word (starting it bills compute - his
+  call; right after `apps start` the API needs ~1 min before `ship.sh` sees it - retry).
+- **The tester's re-run (item -13 / pair_18):** post235 + post236 are on staging - the tester's EDO
+  pair now reaches PASS_WITH_OPEN_INPUTS with both load strategies + the Upsert key; waiting
+  on the tester's re-run. Pair = Workspace `frd_sttm_pairs/pair_18` (README), in the default check.
+- **Speed (2026-12-07):** suites 14 min serial (post237); pair 3 142 -> 15 s, 18 pairs 218
+  -> 89 s (post238 / post239). A further gain would be the CLI start-up imports (~2.7 s a
+  chain, tests only) - not started, low value.
+- **Open item -12 (2026-12-02):** the DAB request. `tools/check/staging_repro.sh fetch
+  /tmp/t/rp` re-runs a tester's staging case locally.
+- **The last session (2026-12-07, CLAUDE_HISTORY §[H40]):** post235-post239 built and on
+  staging, pair_18 saved, the efficiency sheet re-measured, the slowest pair profiled.
+- **The session before (2026-12-04 evening, §[H39]):** D3 / D4 / D5 built, parked on wip.
+- **Every shipped version:** both suites green on the pushed tree (2026-12-07 post239: 2940 /
+  2573), the pair check alone where output can move. Pairs 1-18 by default: 8
+  PASS_WITH_OPEN_INPUTS, 6 NEEDS_ANSWERS, 2 GATE_FAIL, 2 FAIL (unchanged by post237-239).
 - **Other workspaces (A2 / PR): Genie Code**, run by Soham there, read-only prompts (the
   2026-12-02 ones: CLAUDE_HISTORY §[H36]); client values it returns go to the STATE
   folder's `codegen-state/notes/`, never git.

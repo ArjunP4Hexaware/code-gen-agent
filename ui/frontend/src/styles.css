@@ -1544,7 +1544,7 @@ details.hint > summary { cursor: pointer; font-size: 12.5px; color: var(--accent
 .doc-row-name { display: block; font-weight: 600; color: var(--ink); overflow-wrap: anywhere; }
 .doc-row-name.none { font-weight: 400; font-style: italic; color: var(--muted); }
 .doc-row-note { display: block; font-size: 12.5px; color: var(--muted); margin-top: 2px; }
-.doc-row-actions { display: flex; align-items: center; gap: 12px; flex-shrink: 0; }
+.doc-row-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; flex-shrink: 0; max-width: 100%; }  /* post240: two buttons wrap at 390 px */
 
 .card-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-top: 14px; }
 

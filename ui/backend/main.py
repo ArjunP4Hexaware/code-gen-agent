@@ -502,8 +502,64 @@ def _combined_sets(served, shown=None) -> list[dict]:
                  if kind in block.get("files", {}) and (folder / block["files"][kind]).is_file()
                  and (shown is None or _COMBINED_APP_FILE[kind] in shown)]
         if files:
-            sets.append({"sttm": block.get("sttm"), "files": files})
+            entry = {"sttm": block.get("sttm"), "files": files}
+            if shown is not None:
+                links = _sql_editor_links(served, block, folder, files)
+                if links:
+                    entry["open_in_databricks"] = links
+            sets.append(entry)
     return sets
+
+
+# post240: the shown file -> its .sql copy's manifest kind (run_artefacts.write_combined)
+_SQL_COPY_KIND = {"ddl": "ddl_sql", "ddl_tests": "ddl_tests_sql"}
+
+
+def workspace_editor_url(host: str, workspace_path: str) -> str:
+    """post240: the link that opens a Workspace FILE in its editor - a ``.sql`` file opens
+    in the Databricks SQL editor (checked by hand, 2026-12-08: this form and
+    ``/editor/files/<object id>`` both do; this one needs no API call). ``?o=`` is the
+    workspace id an Azure host carries (``adb-<id>.``)."""
+    import re
+    from urllib.parse import quote
+
+    base = host.strip().rstrip("/")
+    if not base.startswith(("https://", "http://")):
+        base = "https://" + base
+    org = re.match(r"https?://adb-(\d+)\.", base)
+    rel = workspace_path[len("/Workspace"):] if workspace_path.startswith("/Workspace/") \
+        else workspace_path
+    query = f"?o={org.group(1)}" if org else ""
+    return f"{base}/{query}#workspace{quote(rel, safe='/@._-')}"
+
+
+def _sql_editor_links(served, block: dict, folder: Path, files: list[str]) -> dict[str, str]:
+    """post240 (Venu's option 1): shown DDL / DDL test-case file -> the link that opens its
+    ``.sql`` copy in the SQL editor of the workspace the run was stored in. Only when the
+    outputs role is a Workspace folder, the App knows its host (``DATABRICKS_HOST``, set
+    by the Apps runtime) and the copy exists; else {} and the row keeps Download only.
+    The engineer clicks Run there - the App runs nothing."""
+    host = os.environ.get("DATABRICKS_HOST", "").strip()
+    if not host:
+        return {}
+    from ui.backend import stores as ui_stores
+
+    try:
+        outputs = ui_stores.get_stores(served.config).outputs
+        if outputs.is_local or getattr(outputs.backend, "scheme", "") != "workspace":
+            return {}
+        rel = Path(served.out_root).resolve().relative_to(Path(outputs.workdir).resolve())
+    except (AttributeError, StorageError, ValueError, TypeError):
+        return {}
+    by_name = {name: kind for kind, name in (block.get("files") or {}).items()}
+    links = {}
+    for name in files:
+        copy = (block.get("files") or {}).get(_SQL_COPY_KIND.get(by_name.get(name), ""))
+        if copy and (folder / copy).is_file():
+            path = "/".join(p for p in (outputs.backend.root, rel.as_posix(),
+                                        block.get("dir", "combined"), copy) if p and p != ".")
+            links[name] = workspace_editor_url(host, path)
+    return links
 
 
 @app.get("/api/combined/{name}")

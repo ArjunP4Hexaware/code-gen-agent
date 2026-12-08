@@ -2764,6 +2764,11 @@ class CombinedConfig(BaseModel):
     # post154: the same cases as a workbook, one sheet per feed
     ddl_test_workbook_file_pattern: str = "{sttm}_DDL_TestCases.xlsx"
     log_file_pattern: str = "{sttm}_LOG.md"
+    # post240 (Soham, 2026-12-08, Venu's option 1): when set, the combined DDL and DDL
+    # test cases are also written byte for byte under this extension (".sql"), so the
+    # App's "Open in Databricks" link opens them in the SQL editor (a .txt opens in the
+    # file editor). The .txt stays the framework artefact; None = no copies.
+    sql_editor_copy_extension: str | None = None
     dedup_sheets: list[str] = Field(default_factory=list)
     # post99: rows written once on an otherwise per-feed sheet - a row whose
     # ``column`` starts with one of ``prefixes`` and that equals an earlier feed's

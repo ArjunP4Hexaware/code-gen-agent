@@ -1637,6 +1637,10 @@ combined:
   # assigns the IDs).
   enabled: true
   dir: combined
+  # post240 (Soham, 2026-12-08): the combined DDL and DDL test cases also as .sql copies
+  # (same bytes) - the App's "Open in Databricks" opens them in the SQL editor, where the
+  # engineer clicks Run; the agent never runs them. null = no copies, no link.
+  sql_editor_copy_extension: .sql
   dedup_sheets: [EMAIL_TEMPLATE_CONFIG]
   # post99 (Soham, 2026-10-22): the grand master / master pipelines are one per run
   # (pair_11 golden: 1 + 1, then a stage and a standard child per feed), but every

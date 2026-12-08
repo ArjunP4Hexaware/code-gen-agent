@@ -98,6 +98,27 @@ describe("Dashboard framework artefacts (post91)", () => {
     expect(host.querySelector('a[href^="/api/feeds/syn_a/download"]')).toBeNull();
   });
 
+  it("offers Open in Databricks only on the files the run links (post240)", () => {
+    const url = "https://adb-1.2.azuredatabricks.net/?o=1#workspace/Users/x/STTM_Syn_DDL.sql";
+    render({ feeds: [framed("syn_a")], failures: [], mode: "mock", label: null,
+             combined: [{ sttm: "STTM_Syn", files: ["STTM_Syn_DDL.txt", "STTM_Syn_IIG.xlsx"],
+                          open_in_databricks: { "STTM_Syn_DDL.txt": url } }] });
+    const open = [...host.querySelectorAll("a")].filter(
+      (a) => a.textContent?.includes("Open in Databricks"));
+    expect(open.map((a) => a.getAttribute("aria-label"))).toEqual(
+      ["Open STTM_Syn_DDL.txt in the Databricks SQL editor"]);
+    expect(open[0].getAttribute("href")).toBe(url);
+    expect(open[0].getAttribute("target")).toBe("_blank");
+    expect(open[0].getAttribute("rel")).toBe("noopener noreferrer");
+    expect(open[0].hasAttribute("download")).toBe(false);
+  });
+
+  it("offers no Open in Databricks when the run links none (post240)", () => {
+    render({ feeds: [framed("syn_a")], failures: [], mode: "mock", label: null,
+             combined: [{ sttm: "STTM_Syn", files: ["STTM_Syn_DDL.txt"] }] });
+    expect(host.textContent).not.toContain("Open in Databricks");
+  });
+
   it("falls back to one block per feed for a run without a combined set", () => {
     render({ feeds: [framed("syn_a")], failures: [], mode: "mock", label: null });
     expect(host.querySelector('a[href^="/api/feeds/syn_a/download"]')).not.toBeNull();

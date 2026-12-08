@@ -4,7 +4,7 @@ Where the work is now. Update this file at the end of a session; when a block st
 being current, move it to `docs/CLAUDE_HISTORY.md` (rules still in force go to
 `AGENTS.md`, the rules file - `CLAUDE.md` until 2026-11-03). What each version did: `CHANGELOG_ACFC.md`.
 
-## Start here (2026-12-07 - feature = post238 (not deployed); staging = post236 (main 66dd48d); dev STOPPED on post232)
+## Start here (2026-12-07 - feature = post239; staging = post239 (main 31ceafd); dev STOPPED on post232)
 
 **Who uses the agent: a data engineer, not a BSA** (the CodeGen Data Engineer Agent;
 AGENTS.md "Purpose") - write App text, review notes and manuals for that reader.
@@ -12,46 +12,31 @@ AGENTS.md "Purpose") - write App text, review notes and manuals for that reader.
 **First check:** after a reset: `~/bootstrap` (clones `feature/multi-table`), then the
 OAuth login (recipe below; a login code expires in minutes - paste the `localhost:8020`
 URL back at once). A restored checkout comes back on `main`: read RESTART AFTER the
-bootstrap. `git fetch` - `origin/feature/multi-table` = post236 (2026-12-07: post235 = a tester's one-block, two-file
+bootstrap. `git fetch` - `origin/feature/multi-table` = post239 (2026-12-07: post235 = a tester's one-block, two-file
 FRD, FAIL -> PASS_WITH_OPEN_INPUTS, on staging (2b7b994, health + smoke green, dev skipped on
 Soham's word); post236 = item -13, per-file FRD lines, on staging (66dd48d, health + smoke green); post237 =
-config YAML parsed once with libyaml (suites 20 -> 14 min, no output change); post238 = a document workbook opened once per process (pair 3: 142 -> 61 s, no output change) - NOT deployed) + docs. **THREE wip branches wait (2026-12-04 evening, D3 / D4 / D5 - read
+config YAML parsed once with libyaml (suites 20 -> 14 min, no output change; staging 60fb3b2); post238 = a document workbook opened once per process, post239 = a sheet's dead rows cut from its XML before the load (pair 3: 142 -> 61 -> 15 s, no output change; both on staging 31ceafd, health + smoke green) + docs. **THREE wip branches wait (2026-12-04 evening, D3 / D4 / D5 - read
 "Parked on wip" below FIRST)** (formerly: no wip branches,
 no worktrees).
-- **staging `codegen-agent-staging` = post233** (795ac72, 2026-12-04, health + smoke green; dev still post232, stopped). Before: post232 (`main` = c46686f, 2026-12-02, identical-tree
-  merge; health + smoke green). **dev `codegen-agent`:** post232 (9174559, 2026-12-02, health
-  + smoke + `ui_run` / `ui_walk` green), STOPPED 2026-12-02 on Soham's word (starting it bills compute - Soham's call too; right after `apps start` the API needs
-  ~1 min before `ship.sh` sees it - retry, never route around).
-- **Shipped 2026-12-02: post225-post232** - the robustness fixes (post225 MAPPING- helper
-  sheets by content, post226 LOB-table headers by the shared key, post227 a fixed-width STTM
-  with no starts = that feed FAIL with a clear message, post228 side sheets at their headers'
-  columns, post229 the segmented metadata block wherever it starts, post230 the fallback flag
-  `segmented_family_fallback:`, post231 segmented headers by the shared key + the flag
-  narrowed) and post232 (a typed load strategy read by the one reader; an unreadable one
-  asked again - it crashed the run). Each: BUG_FIX_LOG entry (reach, revert).
-- **Shipped 2026-12-04: post233** (staging only; dev stopped on post232) - a column between
-  two band titles is a rules band (the robustness Notes-column case; pair_06 now reads a
-  load-rule column there, no artefact change) + the dialog note that blanks come back.
-- **Item -13 DONE in post236 (2026-12-07):** per-file "[n)] <file> - <value>" FRD lines give
-  each derived feed its own frequency / load strategy / key statement. The tester's pair is
-  Workspace `frd_sttm_pairs/pair_18` (README) and in the default pair check (pairs 1-18).
-  post236 is on staging: the tester can re-run (both strategies + the Upsert key now written).
-- **Open item -12 (2026-12-02):** the DAB request (-11, the re-ask note, built in post233).
-  `tools/check/staging_repro.sh fetch /tmp/t/rp` re-runs a tester's staging case locally.
-- **The last session (2026-12-04, CLAUDE_HISTORY §[H38]): the WSR's CodeGen panels + a
-  CodeGen Copilot plug-in slide (Workspace), robustness (b) traced to the TOOL, the
-  Notes-column cut fixed (post233) + its reach scan, the dialog note, post233 on staging.**
-- **The session before (2026-12-03, CLAUDE_HISTORY §[H37]): CodeGen one-slide decks (Workspace
-  `presentations/codegen_agent/`, builder `tools/deck/`), Rama's DAB direction (item -12), the
-  D1 drift jobs named in the state notes, the robustness re-run (item -10), main merged
-  (d2f115e), the model calls listed, repo-private answered (needs Arjun: admin).**
-- **2026-12-02: post225-post232 shipped to dev + staging, the browser
-  checks, the tester's abandoned staging run traced (post232's crash fixed; the re-ask is by
-  design), the DAB request assessed with Genie Code in D1 / A2 / PR** - what it did:
-  CHANGELOG_ACFC; why / decisions: CLAUDE_HISTORY §[H36] (before: §[H35], §[H34]).
-- **Every shipped version:** both suites green on the pushed tree (2026-12-04 post233: 2904 /
-  2537), the pair check alone where output can move. Pairs 1-17 by default: 7
-  PASS_WITH_OPEN_INPUTS, 6 NEEDS_ANSWERS, 2 GATE_FAIL, 2 FAIL (unchanged by post226-233).
+- **staging `codegen-agent-staging` = post239** (31ceafd, 2026-12-07, health + smoke green).
+  The day's staging ships: post235 (2b7b994), post236 (66dd48d), post237 (60fb3b2), post239
+  with post238 (31ceafd); before: post233 (795ac72, 2026-12-04). **dev `codegen-agent`:**
+  post232 (9174559), STOPPED 2026-12-02 on Soham's word (starting it bills compute - his
+  call; right after `apps start` the API needs ~1 min before `ship.sh` sees it - retry).
+- **The tester's re-run (item -13 / pair_18):** post235 + post236 are on staging - the tester's EDO
+  pair now reaches PASS_WITH_OPEN_INPUTS with both load strategies + the Upsert key; waiting
+  on the tester's re-run. Pair = Workspace `frd_sttm_pairs/pair_18` (README), in the default check.
+- **Speed (2026-12-07):** suites 14 min serial (post237); pair 3 142 -> 15 s, 18 pairs 218
+  -> 89 s (post238 / post239). A further gain would be the CLI start-up imports (~2.7 s a
+  chain, tests only) - not started, low value.
+- **Open item -12 (2026-12-02):** the DAB request. `tools/check/staging_repro.sh fetch
+  /tmp/t/rp` re-runs a tester's staging case locally.
+- **The last session (2026-12-07, CLAUDE_HISTORY §[H40]):** post235-post239 built and on
+  staging, pair_18 saved, the efficiency sheet re-measured, the slowest pair profiled.
+- **The session before (2026-12-04 evening, §[H39]):** D3 / D4 / D5 built, parked on wip.
+- **Every shipped version:** both suites green on the pushed tree (2026-12-07 post239: 2940 /
+  2573), the pair check alone where output can move. Pairs 1-18 by default: 8
+  PASS_WITH_OPEN_INPUTS, 6 NEEDS_ANSWERS, 2 GATE_FAIL, 2 FAIL (unchanged by post237-239).
 - **Other workspaces (A2 / PR): Genie Code**, run by Soham there, read-only prompts (the
   2026-12-02 ones: CLAUDE_HISTORY §[H36]); client values it returns go to the STATE
   folder's `codegen-state/notes/`, never git.
@@ -63,7 +48,8 @@ no worktrees).
   goes there (AGENTS.md).
 - **The efficiency sheet** = Workspace `STTM_to_Artefacts_Agent_Delegation (1).xlsx` (the
   first data engineer's estimate as notes, 2026-11-30; hours columns unchanged until
-  timed). The time-savings deck (69 / 49 / 40 h) unchanged until timed hours arrive.
+  timed). 2026-12-07: "Built today?" refreshed to post237 + a "Measured 2026-12-07" tab
+  (`tools/check/measure_artefacts.py`; backup `..._backup_2026-12-07.xlsx`). The time-savings deck (69 / 49 / 40 h) unchanged until timed hours arrive.
 - **Testers' documents** (staging uploads, `/Workspace/Users/<me>/codegen/inputs/
   codegen-agent-staging/uploads`): mock only, /tmp, delete after. pairs 13-17 =
   Workspace `frd_sttm_pairs/pair_13..17`.
@@ -222,8 +208,8 @@ Each: what - my recommendation - age. Older than two weeks: re-ask or drop.
 ### Parked on wip (2026-12-04 evening - Soham: "yes to D3, D4 and D5"; session closed mid-check)
 
 Nothing below is on `feature/multi-table` yet. **Renumbered 2026-12-07:** post235 is now
-the tester fix, post236 item -13, post237 the YAML speed-up and post238 the workbook cache, so D4(d) lands as
-**post239** (re-bump after the rebase) and D5 as **post240**. Order to land them:
+the tester fix, post236 item -13, post237 the YAML speed-up, post238 the workbook cache and post239 the
+XML cut, so D4(d) lands as **post240** (re-bump after the rebase) and D5 as **post241**. Order to land them:
 1. **`wip/post235`** (15133c4, one commit on feature's b6491d2 - this docs commit sits
    beside it: `git rebase origin/feature/multi-table` it first) - **D4(d)**: `emit/rfc.py`
    + `test_m5_rfc_package.py` + m7's manifest test deleted; `DmlConfig` / `Config.dml` /
@@ -384,12 +370,13 @@ The manual recipe stays here for when it fails.
   - `uv venv --python 3.12 .venv && uv pip install --python .venv/bin/python -e
     ".[dev,ui,live,databricks]"`;
   - `.venv-d1` the same with `-e ".[dev,databricks]" -c constraints/acfc_d1.txt`.
-- **OAuth:** the login's `localhost:8020` callback listens IN the container. Start
-  `BROWSER=echo DATABRICKS_CONFIG_FILE=/tmp/cgs/oauth.cfg databricks auth login --host
-  <the DEFAULT profile's host, `databricks auth profiles`> --profile codegen-oaut` in the
-  background; Soham opens the printed URL and pastes back the `localhost:8020/?code=…`
-  URL; `curl` that URL inside the container. A code only works for the login that
-  issued it.
+- **OAuth:** the login's `localhost:8020` callback listens IN the container, so CLAUDE
+  starts the login with Bash `run_in_background` - never hand Soham a command to type
+  with `!` (it blocks, and a `<host>` placeholder pasted into a shell is a redirect: it
+  failed that way 2026-12-07 and 2026-12-08). `scripts/dev_bootstrap.sh` prints the
+  command with the DEFAULT profile's host filled in (`mkdir -p /tmp/cgs` first). Soham
+  opens the printed URL and pastes back the `localhost:8020/?code=…` URL; Claude `curl`s
+  it inside the container. A code only works for the login that issued it.
 - **Git push:** `gh auth setup-git` (git then uses the `gh` login).
 - **Browser checks:** Chromium in `/tmp/pw` + libs in `/tmp/pwlibs`, run with
   `LD_LIBRARY_PATH=/tmp/pwlibs/usr/lib/x86_64-linux-gnu:/tmp/pwlibs/lib/x86_64-linux-gnu:/tmp/pwlibs/usr/lib/x86_64-linux-gnu/nss

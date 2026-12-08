@@ -6033,3 +6033,65 @@ wip". Lessons: a mass rename needs its own oracle (every module imports + the in
 before ruff is read - two renamer redos (continuation alignment; a same-named private
 helper in two modules); a hook (a) on ruff there was a false trigger (spiral-log).
 
+## §[H40] Session 2026-12-07: a tester's two-file FRD (post235 / 236), pair_18, test speed (post237), the efficiency sheet, the slowest pair (post238 / 239), all on staging
+
+- **Bootstrap** after a reset; OAuth profile in /tmp (the callback URL pasted back, curled).
+- **The tester's EDO pair** (one FRD metadata block for two files, FAIL before any
+  question): post235 (a run of section tables without an identity section joins its
+  neighbour, numbered file lines, ".csv" delimiters) -> PASS_WITH_OPEN_INPUTS; post236
+  (item -13: "[n)] <file> - <value>" lines give each derived feed its own value). Both on
+  staging (dev skipped, Soham's word). The pair is Workspace `frd_sttm_pairs/pair_18`,
+  in the default pair check (pairs 1-18).
+- **Test speed** (Soham: "are the pytests optimized?"): workers 96% busy, so only cheaper
+  work helps; post237 parses config YAML once with libyaml: suites 20 -> 14 min
+  (`tools/check/test_profile.py`).
+- **The efficiency sheet** (Soham: "re-measure" + "refresh built today"): backup, "Built
+  today?" -> post237, a "Measured 2026-12-07" tab; no hours changed
+  (`tools/check/measure_artefacts.py`). The DDL / test-case counts differ from 11-05's on
+  the same pairs and were not traced (11-05's counting script was not kept).
+- **The slowest pair** (pair_03, 142 s; profiled per CLI process): its STTM is formatted
+  ~1M rows down; openpyxl ~27 s a load, the layout step asked up to 9 times. post238 caches
+  the trimmed workbook (pickled; a fresh copy per caller) -> 61 s; post239 cuts the dead
+  rows from the XML before the load (`tools/check/load_equivalence.py`: 38/38 identical)
+  -> 15 s. All 18 pairs 218 -> 89 s, no artefact changed. Staging: post239 (31ceafd).
+- **Process slip:** post238's first version copied with `copy.deepcopy`, which empties
+  openpyxl's style lists - ~280 tests failed per suite. The pre-commit check compared cell
+  VALUES only. Caught by the full suites before any push; amended. Prevent: an
+  equivalence check of a workbook compares styles too (load_equivalence does); the rule is
+  in AGENTS.md (the .venv-d1 bullet).
+- **Soham's words today:** "Staging only" (post235); "Do that and save the pair"; "Go for
+  it" (test speed, ship post237); "do the one more option before shipping to staging".
+
+### Retired RESTART.md block (2026-12-07)
+
+- **staging `codegen-agent-staging` = post239** (31ceafd, 2026-12-07, health + smoke green; dev still post232, stopped). Before: post237 (60fb3b2), post236 (66dd48d), post235 (2b7b994), all 2026-12-07; post233 (795ac72, 2026-12-04). Before that: post232 (`main` = c46686f, 2026-12-02, identical-tree
+  merge; health + smoke green). **dev `codegen-agent`:** post232 (9174559, 2026-12-02, health
+  + smoke + `ui_run` / `ui_walk` green), STOPPED 2026-12-02 on Soham's word (starting it bills compute - Soham's call too; right after `apps start` the API needs
+  ~1 min before `ship.sh` sees it - retry, never route around).
+- **Shipped 2026-12-02: post225-post232** - the robustness fixes (post225 MAPPING- helper
+  sheets by content, post226 LOB-table headers by the shared key, post227 a fixed-width STTM
+  with no starts = that feed FAIL with a clear message, post228 side sheets at their headers'
+  columns, post229 the segmented metadata block wherever it starts, post230 the fallback flag
+  `segmented_family_fallback:`, post231 segmented headers by the shared key + the flag
+  narrowed) and post232 (a typed load strategy read by the one reader; an unreadable one
+  asked again - it crashed the run). Each: BUG_FIX_LOG entry (reach, revert).
+- **Shipped 2026-12-04: post233** (staging only; dev stopped on post232) - a column between
+  two band titles is a rules band (the robustness Notes-column case; pair_06 now reads a
+  load-rule column there, no artefact change) + the dialog note that blanks come back.
+- **Item -13 DONE in post236 (2026-12-07):** per-file "[n)] <file> - <value>" FRD lines give
+  each derived feed its own frequency / load strategy / key statement. The tester's pair is
+  Workspace `frd_sttm_pairs/pair_18` (README) and in the default pair check (pairs 1-18).
+  post236 is on staging: the tester can re-run (both strategies + the Upsert key now written).
+- **Open item -12 (2026-12-02):** the DAB request (-11, the re-ask note, built in post233).
+  `tools/check/staging_repro.sh fetch /tmp/t/rp` re-runs a tester's staging case locally.
+- **The last session (2026-12-04, CLAUDE_HISTORY §[H38]): the WSR's CodeGen panels + a
+  CodeGen Copilot plug-in slide (Workspace), robustness (b) traced to the TOOL, the
+  Notes-column cut fixed (post233) + its reach scan, the dialog note, post233 on staging.**
+- **The session before (2026-12-03, CLAUDE_HISTORY §[H37]): CodeGen one-slide decks (Workspace
+  `presentations/codegen_agent/`, builder `tools/deck/`), Rama's DAB direction (item -12), the
+  D1 drift jobs named in the state notes, the robustness re-run (item -10), main merged
+  (d2f115e), the model calls listed, repo-private answered (needs Arjun: admin).**
+- **2026-12-02: post225-post232 shipped to dev + staging, the browser
+  checks, the tester's abandoned staging run traced (post232's crash fixed; the re-ask is by
+  design), the DAB request assessed with Genie Code in D1 / A2 / PR** - what it did:
+  CHANGELOG_ACFC; why / decisions: CLAUDE_HISTORY §[H36] (before: §[H35], §[H34]).

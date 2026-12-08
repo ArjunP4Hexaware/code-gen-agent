@@ -4,6 +4,21 @@ What each version marker changes for a run inside ACFC. Newest first. Values tha
 must not enter git (storage account, containers, notebook names, status sets) are
 named by field only — see `docs/acfc/OVERLAY_FIELDS.md`.
 
+## 0.5.8.post239 — 2026-12-07 (a sheet's dead rows cut from its XML before the load)
+
+The rest of pair 3's time after post238: each CLI step still loaded its STTM once, ~27 s,
+openpyxl building a million formatted empty rows the trim then deleted.
+`extent.without_dead_rows` now drops those rows from each worksheet's XML before openpyxl
+reads it - only rows past (last valued row + 2 x `extractor.used_range_empty_rows`),
+which the trim always deletes, keeping the last row that holds a cell so the sheet's
+declared height and the trim report are unchanged; the trim then runs as before. Any
+unexpected XML (prefixed namespace, a row without its number, rows out of order) leaves
+the sheet whole. `tools/check/load_equivalence.py`: all 38 pair workbooks identical to a
+plain load + trim (cells, styles, merges, row / column sizes, trim report), cut in 2;
+loading the 38: 31.7 -> 11.2 s. 18-pair check: same outcomes, no artefact changed; pair 3
+61 -> 15 s (142 s before post238), all 18 pairs 135 -> 89 s. Suites: `.venv` 2940 passed,
+`.venv-d1` 2573, 14 min. On staging with post238 (`main` 31ceafd, 2026-12-07).
+
 ## 0.5.8.post238 — 2026-12-07 (a document workbook opened once per process)
 
 From profiling the slowest pair (pair 3, 142 s a run): its STTM has a sheet formatted

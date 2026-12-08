@@ -4,6 +4,25 @@ What each version marker changes for a run inside ACFC. Newest first. Values tha
 must not enter git (storage account, containers, notebook names, status sets) are
 named by field only — see `docs/acfc/OVERLAY_FIELDS.md`.
 
+## 0.5.8.post240 — 2026-12-08 ("Open in Databricks" on the DDL and its test cases)
+
+Venu's "run the DDL tests from the App", option 1 (Soham, 2026-12-08, after Saswata's
+pick; extended to the DDL itself): Results shows an **Open in Databricks** button beside
+Download on the combined DDL and DDL test-case rows; it opens the file in the Databricks
+SQL editor in a new tab and the engineer clicks Run there. The App still runs no SQL (the
+EXPLAIN-only rule is unchanged). How: `combined.sql_editor_copy_extension: .sql` writes the
+combined `<STTM>_DDL.txt` / `<STTM>_DDL_TestCases.txt` again byte for byte as `.sql`
+(a Workspace `.sql` file opens in the SQL editor, a `.txt` in the file editor - checked by
+hand 2026-12-08); the `.txt` stays the framework artefact, the copies are not listed for
+download, the LOG.md names them, `clear_combined` removes them on a rerun. GET /api/feeds
+links each shown file to its copy (`https://<host>/?o=<id>#workspace<path>`) only when the
+outputs role is a Workspace folder, `DATABRICKS_HOST` is set and the copy exists. The
+testers need Can Read on the App's outputs folder (staging: the 26 App users granted
+2026-12-08). 18-pair check: same outcomes; +18 `.sql` files, each combined LOG.md +1 row,
+CODEGEN_STAGES.json +2 kinds; no DDL / workbook change (the 19 report .md diffs are the
+check's "Produced by" path). Suites: `.venv` 2950 passed, `.venv-d1` 2573, 15 min.
+Deployed: not yet.
+
 ## 0.5.8.post239 — 2026-12-07 (a sheet's dead rows cut from its XML before the load)
 
 The rest of pair 3's time after post238: each CLI step still loaded its STTM once, ~27 s,

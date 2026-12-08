@@ -12,7 +12,7 @@ AGENTS.md "Purpose") - write App text, review notes and manuals for that reader.
 **First check:** after a reset: `~/bootstrap` (clones `feature/multi-table`), then the
 OAuth login (recipe below; a login code expires in minutes - paste the `localhost:8020`
 URL back at once). A restored checkout comes back on `main`: read RESTART AFTER the
-bootstrap. `git fetch` - `origin/feature/multi-table` = post239 (2026-12-07: post235 = a tester's one-block, two-file
+bootstrap. `git fetch` - `origin/feature/multi-table` = post240 (2026-12-08: post240 = "Open in Databricks" on the combined DDL + DDL test cases, Venu's option 1 via Saswata - not deployed; 2026-12-07: post235 = a tester's one-block, two-file
 FRD, FAIL -> PASS_WITH_OPEN_INPUTS, on staging (2b7b994, health + smoke green, dev skipped on
 Soham's word); post236 = item -13, per-file FRD lines, on staging (66dd48d, health + smoke green); post237 =
 config YAML parsed once with libyaml (suites 20 -> 14 min, no output change; staging 60fb3b2); post238 = a document workbook opened once per process, post239 = a sheet's dead rows cut from its XML before the load (pair 3: 142 -> 61 -> 15 s, no output change; both on staging 31ceafd, health + smoke green) + docs. **THREE wip branches wait (2026-12-04 evening, D3 / D4 / D5 - read
@@ -70,8 +70,7 @@ no worktrees).
 Each: what - my recommendation - age. Older than two weeks: re-ask or drop.
 - D1 Re-ask Lokesh: the Abbreviation List v28 + standards docs (item 5) - only notebook-mode
   names wait on it; recommend re-ask once, else drop - 21 days.
-- D2 Venu's DDL-tests pick (item 0) - recommend option 1 ("Open in Databricks", no rule
-  change); re-ask Venu - ~16 days.
+- D2 Venu's DDL-tests pick (item 0) - DONE: option 1, built as post240 (2026-12-08).
 - D3 READER_GENERALIZATION phases 0-1 (item 2; no output change) - **YES (2026-12-04)**; Phase 0
   started on `wip/d3-corpus` ("Parked on wip").
 - D4 Health review (item 1): (c) private imports -> a public module YES; (d) remove
@@ -153,11 +152,11 @@ Each: what - my recommendation - age. Older than two weeks: re-ask or drop.
    (one address per line; Soham to give the addresses).
 -3. **The first tester (MandatoryColumnCheckRule, post214, on staging):** open: her
    spelling 'STDdelta' vs our 'STDDelta'; the NullCheckRule overlap she did not answer.
-0. **Venu's "run the DDL tests from the App" (Soham + Venu):** options sent - (1) an
-   "Open in Databricks" button, no rule change; (2) the App runs them - needs the
-   EXPLAIN-only rule widened to read-only test statements, an identity (user
-   on-behalf-of vs the App's SP), a warehouse (DBU spend), D1 only or more. Waiting on
-   Venu's pick. Same rule blocks item 11.
+0. **Venu's "run the DDL tests from the App": option 1 BUILT (post240, 2026-12-08)** -
+   Saswata picked it; Soham extended it to the DDL. `.sql` copies + an "Open in
+   Databricks" link (CHANGELOG post240). Testers need Can Read on the App's outputs
+   folder (staging: the 26 App users, granted 2026-12-08). Option 2 (the App runs them)
+   is not wanted; item 11 stays blocked by the EXPLAIN-only rule.
 1. **The health review (2026-11-18, Soham's calls):** (a) DONE 2026-11-23 - pairs 13-17 in
    the check by default (item -6; the 9 ambiguous uploads wait on a pairing word); (b) the READER_GENERALIZATION
    decision (item 2); (c) the private cross-module imports (66; `layout/resolve` reads

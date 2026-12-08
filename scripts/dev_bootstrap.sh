@@ -159,8 +159,15 @@ fi
 
 # -- things that need a person ----------------------------------------------------
 if [ ! -f /tmp/cgs/oauth.cfg ]; then
-    todo "Databricks OAuth (the App's API): BROWSER=echo DATABRICKS_CONFIG_FILE=/tmp/cgs/oauth.cfg \
-databricks auth login --host <DEFAULT profile host> --profile codegen-oaut (docs/RESTART.md)"
+    # The host is filled in here, never left as a placeholder: '<...>' pasted into a shell is a
+    # redirect, and the login was typed with it twice (2026-12-07, 2026-12-08).
+    mkdir -p /tmp/cgs
+    OAUTH_HOST=$(awk '/^\[/{s=$0} s=="[DEFAULT]" && $1=="host"{print $3}' \
+        "${DATABRICKS_CONFIG_FILE:-$HOME/.databrickscfg}" 2>/dev/null || true)
+    todo "Databricks OAuth (the App's API) - Claude runs this IN THE BACKGROUND (never '!'), Soham opens \
+the printed URL and pastes back the localhost:8020 URL, Claude curls it (docs/RESTART.md): \
+BROWSER=echo DATABRICKS_CONFIG_FILE=/tmp/cgs/oauth.cfg databricks auth login \
+--host ${OAUTH_HOST:-<no DEFAULT host found: databricks auth profiles>} --profile codegen-oaut"
 fi
 SETTINGS=/app/python/source_code/.claude/settings.json
 if [ -f "$SETTINGS" ] && "$REPO/.venv/bin/python" -c "

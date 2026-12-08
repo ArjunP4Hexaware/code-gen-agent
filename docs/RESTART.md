@@ -370,12 +370,13 @@ The manual recipe stays here for when it fails.
   - `uv venv --python 3.12 .venv && uv pip install --python .venv/bin/python -e
     ".[dev,ui,live,databricks]"`;
   - `.venv-d1` the same with `-e ".[dev,databricks]" -c constraints/acfc_d1.txt`.
-- **OAuth:** the login's `localhost:8020` callback listens IN the container. Start
-  `BROWSER=echo DATABRICKS_CONFIG_FILE=/tmp/cgs/oauth.cfg databricks auth login --host
-  <the DEFAULT profile's host, `databricks auth profiles`> --profile codegen-oaut` in the
-  background; Soham opens the printed URL and pastes back the `localhost:8020/?code=…`
-  URL; `curl` that URL inside the container. A code only works for the login that
-  issued it.
+- **OAuth:** the login's `localhost:8020` callback listens IN the container, so CLAUDE
+  starts the login with Bash `run_in_background` - never hand Soham a command to type
+  with `!` (it blocks, and a `<host>` placeholder pasted into a shell is a redirect: it
+  failed that way 2026-12-07 and 2026-12-08). `scripts/dev_bootstrap.sh` prints the
+  command with the DEFAULT profile's host filled in (`mkdir -p /tmp/cgs` first). Soham
+  opens the printed URL and pastes back the `localhost:8020/?code=…` URL; Claude `curl`s
+  it inside the container. A code only works for the login that issued it.
 - **Git push:** `gh auth setup-git` (git then uses the `gh` login).
 - **Browser checks:** Chromium in `/tmp/pw` + libs in `/tmp/pwlibs`, run with
   `LD_LIBRARY_PATH=/tmp/pwlibs/usr/lib/x86_64-linux-gnu:/tmp/pwlibs/lib/x86_64-linux-gnu:/tmp/pwlibs/usr/lib/x86_64-linux-gnu/nss

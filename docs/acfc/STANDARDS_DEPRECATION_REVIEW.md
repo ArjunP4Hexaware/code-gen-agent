@@ -78,6 +78,6 @@ validation rules still drive DQ per feed whatever is decided for rule 3.
    (received 2026-08-26)"), stamped into every generated DDL and `ADDITION.md`. Byte-pinned
    outputs change: one version bump with the snapshots / fixtures refreshed. Also the
    reference-document list in `config/config.yaml` (`EDO Data Engineering Coding
-   Standards.docx`), the UX skill, `DEMO_SCRIPT.md`, `port_kit/`.
+   Standards.docx`), the UX skill, `docs/DEMO_SCRIPT.md`, `port_kit/`.
 4. The deprecated PDF names the real prod-support DL: it never enters the repo; it is set at
    deployment through `CODEGEN_NOTIFICATION_EMAILS`.

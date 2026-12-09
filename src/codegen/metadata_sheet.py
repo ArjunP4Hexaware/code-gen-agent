@@ -844,11 +844,20 @@ def metadata_sheet_payload(
     explicit state and STTM-derived cells fall back to needs_template.
     ``template`` (M4) picks an IIG template version; the default
     ``iig_v1`` is ``demo.metadata_sheet`` rendered exactly as before."""
-    if frd_path is None:
+    demo_fallback = frd_path is None
+    if demo_fallback:
         frd_path = base_dir / config.contracts.dir / config.demo.frd
-    if not frd_path.is_file():
+    if frd_path.is_file():
+        contract_feeds = FrdContract.model_validate(
+            json.loads(frd_path.read_text(encoding="utf-8"))).feeds
+    elif demo_fallback and specs:
+        # post247: a RUN whose FRD contract is not in contracts.dir falls back to the
+        # demo contract, which covers none of a real run's feeds (its rows are filtered
+        # away per feed). An install without the demo fixture (the unified agent's copy)
+        # is that same case: the specs' own feeds, never a crash.
+        contract_feeds = []
+    else:
         raise FileNotFoundError(f"demo FRD contract not found: {frd_path}")
-    contract = FrdContract.model_validate(json.loads(frd_path.read_text(encoding="utf-8")))
 
     template_name, template_cfg = config.metadata.resolve(template)
     if template_cfg is not None:
@@ -867,8 +876,8 @@ def metadata_sheet_payload(
     # plus any resolved spec the contract does NOT cover (a run on a pair
     # outside the demo contract, e.g. CAQH) — its feed-level facts come from
     # the run's own ResolvedFeedSpec, so the rows reflect the actual run.
-    feed_rows: list[FrdFeed] = list(contract.feeds)
-    covered = {normalize_feed_name(f.feed_name) for f in contract.feeds}
+    feed_rows: list[FrdFeed] = list(contract_feeds)
+    covered = {normalize_feed_name(f.feed_name) for f in contract_feeds}
     for spec in specs or []:
         if spec.feed_id not in covered:
             feed_rows.append(feed_from_spec(spec))
@@ -879,7 +888,7 @@ def metadata_sheet_payload(
         # fallback): then the specs' own feeds are the run.
         from codegen.metadata_template import with_run_frequency
 
-        run_feeds = (list(contract.feeds)
+        run_feeds = (list(contract_feeds)
                      if not specs or any(s.feed_id in covered for s in specs)
                      else [f for f in feed_rows if normalize_feed_name(f.feed_name)
                            in {s.feed_id for s in specs}])

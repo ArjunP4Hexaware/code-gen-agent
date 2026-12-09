@@ -74,7 +74,7 @@ each Friday).** Each: what - my recommendation - age. Older than two weeks: re-a
 -16. **The unified agent runs post243 (Arjun, 2026-12-09: health 0.5.8.post243, tree
    451aa2f5aef6 = 8e19990:src, notebook_files.py a FILE).** Open: the tester reruns
    pair_20's documents there to confirm the crash is gone (Soham asks; text drafted
-   2026-12-09). The crashed tree 84adb718ffcb matches no commit (also not with the module
+   2026-12-09; both reports were Aruna's). The crashed tree 84adb718ffcb matches no commit (also not with the module
    missing / extensionless) - cause not fully confirmed (BUG_FIX_LOG post243).
 -15. **One FRD + several STTMs -> ONE IIG + ONE DDL (Aruna via Soham, 2026-12-09) - NOT
    BUILT.** Proposal: the run takes several STTMs, each resolved against the FRD; post160's

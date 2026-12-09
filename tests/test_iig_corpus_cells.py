@@ -113,7 +113,7 @@ def test_the_notebook_kind_follows_the_file_format_and_a_tpl_subdomain():
     subdomain). The NOTE says which rule fired."""
     from types import SimpleNamespace
 
-    from codegen.metadata_template import _notebook_kind, _notebook_rule
+    from codegen.metadata_template import _notebook_rule, flow_notebook_kind
 
     config = _acfc()
     tpl = config.metadata.templates["iig_v2"]
@@ -128,7 +128,7 @@ def test_the_notebook_kind_follows_the_file_format_and_a_tpl_subdomain():
 
     def kind(fmt, delim, segmented, sub, flow="file_to_stg", **kw):
         feed, spec = feed_spec(fmt, delim, segmented, sub, **kw)
-        return _notebook_kind(flow, feed, spec, tpl, config)
+        return flow_notebook_kind(flow, feed, spec, tpl, config)
 
     assert kind("csv", ",", False, "Public") == "delimited"
     # not EDI: the single notebook, whatever the format

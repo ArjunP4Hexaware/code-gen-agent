@@ -18,7 +18,7 @@ from openpyxl import Workbook, load_workbook
 
 from codegen import cli
 from codegen.gate.xlsx_formulas import check_xlsx_no_formulas
-from codegen.metadata_sheet import _pin_workbook_properties, stable_workbook_bytes
+from codegen.metadata_sheet import pin_workbook_properties, stable_workbook_bytes
 from test_m4_acceptance import _scoped
 
 TRIGGERED = ["=1+1", '=WEBSERVICE("http://x")', "+1+1", "-1+1", "@SUM(A1)"]
@@ -27,7 +27,7 @@ UNTOUCHED = ["plain", "\t=1+1", " =1+1", "a=b", 5, 1.5, None, datetime.date(2026
 
 def _book(values) -> Workbook:
     book = Workbook()
-    _pin_workbook_properties(book)          # as every writer does: no wall clock
+    pin_workbook_properties(book)          # as every writer does: no wall clock
     sheet = book.active
     sheet.append(["header"] * len(values))
     sheet.append(values)

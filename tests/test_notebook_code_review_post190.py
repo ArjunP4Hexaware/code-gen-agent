@@ -47,7 +47,7 @@ def test_every_python_line_fits_the_width(pair4_nb):
     _ipynb, source = pair4_nb
     long = []
     for number, line in enumerate(source.read_text(encoding="utf-8").splitlines(), 1):
-        if line.startswith(("# MAGIC", "# DBTITLE", "# Databricks notebook source")):
+        if line.startswith(("# MAGIC", "# DBTITLE", "# Databricks " + "notebook source")):
             continue
         limit = 72 if line.strip().startswith("#") else 79
         if len(line) > limit:

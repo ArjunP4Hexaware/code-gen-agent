@@ -1181,6 +1181,14 @@ conventions:
   # -> FRD 'Target Catalog and Schema' -> here (provenance config_default);
   # none of the three states one = extract-sttm's hard stop. Empty = none.
   default_schema: {}
+  # post241: one clustering rule names at most this many columns, each among the
+  # table's first cluster_stats_columns columns (the CREATE writes no
+  # delta.dataSkipping* property) - Databricks, "Use liquid clustering for tables":
+  # "You can specify up to four clustering keys." / "Clustering keys must be columns
+  # that have statistics collected. By default, Delta Lake tables collect statistics
+  # for the first 32 columns."
+  cluster_columns_max: 4
+  cluster_stats_columns: 32
   profiles:
     edo_sfmc:
       ddl_layout: two_files
@@ -1276,6 +1284,10 @@ conventions:
       # stage TBLPROPERTIES in order, and the DOMAIN / SUBDOMAIN tags from the
       # FRD (either blank: no tag statement + a ddl_tags_blank flag).
       cluster_by: {stage: "CLUSTER BY AUTO", standard: "CLUSTER BY AUTO"}
+      # post241: the data engineer's chosen clustering columns (a run choice: App
+      # Advanced options / generate --cluster-by; codegen.clustering) replace AUTO on
+      # the tables they name - Databricks liquid clustering syntax.
+      cluster_by_columns: "CLUSTER BY ({columns})"
       stage_tblproperties:
         delta.autoOptimize.autoCompact: "true"
         delta.autoOptimize.optimizeWrite: "true"
@@ -1361,13 +1373,6 @@ conventions:
       # empty = none configured. Set per environment in an overlay.
       require_qualified_names: true
       default_catalog: {}
-      # M7: the SQL Server metadata-DB DML deliverable (dml: section below).
-      # IIG-first (2026-10-02): OFF by default — the IIG workbook is the
-      # deliverable and DevOps's CI/CD loads the config tables from the
-      # certified copy. Set true to write config_inserts_<env>.sql + the runner
-      # notebooks again (emit/dml.py is kept, unchanged); the run report says
-      # "DML not generated (disabled)" while it is off.
-      emit_dml: false
       # IIG-first M3: the review copy + clean copy of the IIG workbook
       # (iig_review: section below), listed in ADDITION.md with both switches.
       emit_iig_review: true
@@ -1569,63 +1574,6 @@ rfc:
     - "[CREATED_DATE] [datetime] NOT NULL"
     - "[UPDATED_BY] [varchar](<length>) NOT NULL"
     - "[UPDATED_DATE] [datetime] NOT NULL"
-
-dml:
-  # RETIRED (post194, Soham 2026-11-16): metadata_inserts.sql and the runner
-  # notebooks are no longer written; this section is still accepted (an overlay may
-  # set it) and read by nothing. What it was: the SQL Server metadata-DB runner
-  # (emit/dml.py). The metadata rows were
-  # framework/metadata_inserts.sql — the client's "DDL" — written on EVERY
-  # framework run from the same cells as the IIG (2026-10-08). These switches
-  # (with the profile's emit_dml) gate only the per-environment Databricks
-  # notebooks that run it over JDBC in one transaction. The per-environment
-  # config_inserts_<env>.sql is RETIRED (its one @OBJECT_ID / @PIPELINE_ID per
-  # script collided on multi-object feeds; metadata_inserts.sql has one
-  # <<COLUMN#n>> placeholder per row instead).
-  enabled: true
-  environments: [q1, a2, prod]
-  notebook_file_name_pattern: "Insert_scripts_config_table_{env}.py"
-  schema: dbo
-  # Databricks secret scope + key NAMES the notebook reads (never values).
-  secret_scope: metadata-db
-  jdbc_url_secret: jdbc-url
-  user_secret: jdbc-user
-  password_secret: jdbc-password
-  # DB-side knowledge ported from the retired script (METADATA_DB_SEMANTICS.md).
-  # The IIG workbook keeps what humans hand over; metadata_inserts.sql writes what
-  # the framework reads. ACTIVE_FLAG 'Y' -> 'S' (§1; the goldens print 'Y', §10):
-  # UNCONFIRMED — on the Friday checklist (MULTI_TABLE_DESIGN §7a).
-  db_value_map:
-    ACTIVE_FLAG: {"Y": "S"}
-    ACTIVE_RULE_FLG: {"Y": "S"}
-  # A blank / open cell written as a SQL expression (§1: audit dates = GETDATE()).
-  db_blank_expressions: {CREATED_DATE: "GETDATE()", UPDATED_DATE: "GETDATE()"}
-  # Written NULL whatever the workbook holds (§2 'not populating'; §7 CLAIM_TYPE_ID).
-  db_null_columns: [DAY_OF_SCHEDULE, UDF2, UDF3, UDF4, UDF5, ESTIMATED_START_TIME, COMPLETION_SLA, RUNTIME_SLA, CRITICAL_PROCESSING_PERIOD, CLAIM_TYPE_ID]
-  # Tables the walkthrough described (§2, §5, §7); the rest are marked + flagged.
-  described_tables: [DATA_FACTORY_PIPELINE_SCHEDULE, FILE_ADLS_INGESTION_DETAILS, ADLS_DELTA_INGESTION_DETAILS]
-  # IIG sheet -> metadata-DB table (2026-10-09). An IIG tab name is NOT a table
-  # name: Excel cuts tab names at 31 characters (STGDELTA_STDDELTA_INGESTION_DET
-  # is exactly 31). Listed = CONFIRMED, by the citation; every other sheet's
-  # INSERT block targets a table named after the sheet and is marked
-  # "-- unconfirmed" in metadata_inserts.sql (Friday checklist 12). The
-  # walkthrough's other three tables (the file / RDBMS connection tables, RDBMS
-  # -> ADLS) are not IIG sheets; the file connection table is dml.connection_table
-  # (as spoken, flagged dml_unconfirmed).
-  table_names:
-    DATA_FACTORY_PIPELINE_SCHEDULE: {table: DATA_FACTORY_PIPELINE_SCHEDULE, citation: "framework walkthrough, docs/acfc/METADATA_DB_SEMANTICS.md §2 (the IIG tab of the same name)"}
-    FILE_ADLS_INGESTION_DETAILS: {table: FILE_ADLS_INGESTION_DETAILS, citation: "framework walkthrough, docs/acfc/METADATA_DB_SEMANTICS.md §5"}
-    ADLS_DELTA_INGESTION_DETAILS: {table: ADLS_DELTA_INGESTION_DETAILS, citation: "framework walkthrough, docs/acfc/METADATA_DB_SEMANTICS.md §7"}
-    STGDELTA_STDDELTA_INGESTION_DET: {table: stg_delta_stddelta_ingestion_details, citation: "owner brief 2026-10-09 (the first ACFC run's known bug)"}
-  # The file connection table as SPOKEN in the walkthrough (§3) — flagged
-  # dml_unconfirmed until the framework team confirms the identifiers.
-  connection_table:
-    name: FILE_CONNECTION_DETAILS
-    id_column: CONNECTION_ID
-    description_column: CONNECTION_DESCRIPTION
-    host_column: HOST_NAME
-    root_column: ROOT_PATH
-    source_type_column: SOURCE_TYPE
 
 combined:
   # post91 (Soham, 2026-10-21): one IIG / IIG review / DDL / log per run and STTM,

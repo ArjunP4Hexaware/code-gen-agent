@@ -170,10 +170,10 @@ def _template_sheets(workbook: Workbook, payload: dict) -> None:
 
 
 def _new_workbook() -> Workbook:
-    from codegen.metadata_sheet import _pin_workbook_properties
+    from codegen.metadata_sheet import pin_workbook_properties
 
     workbook = Workbook()
-    _pin_workbook_properties(workbook)
+    pin_workbook_properties(workbook)
     workbook.remove(workbook.active)
     return workbook
 

@@ -72,7 +72,7 @@ def _py_const(value: str, name: str) -> str:
     return f"{name} = (\n{body}\n)"
 
 
-def _environment() -> Environment:
+def jinja_environment() -> Environment:
     env = Environment(
         loader=PackageLoader("codegen", "templates"),
         undefined=StrictUndefined,
@@ -139,7 +139,7 @@ def emit_feed(context: dict[str, Any], output_root: Path,
     template populates is carried by the DDL / IIG as the STTM names it (the
     framework populates audit columns) instead of stopping the run."""
     _check_gaps(context, framework_only)
-    env = _environment()
+    env = jinja_environment()
     feed_dir = output_root / context["feed"]["slug"]
 
     # (template, output path, extra context) — order fixed for determinism.

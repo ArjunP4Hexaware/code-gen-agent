@@ -81,7 +81,7 @@ def find_frd_docx(present: list[dict]) -> dict | None:
 _TICKET_RE = re.compile(r"\d{6,}")
 
 
-def _pair_key(name: str) -> frozenset[str]:
+def pair_key(name: str) -> frozenset[str]:
     return frozenset(_TICKET_RE.findall(canonical_document_name(name)))
 
 
@@ -331,14 +331,14 @@ def _pair_by_ticket(sttm_names: list[str], frd_names: list[str]) -> dict[str, st
     """Ticket-number pairing (the pre-map behaviour), same conservatism."""
     frd_by_ticket: dict[str, list[str]] = {}
     for frd in frd_names:
-        for ticket in _pair_key(frd):
+        for ticket in pair_key(frd):
             frd_by_ticket.setdefault(ticket, []).append(frd)
     pairs: dict[str, str] = {}
     claimed: dict[str, str] = {}
     for sttm in sttm_names:
         candidates = {
             frd
-            for ticket in _pair_key(sttm)
+            for ticket in pair_key(sttm)
             for frd in frd_by_ticket.get(ticket, [])
         }
         if len(candidates) != 1:

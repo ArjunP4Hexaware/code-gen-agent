@@ -536,13 +536,13 @@ SEGMENTED_FALLBACK_NOTE = "segmented family signature matched but the segmented 
 def _segmented_family(workbook, config: ExtractorConfig, name: str, digest: str,
                       diagnostics: list[str]) -> LayoutProfile | None:
     from codegen.extract import segmented as legacy
-    from codegen.extract.workbook import WorkbookParseError, _norm
+    from codegen.extract.workbook import WorkbookParseError, norm_text
 
     seg = config.segmented
     labels = config.band_labels
     band_vocabulary = (
-        {_norm(labels.source), _norm(labels.stage), _norm(labels.standard)}
-        | {_norm(v) for v in seg.source_band_variants}
+        {norm_text(labels.source), norm_text(labels.stage), norm_text(labels.standard)}
+        | {norm_text(v) for v in seg.source_band_variants}
     )
     try:
         ws, band_index, rows = legacy._find_mapping_sheet(workbook, seg, band_vocabulary, name)
@@ -613,14 +613,14 @@ def _segmented_family(workbook, config: ExtractorConfig, name: str, digest: str,
             layer="standard", col_start=band_starts["standard"] + 1, col_end=max_col + 1,
             roles={SEGMENTED_TABLE_ROLES[k].value: v + 1 for k, v in blocks.standard.items()},
             label=text(rows[band_index][band_starts["standard"]])))
-    wanted = {_norm(label): logical for logical, label in seg.metadata_keys.items()}
+    wanted = {norm_text(label): logical for logical, label in seg.metadata_keys.items()}
     meta_rows = []
     for row_index, row in enumerate(rows[:band_index], start=1):
         label = text(row[0]) if row else None
         if label is None:
             continue
-        meta_rows.append(MetaRow(row=row_index, col=1, label=label, key=wanted.get(_norm(label)),
-                                 value_col=2))
+        meta_rows.append(MetaRow(row=row_index, col=1, label=label,
+                                 key=wanted.get(norm_text(label)), value_col=2))
     confidence = {confidence_key(ws.title, b.layer, r): _SYNONYM_CONFIDENCE
                   for b in bands for r in b.roles}
     sheets = []
@@ -644,7 +644,7 @@ def _segmented_family(workbook, config: ExtractorConfig, name: str, digest: str,
 _LAYER_ORDER = ("stage", "standard", "rules", "source")
 
 
-def _band_layer(label: str, tokens: dict[str, list[str]]) -> str | None:
+def band_layer(label: str, tokens: dict[str, list[str]]) -> str | None:
     normalized = normalize(label)
     for layer in _LAYER_ORDER:
         for token in tokens.get(layer, []):
@@ -653,7 +653,7 @@ def _band_layer(label: str, tokens: dict[str, list[str]]) -> str | None:
     return None
 
 
-def _has_token(cells: list[str], tokens: list[str]) -> bool:
+def has_token(cells: list[str], tokens: list[str]) -> bool:
     return any(normalize(t) in c for c in cells for t in tokens if c)
 
 
@@ -785,8 +785,8 @@ def _discover_mapping_sheet(ws, disc: DiscoveryConfig, config: ExtractorConfig,
     field_tokens = disc.roles.get("source", {}).get(Role.FIELD_NAME.value, [])
     for index, row in enumerate(rows):
         cells = [normalize(c) for c in row]
-        if not (_has_token(cells, disc.band_tokens.get("stage", []))
-                and _has_token(cells, disc.band_tokens.get("standard", []))):
+        if not (has_token(cells, disc.band_tokens.get("stage", []))
+                and has_token(cells, disc.band_tokens.get("standard", []))):
             continue
         below = rows[index + 1] if index + 1 < len(rows) else []
         below_cells = [normalize(c) for c in below]
@@ -795,10 +795,10 @@ def _discover_mapping_sheet(ws, disc: DiscoveryConfig, config: ExtractorConfig,
         # (b) the token row IS the header row (layer prefixes in the texts);
         # (c) a sparse band row (a few labels) over a wide header row whose
         #     field-name header is not in the vocabulary (pinned unresolved).
-        if _has_token(below_cells, field_tokens):
+        if has_token(below_cells, field_tokens):
             band_index, header_index = index, index + 1
             break
-        if _has_token(cells, field_tokens):
+        if has_token(cells, field_tokens):
             header_index = index
             break
         if (filled <= _MAX_BAND_LABELS
@@ -855,8 +855,8 @@ def _discover_mapping_sheet(ws, disc: DiscoveryConfig, config: ExtractorConfig,
                  f"{ELIMINATION_NOTE} (stage and standard are each named by another band's "
                  "own evidence; it is the one band left, left of both)"
                  for g in groups if g.evidence == "elimination")
-    if not _has_token([normalize(c) for c in header],
-                      disc.roles.get("source", {}).get(Role.FIELD_NAME.value, [])):
+    if not has_token([normalize(c) for c in header],
+                     disc.roles.get("source", {}).get(Role.FIELD_NAME.value, [])):
         notes.append("header row carries no field-name synonym; field_name unresolved")
     resolved_bands: list[BandProfile] = []
     for band in bands:
@@ -920,7 +920,7 @@ def _bands_from_band_row(ws, band_row: list, band_row_number: int, last_col: int
             end = labels[position + 1][0] - 1
         else:
             end = max(last_col, col)
-        layer = _band_layer(label, disc.band_tokens)
+        layer = band_layer(label, disc.band_tokens)
         if layer is None:
             layer = "source" if position == 0 else "rules"
         bands.append(BandProfile(layer=layer, col_start=col, col_end=end, label=label))

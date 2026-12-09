@@ -16,7 +16,6 @@ from openpyxl import Workbook
 from acfc_shapes.pair1 import alias_golden_iig
 from codegen import cli
 from codegen.config import load_config
-from conftest import with_dml
 from multi_table_golden import golden_rows, load_golden
 from test_m4_acceptance import (
     FULL_DEVIATIONS,
@@ -277,7 +276,7 @@ def pair1_scorecard(pair1_config, pair1_spec, tmp_path_factory):
     """The pair-1 framework run of test_m4_acceptance (DML on) and the aliased
     golden it is pinned against."""
     tmp = tmp_path_factory.mktemp("pair1_scorecard")
-    cli._generate_feed(pair1_spec, _scoped(with_dml(pair1_config), tmp), dry_run=True,
+    cli._generate_feed(pair1_spec, _scoped(pair1_config, tmp), dry_run=True,
                        skip_tests=True, output_mode="framework",
                        conventions_profile="acfc_prx", iig_template="iig_v2")
     generated = tmp / "out" / pair1_spec.feed_slug / "framework" / (

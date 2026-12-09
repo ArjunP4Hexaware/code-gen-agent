@@ -20,6 +20,7 @@ import {
 import { ModelUsageList } from "../components/ModelUsage";
 import { NeedsAnswersPanel, type AnswersPayload } from "../components/NeedsAnswersPanel";
 import { InputsNeededBanner } from "../components/InputsNeededBanner";
+import { ClusteringField } from "../components/ClusteringField";
 import { EnvironmentSelector } from "../components/EnvironmentSelector";
 import { OUTPUT_COPY, OutputSelector } from "../components/OutputSelector";
 import { PairingLines, SelectionTrace } from "../components/SelectionTrace";
@@ -318,7 +319,7 @@ export function ModesPage({
     }
   };
   const chooseGenerationOption = async (
-    knob: keyof GenerationOptions,
+    knob: Exclude<keyof GenerationOptions, "cluster_columns">,
     value: string,
   ) => {
     if (!genOptions) return;
@@ -327,6 +328,8 @@ export function ModesPage({
       iig_template: genOptions.iig_template.selected,
       playbook_template: genOptions.playbook_template.selected,
       pipeline_orchestrator: genOptions.pipeline_orchestrator?.selected ?? null,
+      // post241: every POST carries the clustering choice (null would reset it)
+      cluster_columns: genOptions.cluster_columns?.selected ?? null,
       [knob]: value === "" ? null : value,
     };
     try {
@@ -334,6 +337,22 @@ export function ModesPage({
       setStatus(await api.demoStatus());
     } catch (e) {
       setError(e);
+    }
+  };
+  // post241: the liquid-clustering lines; the backend's 400 reason comes back as text
+  const chooseClustering = async (lines: string[] | null): Promise<string | null> => {
+    if (!genOptions) return null;
+    try {
+      setGenOptions(await api.setGenerationOptions({
+        conventions_profile: genOptions.conventions_profile.selected,
+        iig_template: genOptions.iig_template.selected,
+        playbook_template: genOptions.playbook_template.selected,
+        pipeline_orchestrator: genOptions.pipeline_orchestrator?.selected ?? null,
+        cluster_columns: lines,
+      }));
+      return null;
+    } catch (e) {
+      return e instanceof Error ? e.message : String(e);
     }
   };
   // M3/M6: the optional Vendor Data Dictionary — any listed workbook can be
@@ -955,6 +974,14 @@ export function ModesPage({
                     );
                   })}
                 </div>
+              ) : null}
+              {genOptions?.cluster_columns ? (
+                <ClusteringField
+                  selected={genOptions.cluster_columns.selected}
+                  maxColumns={genOptions.cluster_columns.max_columns}
+                  disabled={running}
+                  onApply={chooseClustering}
+                />
               ) : null}
               {status && !running ? (
                 <label className="hint" style={{ display: "block", marginTop: 12 }}

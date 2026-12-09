@@ -4,6 +4,44 @@ What each version marker changes for a run inside ACFC. Newest first. Values tha
 must not enter git (storage account, containers, notebook names, status sets) are
 named by field only — see `docs/acfc/OVERLAY_FIELDS.md`.
 
+## 0.5.8.post243 — 2026-12-09 (D4(c) public names, D5 tracker #12 / #9 / #10, D3 corpus, the notebook-header fix)
+
+- **D4(c):** no src module imports another module's private name (60 names made public,
+  14 clashing ones qualified; `tests/test_no_private_cross_imports_d4c.py`,
+  `tools/check/private_imports.py`). After the rebase onto post241, three calls in
+  `layout/resolve.py` still used the old `_feed_get` / `_feed_set` names - renamed.
+- **D5 (tracker #12, #9, #10):** STGDELTA TGT_DATA_TYPE as base types (`tgt_data_type_style:
+  base`); fixed-width feeds as CSV + `|` (`fixed_width_src_format`, `fixed_width_delimiter`,
+  `fixed_width_citation` required) - knobs off in config.yaml, on in the ACFC overlay; a
+  stated delimiter is never replaced.
+- **D3 Phase 0 (tests only):** `tests/shape_corpus.py` + `tests/test_shape_corpus.py`.
+- **The unified agent's crash:** no tracked .py holds the notebook header line literally
+  (a Databricks Git folder stored `emit/notebook_files.py` as a notebook); BUG_FIX_LOG.
+18-pair check vs post241: same outcomes; 59 workbooks / 20 reports / 3 manifests moved
+(STGDELTA types, fixed-width format + delimiter), no DDL. Notebook mode: same outcomes, 10
+notebooks moved the same way. Suites: `.venv` 2996 passed, `.venv-d1` 2617, 15 min.
+Deployed: not yet.
+
+## 0.5.8.post242 — 2026-12-09 (D4(d): the dead RFC emitter and the retired dml config removed)
+
+`emit/rfc.py` and its tests deleted; `DmlConfig` / `Config.dml` / the profiles' `emit_dml`
+removed; an overlay that still sets them loads (`config._drop_retired`, one stderr notice).
+No output change. Shipped together with post243.
+
+## 0.5.8.post241 — 2026-12-09 (liquid clustering on chosen columns)
+
+A tester's Feedback suggestion (staging, 2026-12-08), built on Soham's yes: the data
+engineer may choose liquid-clustering columns in place of `CLUSTER BY AUTO` - a run choice
+(App Advanced options "Liquid clustering columns", `generate --cluster-by`). One rule per
+line: `TABLE: A, B` (bare or three-part name, the reject table too) or `A, B` (every table
+that has all of them). Each column must be the table's own and among its first
+`conventions.cluster_stats_columns` (32, Delta's statistics); at most
+`conventions.cluster_columns_max` (4, Databricks' limit) per rule. Applied =
+`ddl_cluster_by_chosen`, refused = `ddl_cluster_by_refused` (AUTO kept); a rule that reaches
+no table = a NOTE + one non-blocking INPUT_NEEDED `run.cluster_by[<n>]`. No choice = no
+change: 18-pair check same outcomes, no DDL or workbook moved. Suites: `.venv` 2974 + the one
+stub fixed, `.venv-d1` 2596. Shipped together with post243.
+
 ## 0.5.8.post240 — 2026-12-08 ("Open in Databricks" on the DDL and its test cases)
 
 Venu's "run the DDL tests from the App", option 1 (Soham, 2026-12-08, after Saswata's

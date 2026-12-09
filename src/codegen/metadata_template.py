@@ -33,7 +33,7 @@ _PATH_TOOLTIP = ("synthetic path shape from the template ({citation}); the real 
 
 
 def _cell(value, badge: str, tooltip: str | None = None) -> dict:
-    from codegen.metadata_sheet import _cell as base_cell
+    from codegen.metadata_sheet import sheet_cell as base_cell
 
     return base_cell(value, badge, tooltip)
 
@@ -84,7 +84,7 @@ def _derive(tpl: MetadataTemplateConfig, tab: str, cells: dict, context: dict) -
     return cells
 
 
-def _source_value(feed: FrdFeed) -> str:
+def source_value(feed: FrdFeed) -> str:
     """The {source} token: the SOURCE cell's value; '' when the FRD states no
     source (the docx reader's 'unstated' is a placeholder, never a name)."""
     return str(_source_cell(feed)["value"] or "").strip()
@@ -119,7 +119,7 @@ _CORPUS_OVER = frozenset({"synthetic", "from_standards", "needs_template"})
 _PATTERNS_REPORT = "tools/iig_fill_rate.py --patterns, D1 post44"
 
 
-def _corpus_key(values: dict[str, str], key: str) -> str | None:
+def corpus_key(values: dict[str, str], key: str) -> str | None:
     """The entry for ``key`` (case-insensitive), else the "*" fallback."""
     found = next((v for k, v in values.items() if k.lower() == key.lower()), None)
     return found if found is not None else values.get("*")
@@ -140,7 +140,7 @@ def _corpus(tpl: MetadataTemplateConfig, tab: str, cells: dict, context: dict) -
         where = f" ({rule.by} {key!r})" if rule.by else ""
         if rule.by == "notebook_kind" and context.get("notebook_rule"):
             where += f"; {context['notebook_rule']}"   # which notebook rule fired
-        shape = rule.value if rule.by is None else _corpus_key(rule.values, key)
+        shape = rule.value if rule.by is None else corpus_key(rule.values, key)
         if shape is None:
             filled = ", ".join(k for k in rule.values if k != "*")
             cell = _cell("", "synthetic", f"decided blank — the IIG corpus fills {header} only "
@@ -151,10 +151,10 @@ def _corpus(tpl: MetadataTemplateConfig, tab: str, cells: dict, context: dict) -
                 f"for {filled} only ({rule.share}; {_PATTERNS_REPORT})")
             cells[header] = cell
             continue
-        share = _corpus_key(rule.shares, key) if rule.by and rule.shares else None
+        share = corpus_key(rule.shares, key) if rule.by and rule.shares else None
         share = share or rule.share
         tokens_map = {**tpl.corpus_tokens, **context}
-        per_lob = _corpus_key(rule.per_lob, key) if rule.per_lob else None
+        per_lob = corpus_key(rule.per_lob, key) if rule.per_lob else None
         if per_lob is not None and context.get("lob_fanout"):
             _corpus_per_lob(tab, header, cells, rule, per_lob, where, tokens_map)
             continue
@@ -192,10 +192,10 @@ def _fill_tokens(shape: str, tokens_map: dict) -> str:
 def _corpus_alternative(rule, key: str, tokens_map: dict) -> str:
     """Rule 2: the NOTE's alternative shape for the row's key (the short
     corpus form) — named with its share, never written."""
-    alternative = _corpus_key(rule.alternatives, key) if rule.alternatives else None
+    alternative = corpus_key(rule.alternatives, key) if rule.alternatives else None
     if not alternative:
         return ""
-    share = _corpus_key(rule.alternative_shares, key) if rule.alternative_shares else None
+    share = corpus_key(rule.alternative_shares, key) if rule.alternative_shares else None
     return (f"; alternative (the short corpus form): {_fill_tokens(alternative, tokens_map)!r}"
             + (f" ({share})" if share else "") + " — not written")
 
@@ -255,7 +255,7 @@ def _owed(tpl: MetadataTemplateConfig, tab: str, cells: dict, faq,
             cells[header] = cell
             continue
         if answer is not None and answer.source != "unknown" and str(answer.value).strip():
-            from codegen.metadata_sheet import _faq_cell as base
+            from codegen.metadata_sheet import faq_cell as base
 
             cells[header] = base(answer, f"{rule.question} — answered")
             if chosen is not None and chosen[0] == "profile":
@@ -283,7 +283,7 @@ def _owed(tpl: MetadataTemplateConfig, tab: str, cells: dict, faq,
                      ("iig_owed", f"INPUT_NEEDED feeds.<feed>.{label}: under "
                       f"inputs.feeds.<feed> with generate --answers, or the load-pattern FAQ "
                       f"{name}"))
-        default = _owed_default(rule, {**tpl.corpus_tokens, **(context or {})})
+        default = owed_default(rule, {**tpl.corpus_tokens, **(context or {})})
         if default and not is_placeholder(default) and _profile_default(rule):
             # post61: a profile default (the overlay's value) — written, no
             # NOTE (no gate flag); the CLI's NOTE line / the App say it is
@@ -325,7 +325,7 @@ def run_date() -> str:
     return (os.environ.get("CODEGEN_RUN_DATE") or "").strip() or datetime.date.today().isoformat()
 
 
-def _owed_default(rule, tokens: dict) -> str:
+def owed_default(rule, tokens: dict) -> str:
     """The owed rule's default with its tokens filled ('' when a token has no
     value; a placeholder stays a placeholder). post81: {run_date} is always known."""
     if not rule.default:
@@ -359,7 +359,7 @@ def owed_questions(tpl: MetadataTemplateConfig, faq,
                 continue
             if rule.per_flow:
                 # rule 1: one input per flow row (the template's pipeline roles)
-                for flow in dict.fromkeys(_ROLE_FLOWS.get(r.role, r.role)
+                for flow in dict.fromkeys(ROLE_FLOWS.get(r.role, r.role)
                                           for r in tpl.pipeline_roles):
                     answer = (getattr(faq, f"{rule.faq}_{flow}", None)
                               if faq is not None else None)
@@ -372,7 +372,7 @@ def owed_questions(tpl: MetadataTemplateConfig, faq,
             if _answered(answer):
                 continue
             if _profile_default(rule) and not is_placeholder(rule.default):
-                value = _owed_default(rule, {**tpl.corpus_tokens, **(tokens or {})})
+                value = owed_default(rule, {**tpl.corpus_tokens, **(tokens or {})})
                 if value and not is_placeholder(value):
                     continue        # post61: written with the profile's value
                 if tokens is None and _DERIVED_TOKEN_RE.search(str(rule.default)):
@@ -380,7 +380,7 @@ def owed_questions(tpl: MetadataTemplateConfig, faq,
             question = rule.question
             if rule.default:
                 # post59: a proposal, never written until chosen
-                value = _owed_default(rule, {**tpl.corpus_tokens, **(tokens or {})})
+                value = owed_default(rule, {**tpl.corpus_tokens, **(tokens or {})})
                 if value and not is_placeholder(value):
                     question += f" — proposed {value!r} (template {rule.default!r})"
                 elif is_placeholder(rule.default):
@@ -556,7 +556,7 @@ class _TableGroup:
         return any(s.segment == "Detail" for s in self.segments)
 
 
-def _table_groups(spec: ResolvedFeedSpec) -> list[_TableGroup]:
+def table_groups(spec: ResolvedFeedSpec) -> list[_TableGroup]:
     """Rule 1 over the resolved segments: one group per distinct stage
     (catalog, schema, table), first-seen order. A group's standard table is
     its segments' (the segmented dialect), else — for a feed with ONE table —
@@ -683,7 +683,7 @@ def notebook_paths(tpl: MetadataTemplateConfig,
     (codegen.emit.notebook_env), the same cells as the workbook's."""
     from codegen.emit.notebook_env import LANDING_TAB, PATHS
 
-    stage = _detail_group(_table_groups(spec)).stage
+    stage = _detail_group(table_groups(spec)).stage
     tpl = with_path_family(tpl, spec.feed_id, spec.source_system)
     cells = _paths(tpl, LANDING_TAB, _LandingOnly(spec.landing_location), stage.table,
                    _reject_table(tpl, spec, stage.table))
@@ -711,7 +711,7 @@ def _group_audit(group: _TableGroup, spec: ResolvedFeedSpec,
                          group.fields)
 
 
-def _feed_files(spec: ResolvedFeedSpec, config: Config) -> list[FeedFile]:
+def feed_files(spec: ResolvedFeedSpec, config: Config) -> list[FeedFile]:
     """Rule 2: the resolver's files, else the spec's patterns expanded now."""
     if spec.files:
         return list(spec.files)
@@ -722,7 +722,7 @@ def _feed_files(spec: ResolvedFeedSpec, config: Config) -> list[FeedFile]:
     return files
 
 
-def _wildcarded(pattern: str, tpl: MetadataTemplateConfig) -> str:
+def wildcarded(pattern: str, tpl: MetadataTemplateConfig) -> str:
     """A stated pattern as the framework writes it: each date placeholder of
     ``file_pattern_wildcards`` (longest first, not inside a word) -> '*'."""
     for token in sorted(tpl.file_pattern_wildcards, key=len, reverse=True):
@@ -757,7 +757,7 @@ def _feed_lob(tpl: MetadataTemplateConfig, tab: str, lobs: list[str], why: str) 
     return feed_lob_cell(lobs, why, tab)
 
 
-def _file_lob_cell(tpl: MetadataTemplateConfig, tab: str, file, spec: ResolvedFeedSpec) -> dict:
+def file_lob_cell(tpl: MetadataTemplateConfig, tab: str, file, spec: ResolvedFeedSpec) -> dict:
     """An ADLS row's LOB (2026-10-14, D1 pair_12): the file's own LOB (a LOB
     token expanded, or keyed by the FRD LOB table / the lob_reference / an
     answer — the NOTE names the source); a file the table keys to no single
@@ -788,7 +788,7 @@ def _schema_drift_cell(tpl: MetadataTemplateConfig, feed_id: str | None = None) 
     """ADLS SCHEMA_DRIFT_FLAG by the feed family's convention (2026-10-09):
     the pair-1 (PRX) family 'N', the SD / CAQH-style family 'Y'; post70: a
     ``feed_overrides.<feed>.schema_drift_flag`` wins for its feed."""
-    override = _feed_override(tpl, feed_id)
+    override = feed_override(tpl, feed_id)
     if override is not None and override.schema_drift_flag:
         value = override.schema_drift_flag
         return _cell(value, "synthetic", _TEMPLATE_TOOLTIP.format(
@@ -811,7 +811,7 @@ def _generalized_pattern(files: list[FeedFile], tpl: MetadataTemplateConfig,
     wild = []
     for template in dict.fromkeys(f.template for f in files):
         token = lob_token(template, tokens)
-        wild.append(_wildcarded(template.replace(token, "*") if token else template, tpl))
+        wild.append(wildcarded(template.replace(token, "*") if token else template, tpl))
     if len(wild) == 1:
         return wild[0]
     split = [(str(PurePosixPath(p).with_suffix("")), PurePosixPath(p).suffix) for p in wild]
@@ -861,7 +861,7 @@ def _key_cell(tab: str, config, spec, faq, tpl: MetadataTemplateConfig, table: s
     from pathlib import Path
 
     from codegen import primary_key
-    from codegen.metadata_sheet import _REFRESH_TYPE_BY_STRATEGY
+    from codegen.metadata_sheet import REFRESH_TYPE_BY_STRATEGY
 
     profile = config.conventions.get(None)
     corpus = primary_key.corpus_keys(list(profile.pipeline_name_corpus), Path("."))
@@ -872,10 +872,10 @@ def _key_cell(tab: str, config, spec, faq, tpl: MetadataTemplateConfig, table: s
     option = str(getattr(strategy, "value", strategy) or "")
     return primary_key.key_cell(tab, target, spec, faq, offer,
                                 merge=primary_key.merge_load(strategy),
-                                load_option=_REFRESH_TYPE_BY_STRATEGY.get(option, option))
+                                load_option=REFRESH_TYPE_BY_STRATEGY.get(option, option))
 
 
-def _primary_key(fields: list[SttmField], layer: str) -> list[str]:
+def primary_key_columns(fields: list[SttmField], layer: str) -> list[str]:
     """The band's Primary Key columns (step 1: SttmField.primary_key, the
     Standard band's own when it differs)."""
     if layer == "stage":
@@ -1119,8 +1119,8 @@ def _path_tooltip(tpl: MetadataTemplateConfig, tab: str, header: str, pattern: s
             "assigned at deployment")
 
 
-def _object_name(pattern: str, tokens: list[str] | None = None,
-                 bound: list[str] | None = None) -> str:
+def object_name(pattern: str, tokens: list[str] | None = None,
+                bound: list[str] | None = None) -> str:
     """The pattern's name: extension and wildcards removed, then (first
     real-row scorecard) every TRAILING segment made only of date / time tokens
     (``object_name_strip_tokens``: 'demographics_YYYY_MM.csv' -> 'demographics').
@@ -1150,7 +1150,7 @@ def _feed_key(feed: FrdFeed, spec: ResolvedFeedSpec | None) -> str:
     return normalize_feed_name(feed.feed_name)
 
 
-def _feed_override(tpl: MetadataTemplateConfig, feed_id: str | None):
+def feed_override(tpl: MetadataTemplateConfig, feed_id: str | None):
     """The template's ``feed_overrides`` entry for ``feed_id`` (None: none)."""
     if not feed_id:
         return None
@@ -1169,7 +1169,7 @@ def path_family(tpl: MetadataTemplateConfig, feed_id: str | None,
     ``feed_overrides.<feed>.path_family``, else the longest
     ``path_family_by_source`` key that begins the FRD's source, else the
     template's own path_patterns (``default``)."""
-    override = _feed_override(tpl, feed_id)
+    override = feed_override(tpl, feed_id)
     if override is not None and override.path_family is not None:
         return override.path_family, f"feed_overrides.{feed_id}.path_family"
     matches = [k for k in tpl.path_family_by_source if _source_starts_with(source, k)]
@@ -1215,7 +1215,7 @@ def _prefix_middle(pattern: str, tokens: list[str] | None, bound: list[str] | No
     while (match := leading.match(stem)) is not None and match.end() > 0:
         stem = stem[match.end():]
     core = stem.split("*", 1)[0].rstrip("_-. ")
-    core = _object_name(core, tokens, bound) if core else core
+    core = object_name(core, tokens, bound) if core else core
     return f"*{core}*" + (f"{dot}{ext}" if ext else "")
 
 
@@ -1232,7 +1232,7 @@ def _src_file_name_cell(tpl: MetadataTemplateConfig, pattern: str, stated: str,
     extension (prefix_middle)."""
     from codegen.input_choices import STYLES
 
-    override = _feed_override(tpl, feed_id)
+    override = feed_override(tpl, feed_id)
     style = (override.src_file_name if override is not None and override.src_file_name
              else tpl.family_conventions.src_file_name)
     why = (f"feed_overrides.{feed_id}.src_file_name: {style}"
@@ -1257,8 +1257,8 @@ def _src_file_name_cell(tpl: MetadataTemplateConfig, pattern: str, stated: str,
         return _cell(value, badge, f"stated {stated!r} — '*' + the name core + '*' + the "
                                    f"extension ({why})")
     if style == "prefix_star":
-        value = _object_name(pattern, tpl.object_name_strip_tokens,
-                             tpl.object_name_bound_tokens) + "*"
+        value = object_name(pattern, tpl.object_name_strip_tokens,
+                            tpl.object_name_bound_tokens) + "*"
         return _cell(value, badge, f"stated {stated!r} — the name prefix + '*' ({why})")
     return _cell(pattern, badge, f"stated {stated!r}" if pattern != stated else None)
 
@@ -1294,14 +1294,14 @@ def _unstated_source_cell() -> dict:
     return unstated_source_cell()
 
 
-def _faq_cell(faq, name: str, label: str) -> dict | None:
-    from codegen.metadata_sheet import _faq_cell as base
+def faq_cell(faq, name: str, label: str) -> dict | None:
+    from codegen.metadata_sheet import faq_cell as base
 
     return base(getattr(faq, name, None), label) if faq is not None else None
 
 
 def _process_name(faq) -> dict | None:
-    return _faq_cell(faq, "process_name", "framework process name (load-pattern FAQ)")
+    return faq_cell(faq, "process_name", "framework process name (load-pattern FAQ)")
 
 
 _FREQUENCY_TOKENS = {"daily": "Daily", "weekly": "Weekly", "monthly": "Monthly",
@@ -1358,7 +1358,7 @@ def _run_cadence(feed: FrdFeed, tpl: MetadataTemplateConfig | None) -> tuple[str
     return None
 
 
-def _frequency(feed: FrdFeed, faq, tpl: MetadataTemplateConfig | None = None) -> dict:
+def feed_frequency_cell(feed: FrdFeed, faq, tpl: MetadataTemplateConfig | None = None) -> dict:
     """FREQUENCY / PIPELINE_FREQUENCY as one framework token (Monthly / Daily
     / Weekly / Yearly) = the PIPELINE RUN cadence (2026-10-08 decision: the SD
     rows are Monthly with files delivered twice a year; CAQH's ingestion
@@ -1368,9 +1368,9 @@ def _frequency(feed: FrdFeed, faq, tpl: MetadataTemplateConfig | None = None) ->
     the FAQ) goes in the tooltip, and when the two differ the cell is flagged
     frequency_delivery_differs with both. No run cadence stated: the delivery
     cadence, as before. No single token -> left open, never guessed."""
-    from codegen.metadata_sheet import _frequency_cell
+    from codegen.metadata_sheet import frequency_cell
 
-    cell = _frequency_cell(feed, faq)
+    cell = frequency_cell(feed, faq)
     raw = str(cell["value"] or "").strip()
     entry = cell["badge_entry"]
     delivery = _frequency_token(raw) if raw else None
@@ -1413,9 +1413,9 @@ def _catalog_cell(config: Config, profile, table, layer: str) -> dict | None:
                      f"{layer} catalog: FRD Target Catalog and Schema label / STTM target "
                      "band catalog column (the DDL's three-part name)"
                      + catalog_mapping_note(table))
-    from codegen.emit.framework import _config_default_catalog
+    from codegen.emit.framework import config_default_catalog
 
-    default = _config_default_catalog(config, profile, layer) if profile is not None else None
+    default = config_default_catalog(config, profile, layer) if profile is not None else None
     if not default:
         return None
     return _cell(default, "synthetic",
@@ -1429,10 +1429,10 @@ def _load_option_cell(strategy, layer_label: str) -> dict:
     through the same map TGT_REFRESH_TYPE uses (metadata_sheet
     ._REFRESH_TYPE_BY_STRATEGY: Truncate and Load -> Overwrite); a mapped
     value keeps the FRD's own text in the tooltip."""
-    from codegen.metadata_sheet import _REFRESH_TYPE_BY_STRATEGY
+    from codegen.metadata_sheet import REFRESH_TYPE_BY_STRATEGY
 
     tooltip = f"FRD Structural Metadata → Load Strategy {layer_label}"
-    option = _REFRESH_TYPE_BY_STRATEGY.get(strategy, strategy)
+    option = REFRESH_TYPE_BY_STRATEGY.get(strategy, strategy)
     if option != strategy:
         tooltip += (f": FRD states {str(strategy)!r} → framework load option {option!r} "
                     "(reference IIG vocabulary)")
@@ -1469,13 +1469,13 @@ def _faq_header_flag_cells(spec: ResolvedFeedSpec, faq) -> dict:
     flags open): the golden's flags there do not follow header / trailer
     SEGMENTS (an open framework question), so nothing is derived. Unstated
     -> open (the data engineer)."""
-    header = _faq_cell(faq, "has_header", "load-pattern FAQ answer")
+    header = faq_cell(faq, "has_header", "load-pattern FAQ answer")
     if not spec.delimiter:
         return {"HEADER_FLAG": header} if header is not None else {}
     cells = {}
     for name, headers in (("has_header", ("HEADER_FLAG", "FILE_HEADER_FLAG")),
                           ("has_trailer", ("FILE_FOOTER_FLAG",))):
-        answer = _faq_cell(faq, name, "load-pattern FAQ answer")
+        answer = faq_cell(faq, name, "load-pattern FAQ answer")
         flag = _YES_NO.get(str(answer["value"]).strip().lower()) if answer else None
         if flag is None:
             continue
@@ -1556,7 +1556,7 @@ def _pipeline_roles(tab, feed, faq, tpl, extra: dict | None = None) -> list[dict
                     f"{role.frequency} for the whole run; each child keeps its feed's "
                     "schedule"))
         else:
-            cells["PIPELINE_FREQUENCY"] = _frequency(feed, faq, tpl)
+            cells["PIPELINE_FREQUENCY"] = feed_frequency_cell(feed, faq, tpl)
         process = _process_name(faq)
         if process is not None:
             cells["APPLICATION_NAME"] = process
@@ -1575,7 +1575,7 @@ def _lob_context(spec: ResolvedFeedSpec | None, config: Config) -> dict:
     the schedule's per-LOB description is offered in its NOTE."""
     if spec is None:
         return {}
-    lobs = list(dict.fromkeys(f.lob for f in _feed_files(spec, config) if f.lob))
+    lobs = list(dict.fromkeys(f.lob for f in feed_files(spec, config) if f.lob))
     return {"lob_fanout": "yes" if len(lobs) > 1 else "",
             "lob_list": ", ".join(lobs) if len(lobs) > 1 else ""}
 
@@ -1590,7 +1590,7 @@ def _pipeline_schedule(tab, feed, config, spec, faq, tpl) -> list[dict]:
             header: _cell(value, "synthetic", _TEMPLATE_TOOLTIP.format(citation=tpl.citation))
             for header, value in template_row.items() if not header.startswith("_")
         }
-        cells["PIPELINE_FREQUENCY"] = _frequency(feed, faq, tpl)
+        cells["PIPELINE_FREQUENCY"] = feed_frequency_cell(feed, faq, tpl)
         process = _process_name(faq)
         if process is not None:
             cells["APPLICATION_NAME"] = process
@@ -1690,14 +1690,14 @@ def _adls_delta(tab, feed, config, spec, faq, tpl) -> list[dict]:
     SRC_FILE_NAME / LOB / partition, the rest shared."""
     if spec is None:
         return []
-    detail = _detail_group(_table_groups(spec))
+    detail = _detail_group(table_groups(spec))
     fields = detail.fields
     audit = _group_audit(detail, spec, tpl)
     stage = detail.stage
     reject = _reject_table(tpl, spec, stage.table)
     # One row per file pattern ALWAYS (first real-row scorecard): several
     # patterns are never joined with ';' into one cell.
-    files = _feed_files(spec, config)
+    files = feed_files(spec, config)
     if tpl.src_columns_style == "named" and _named_sources(fields):
         src_columns = ",".join(f"{f.source_column}:{f.source_column}" for f in fields)
     elif tpl.src_columns_style in ("positional", "named"):
@@ -1724,14 +1724,14 @@ def _adls_delta(tab, feed, config, spec, faq, tpl) -> list[dict]:
                         + (f" ({f.provenance.sheet} row {f.provenance.row})"
                            if f.provenance else "") for f in coerced[:5])
             + (f" … +{len(coerced) - 5}" if len(coerced) > 5 else ""))
-    key_columns = _primary_key(fields, "stage")
+    key_columns = primary_key_columns(fields, "stage")
     rows = []
     for index, file in enumerate(files, start=1):
-        pattern = _wildcarded(file.pattern, tpl)
+        pattern = wildcarded(file.pattern, tpl)
         cells = {
             "OBJECT_ID": _sequence_cell(index, f"file ({pattern})"),
-            "OBJECT_NAME": (_cell(_object_name(pattern, tpl.object_name_strip_tokens,
-                                               tpl.object_name_bound_tokens),
+            "OBJECT_NAME": (_cell(object_name(pattern, tpl.object_name_strip_tokens,
+                                              tpl.object_name_bound_tokens),
                                   "from_frd",
                                   f"derived from the file pattern {pattern!r} (wildcards, "
                                   "trailing date / time tokens and extension removed)")
@@ -1740,8 +1740,8 @@ def _adls_delta(tab, feed, config, spec, faq, tpl) -> list[dict]:
             "DOMAIN": _cell(feed.domain or "", "from_frd"),
             "SUBDOMAIN": _cell(feed.sub_domain or "", "from_frd"),
             "SOURCE": _source_cell(feed),
-            "FREQUENCY": _frequency(feed, faq, tpl),
-            "LOB": _file_lob_cell(tpl, tab, file, spec),
+            "FREQUENCY": feed_frequency_cell(feed, faq, tpl),
+            "LOB": file_lob_cell(tpl, tab, file, spec),
             "SCHEMA_DRIFT_FLAG": _schema_drift_cell(tpl, spec.feed_id),
             "SRC_FILE_NAME": _src_file_name_cell(
                 tpl, pattern, file.template,
@@ -1763,11 +1763,14 @@ def _adls_delta(tab, feed, config, spec, faq, tpl) -> list[dict]:
             **_recycle_cells(tpl, tab, feed, spec, config, stage.table),
         }
         if config.metadata.claim_type_id_default is not None:
-            from codegen.metadata_sheet import _claim_type_cell
+            from codegen.metadata_sheet import claim_type_cell
 
-            cells["CLAIM_TYPE_ID"] = _claim_type_cell(config)
+            cells["CLAIM_TYPE_ID"] = claim_type_cell(config)
         extension = PurePosixPath(pattern).suffix.lstrip(".")
-        if extension:
+        fixed = _fixed_width_constants(tab, spec, tpl, config, extension)
+        if "SRC_FORMAT" in fixed:
+            cells["SRC_FORMAT"] = fixed["SRC_FORMAT"]
+        elif extension:
             cells["SRC_FORMAT"] = _cell(extension, "from_frd" if feed.file_name_patterns
                                         else "from_sttm", "file pattern extension")
         else:
@@ -1783,6 +1786,8 @@ def _adls_delta(tab, feed, config, spec, faq, tpl) -> list[dict]:
                 lowered=landing.lower() if _lower_inputs(tpl, uri) else None)
         if spec.delimiter:
             cells["SRC_FILE_DELIMITER"] = _cell(spec.delimiter, "from_frd")
+        elif "SRC_FILE_DELIMITER" in fixed:
+            cells["SRC_FILE_DELIMITER"] = fixed["SRC_FILE_DELIMITER"]
         cells.update(_header_flag_cells(spec, faq, tpl))
         no_rejection = frd_states_no_rejection(spec.validation_rules, tpl)
         if spec.not_null_columns and no_rejection is not None:
@@ -1910,12 +1915,12 @@ def _stg_std(tab, feed, config, spec, faq, tpl, profile=None) -> list[dict]:
     stage table, target = its standard table (catalog mapped, step 2)."""
     if spec is None or spec.standard_table is None:
         return []
-    files = _feed_files(spec, config)
+    files = feed_files(spec, config)
     lobs = [f.lob for f in files if f.lob]
     generalized = _generalized_pattern(files, tpl, config.extractor.lob_tokens)
     rows = []
     object_ids: list[tuple[_TableGroup, dict]] = []
-    for group in _table_groups(spec):
+    for group in table_groups(spec):
         if group.standard is None:
             continue
         row = _stg_std_row(tab, feed, config, spec, faq, tpl, profile, group, lobs, generalized)
@@ -1983,7 +1988,7 @@ def _stg_object_id_cell(tpl: MetadataTemplateConfig, group: _TableGroup,
     if len(feeding) == 1:
         (file,) = feeding
         number = files.index(file) + 1
-        pattern = _wildcarded(file.pattern, tpl)
+        pattern = wildcarded(file.pattern, tpl)
         cell = _cell(str(number), "synthetic",
                      f"template constant — OBJECT_ID is per (group, file): the "
                      f"ADLS_DELTA_INGESTION_DETAILS row of the one file that feeds "
@@ -1991,7 +1996,7 @@ def _stg_object_id_cell(tpl: MetadataTemplateConfig, group: _TableGroup,
                      f"stgdelta_object_id: from_file; {citation})")
         cell["badge_entry"]["convention"] = True
         return cell
-    patterns = [_wildcarded(f.pattern, tpl) for f in feeding]
+    patterns = [wildcarded(f.pattern, tpl) for f in feeding]
     listed = ", ".join(patterns[:4]) + (f" … +{len(patterns) - 4}" if len(patterns) > 4 else "")
     cell = _cell("", "needs_template",
                  f"OBJECT_ID is per (group, file) and {len(feeding)} files feed "
@@ -2017,10 +2022,21 @@ def _stg_object_name(tpl: MetadataTemplateConfig, table: str, generalized: str) 
     if convention.stgdelta_object_name == "table_name":
         return _cell(table, "from_sttm", f"the table this row moves (family convention; "
                                          f"{citation})")
-    return _cell(_object_name(generalized, tpl.object_name_strip_tokens,
-                              tpl.object_name_bound_tokens), "from_frd",
+    return _cell(object_name(generalized, tpl.object_name_strip_tokens,
+                             tpl.object_name_bound_tokens), "from_frd",
                  f"the generalized file pattern {generalized!r} (wildcards and extension "
                  f"removed; family convention, {citation})")
+
+
+def _stg_tgt_data_type_cell(tpl: MetadataTemplateConfig, fields, audit) -> dict:
+    """STGDELTA TGT_DATA_TYPE: the STTM's standard types, or (D5 / tracker #12,
+    ``tgt_data_type_style: base``) their base types - 'Decimal' for 'Decimal(17,2)'."""
+    types = [f.standard_datatype or "" for f in fields] + [t for _c, t in audit]
+    if tpl.tgt_data_type_style != "base":
+        return _cell(",".join(types), "from_sttm")
+    return _cell(",".join(_base_type(t) if t else t for t in types), "from_sttm",
+                 "the STTM's standard types, precision dropped (template "
+                 "tgt_data_type_style: base)")
 
 
 def _stg_std_row(tab, feed, config, spec, faq, tpl, profile, group: _TableGroup,
@@ -2042,7 +2058,7 @@ def _stg_std_row(tab, feed, config, spec, faq, tpl, profile, group: _TableGroup,
         "DOMAIN": _cell(feed.domain or "", "from_frd"),
         "SUBDOMAIN": _cell(feed.sub_domain or "", "from_frd"),
         "SOURCE": _source_cell(feed),
-        "FREQUENCY": _frequency(feed, faq, tpl),
+        "FREQUENCY": feed_frequency_cell(feed, faq, tpl),
         "LOB": (_feed_lob(tpl, tab, list(dict.fromkeys(lobs)),
                           "the LOB of the feed's per-LOB files")
                 if lobs else
@@ -2058,9 +2074,7 @@ def _stg_std_row(tab, feed, config, spec, faq, tpl, profile, group: _TableGroup,
         "TGT_TABLE_NAME": _cell(standard.table, "from_frd"),
         "TGT_COLUMN_NAMES": _cell(
             ",".join([f.standard_column for f in fields] + [c for c, _t in audit]), "from_sttm"),
-        "TGT_DATA_TYPE": _cell(
-            ",".join([f.standard_datatype or "" for f in fields] + [t for _c, t in audit]),
-            "from_sttm"),
+        "TGT_DATA_TYPE": _stg_tgt_data_type_cell(tpl, fields, audit),
         "TGT_RJT_TABLE_NAME": _cell(
             reject, "synthetic" if tpl.reject_table_suffix is not None else "from_sttm",
             _TEMPLATE_TOOLTIP.format(citation=tpl.citation)
@@ -2073,7 +2087,7 @@ def _stg_std_row(tab, feed, config, spec, faq, tpl, profile, group: _TableGroup,
             cells[header] = catalog
     if spec.standard_load_strategy:
         cells["TGT_LOAD_OPTION"] = _load_option_cell(spec.standard_load_strategy, "STD")
-    key_columns = _primary_key(fields, "standard")
+    key_columns = primary_key_columns(fields, "standard")
     unknown = tpl.family_conventions.stgdelta_unknown_primary_key
     detail = stage is not None and stage.table == spec.detail_segment.stage_table.table
     key = _key_cell(tab, config, spec, faq, tpl, standard.table, fields, "standard", detail,
@@ -2134,6 +2148,28 @@ def _stated_src_format(spec: ResolvedFeedSpec, tpl: MetadataTemplateConfig,
     source = used.split("source_used:", 1)[1].split(":", 1)[0] if used else "FRD file format"
     return _cell(value, "from_sttm" if used else "from_frd",
                  f"the file pattern has no extension; {source} {text!r} names {value!r}")
+
+
+def _fixed_width_constants(tab: str, spec: ResolvedFeedSpec, tpl: MetadataTemplateConfig,
+                           config: Config, extension: str) -> dict[str, dict]:
+    """D5 / tracker #9 / #10: a fixed-width file's SRC_FORMAT / SRC_FILE_DELIMITER, the
+    template's cited constants (``fixed_width_*``); {} when off or not fixed width. A
+    file-pattern extension that differs from the format is kept in the review note."""
+    if not _is_fixed_width_file(spec, config):
+        return {}
+    why = f"fixed-width file: framework convention ({tpl.fixed_width_citation})"
+    out = {}
+    if tpl.fixed_width_src_format:
+        cell = _cell(tpl.fixed_width_src_format, "synthetic", why)
+        if extension and extension.lower() != tpl.fixed_width_src_format.lower():
+            cell["badge_entry"]["note"] = (
+                f"iig_fixed_width_format:{tab}.SRC_FORMAT — the file pattern's extension "
+                f"{extension!r} differs; a fixed-width file is read as "
+                f"{tpl.fixed_width_src_format!r} ({tpl.fixed_width_citation})")
+        out["SRC_FORMAT"] = cell
+    if tpl.fixed_width_delimiter:
+        out["SRC_FILE_DELIMITER"] = _cell(tpl.fixed_width_delimiter, "synthetic", why)
+    return out
 
 
 def _is_fixed_width_file(spec: ResolvedFeedSpec, config: Config) -> bool:
@@ -2201,7 +2237,7 @@ def _fixed_width_handler(tab, feed, config, spec, faq, tpl) -> list[dict]:
 
 
 def _notebook_details(tab, feed, config, spec, faq, tpl) -> list[dict]:
-    from codegen.metadata_sheet import _refresh_type_cell
+    from codegen.metadata_sheet import refresh_type_cell
 
     rows = tpl.template_rows.get(tab) or [{}]
     out = []
@@ -2217,17 +2253,17 @@ def _notebook_details(tab, feed, config, spec, faq, tpl) -> list[dict]:
             strategy = (spec.standard_load_strategy if layer == "standard"
                         else spec.stage_load_strategy)
             if strategy:
-                cells["TGT_REFRESH_TYPE"] = _refresh_type_cell(
+                cells["TGT_REFRESH_TYPE"] = refresh_type_cell(
                     strategy, "STD" if layer == "standard" else "STG", strategy)
         process = _process_name(faq)
         if process is not None:
             cells["PROCESS_NAME"] = process
         notebook = cells.get("DATABRICKS_NOTEBOOK_NAME")
-        flow = _ROLE_FLOWS.get(template_row.get("_pipeline_role") or "", "")
+        flow = ROLE_FLOWS.get(template_row.get("_pipeline_role") or "", "")
         context = {
             **_row_context(feed, faq, cells, template_row.get("_pipeline_role")),
-            "notebook_kind": _notebook_kind(flow, feed, spec, tpl, config),
-            "notebook_rule": _notebook_rule(flow, _notebook_kind(flow, feed, spec, tpl, config),
+            "notebook_kind": flow_notebook_kind(flow, feed, spec, tpl, config),
+            "notebook_rule": _notebook_rule(flow, flow_notebook_kind(flow, feed, spec, tpl, config),
                                             feed, spec, tpl, config),
             "layer": layer.capitalize(),
             "notebook": notebook["value"] if notebook is not None else "",
@@ -2288,8 +2324,8 @@ def _notebook_path_root(tpl: MetadataTemplateConfig, row: dict) -> dict:
 
 # A pipeline role (pipeline_roles / a row's _pipeline_role) as the corpus
 # patterns report names the flow (tools/iig_fill_rate.py, iig_keys.yaml flow).
-_ROLE_FLOWS = {"file_to_stage": "file_to_stg", "stage_to_standard": "stg_to_std",
-               "grand_master": "grand_master", "master": "master"}
+ROLE_FLOWS = {"file_to_stage": "file_to_stg", "stage_to_standard": "stg_to_std",
+              "grand_master": "grand_master", "master": "master"}
 
 
 def role_frequency(tpl: MetadataTemplateConfig | None, role_or_flow: str) -> str | None:
@@ -2298,7 +2334,7 @@ def role_frequency(tpl: MetadataTemplateConfig | None, role_or_flow: str) -> str
     post177: '' for a ``run`` role the run's feeds leave unresolved (no single
     stated frequency) - the name then carries no frequency code."""
     for role in (tpl.pipeline_roles if tpl is not None else []):
-        if role_or_flow in (role.role, _ROLE_FLOWS.get(role.role)) and role.frequency:
+        if role_or_flow in (role.role, ROLE_FLOWS.get(role.role)) and role.frequency:
             return "" if role.frequency == RUN_FREQUENCY else role.frequency
     return None
 
@@ -2311,13 +2347,13 @@ RUN_UNRESOLVED = "the run's feeds state no single frequency"
 def run_frequency(feeds: list[FrdFeed], faq_for=None,
                   tpl: MetadataTemplateConfig | None = None) -> tuple[str, str] | None:
     """post177: the ONE frequency token every feed of the run states (each
-    feed's FREQUENCY, ``_frequency``: from the FRD / STTM / the user's answers),
+    feed's FREQUENCY, ``feed_frequency_cell``: from the FRD / STTM / the user's answers),
     with where it came from; None when a feed states none or two feeds differ.
     ``faq_for(feed)`` = that feed's load-pattern FAQ (None when absent)."""
     tokens: dict[str, list[str]] = {}
     for feed in feeds:
         faq = faq_for(feed) if faq_for is not None else None
-        value = str(_frequency(feed, faq, tpl)["value"] or "").strip()
+        value = str(feed_frequency_cell(feed, faq, tpl)["value"] or "").strip()
         if not value:
             return None
         tokens.setdefault(value, []).append(feed.feed_name)
@@ -2382,21 +2418,21 @@ def with_run_frequency_from_frd(tpl: MetadataTemplateConfig | None,
     return with_run_frequency(tpl, list(contract.feeds))
 
 
-def _notebook_kind(flow: str, feed: FrdFeed, spec: ResolvedFeedSpec | None,
-                   tpl: MetadataTemplateConfig, config: Config) -> str:
+def flow_notebook_kind(flow: str, feed: FrdFeed, spec: ResolvedFeedSpec | None,
+                       tpl: MetadataTemplateConfig, config: Config) -> str:
     """The notebook a leg runs (D1 post45, patterns_post45 file_to_stg values):
     stg_to_std; else by the file format — fixed_width (a FixedWidthHandler),
     pipe_segmented (a pipe-delimited H / D / T feed: the PIPE_DELIMITED segment
     handler), delimited — with ``_tpl`` when the subdomain is a TPL one
     (``tpl_subdomains``: the TPL_FileInvokeDQDeltaTable variant)."""
-    from codegen.resolve.resolver import _is_fixed_width
+    from codegen.resolve.resolver import is_fixed_width_format
 
     if flow != "file_to_stg":
         return flow
     file_format = (spec.file_format if spec is not None else feed.file_format) or ""
     delimiter = spec.delimiter if spec is not None else feed.delimiter
     segmented = spec.is_segmented if spec is not None else bool(feed.record_segments)
-    if _is_fixed_width(file_format, config):
+    if is_fixed_width_format(file_format, config):
         kind = "fixed_width"
     elif delimiter == "|" and segmented:
         kind = "pipe_segmented"
@@ -2414,7 +2450,7 @@ def _edi_marker(feed: FrdFeed, spec: ResolvedFeedSpec | None,
                 tpl: MetadataTemplateConfig) -> str | None:
     """The text that makes the feed an EDI 834 / proprietary one (its source,
     a file pattern or its name matching ``edi_feed_patterns``); None: not EDI."""
-    texts = [_source_value(feed), feed.feed_name or "",
+    texts = [source_value(feed), feed.feed_name or "",
              *(spec.file_name_patterns if spec is not None else feed.file_name_patterns or [])]
     for text in texts:
         for pattern in tpl.edi_feed_patterns:
@@ -2434,12 +2470,12 @@ def _notebook_rule(flow: str, kind: str, feed: FrdFeed, spec: ResolvedFeedSpec |
         why = (f"an EDI 834 / proprietary feed ({marker!r} matches edi_feed_patterns)"
                if marker else "the file format (no edi_feed_patterns configured)")
         return f"rule: the two-notebook handler form — {why}{tpl_note}"
-    from codegen.resolve.resolver import _is_fixed_width
+    from codegen.resolve.resolver import is_fixed_width_format
 
     file_format = (spec.file_format if spec is not None else feed.file_format) or ""
     segmented = spec.is_segmented if spec is not None else bool(feed.record_segments)
     delimiter = spec.delimiter if spec is not None else feed.delimiter
-    handler_shaped = _is_fixed_width(file_format, config) or (delimiter == "|" and segmented)
+    handler_shaped = is_fixed_width_format(file_format, config) or (delimiter == "|" and segmented)
     why = ("not an EDI 834 / proprietary feed (no source / file pattern / name matches "
            "edi_feed_patterns) — the handler pair is EDI 834's"
            if handler_shaped else "a plain delimited file")
@@ -2456,10 +2492,10 @@ def _row_context(feed: FrdFeed, faq, cells: dict, role: str | None) -> dict:
     stated = getattr(faq, "application_name", None) if faq is not None else None
     application = (str(stated.value).strip() if stated is not None
                    and stated.source != "unknown" and str(stated.value).strip()
-                   else _source_value(feed))
-    freq = str(_frequency(feed, faq)["value"] or "").strip()
-    return {"source": _source_value(feed), "feed": _feed_token(feed, faq)[0],
-            "flow": _ROLE_FLOWS.get(role or "", role or ""),
+                   else source_value(feed))
+    freq = str(feed_frequency_cell(feed, faq)["value"] or "").strip()
+    return {"source": source_value(feed), "feed": _feed_token(feed, faq)[0],
+            "flow": ROLE_FLOWS.get(role or "", role or ""),
             "frequency": str(frequency["value"] or "") if frequency is not None else "",
             "application": application, "freq": freq[:1].upper() + freq[1:].lower(),
             "domain": feed.domain or ""}
@@ -2538,9 +2574,9 @@ def _split_groups(groups: list[_TableGroup], detail: _TableGroup) -> list[_Table
 def _stage_catalog(config: Config, table) -> str:
     if table.catalog:
         return table.catalog
-    from codegen.emit.framework import _config_default_catalog
+    from codegen.emit.framework import config_default_catalog
 
-    return _config_default_catalog(config, config.conventions.get(None), "stage") or ""
+    return config_default_catalog(config, config.conventions.get(None), "stage") or ""
 
 
 def _split_rule(tpl: MetadataTemplateConfig, config: Config, groups: list[_TableGroup],
@@ -2696,7 +2732,7 @@ def _stage_dq_rules(kind: str, tpl: MetadataTemplateConfig, config: Config, feed
         # per feed on the first file's object - never a corpus baseline. NullCheckRule:
         # the detail table's Primary Key + not-null columns; DeDuplicationRule: its
         # Primary Key only (a required column is not unique). Nothing stated = no row.
-        keyed = set(_primary_key(fields, "stage"))
+        keyed = set(primary_key_columns(fields, "stage"))
         if kind == "null_check":
             keyed |= set(spec.not_null_columns)
         columns = [f.stage_column for f in fields if f.stage_column in keyed]
@@ -2832,7 +2868,7 @@ def _stated_key_rules(kind: str, tpl: MetadataTemplateConfig, config: Config,
         columns, _unmatched = sttm_dq_null_columns(spec, fields, tpl)
         why = "the fields the STTM names for the DQ null check"
         if not columns and frd_dq_check(spec.validation_rules, tpl, "null_check"):
-            keyed = set(_primary_key(fields, "stage")) | set(spec.not_null_columns)
+            keyed = set(primary_key_columns(fields, "stage")) | set(spec.not_null_columns)
             columns = [f.stage_column for f in fields if f.stage_column in keyed]
             why = ("the FRD states an incomplete-record rejection; the STTM's key / "
                    "required columns")
@@ -2855,7 +2891,7 @@ def _stated_key_rules(kind: str, tpl: MetadataTemplateConfig, config: Config,
             return [{**_columns_rule(tpl, kind, columns, why,
                                      INPUT_PARAM=_target_fqn_cell(config, stage)),
                      "_per_feed": True}]
-    columns = _primary_key(fields, "stage")
+    columns = primary_key_columns(fields, "stage")
     if columns:
         return [{**_columns_rule(tpl, kind, columns,
                                  "the FRD states a duplicate check; the STTM's Primary Key",
@@ -2923,7 +2959,7 @@ def mandatory_rule_written(spec: ResolvedFeedSpec | None,
     mandatory fields through the DQ rule; Soham, 2026-11-20)."""
     if spec is None or tpl is None or spec.standard_table is None:
         return False
-    return any(_mandatory_columns(spec, tpl, group) for group in _table_groups(spec))
+    return any(_mandatory_columns(spec, tpl, group) for group in table_groups(spec))
 
 
 def _mandatory_error_cell(feed: FrdFeed | None) -> dict:
@@ -3026,14 +3062,14 @@ def _dq_rules(tab, feed, config, spec, faq, tpl) -> list[dict]:  # noqa: C901
     per file (iig_review)."""
     if spec is None or not tpl.dq_rules:
         return []
-    groups = _table_groups(spec)
+    groups = table_groups(spec)
     detail = _detail_group(groups)
-    files = (_feed_files(spec, config) if tpl.rows_per_file_pattern else [None])
+    files = (feed_files(spec, config) if tpl.rows_per_file_pattern else [None])
     rules = [rule for kind in tpl.dq_rules if kind not in _STD_KINDS
              for rule in _stage_dq_rules(kind, tpl, config, feed, spec, groups, detail)]
     rows = []
     for number, file in enumerate(files, start=1):
-        pattern = _wildcarded(file.pattern, tpl) if file is not None else None
+        pattern = wildcarded(file.pattern, tpl) if file is not None else None
         kept = [rule for rule in rules if number == 1 or not rule.get("_per_feed")]
         for index, rule in enumerate(kept, start=1):
             cells = {k: v for k, v in rule.items() if not k.startswith("_")}
@@ -3048,7 +3084,7 @@ def _dq_rules(tab, feed, config, spec, faq, tpl) -> list[dict]:  # noqa: C901
             rows.append(_with_constants(tpl, tab, cells, {}, faq))
     std_kinds = [kind for kind in tpl.dq_rules if kind in _STD_KINDS]
     if std_kinds and spec.standard_table is not None:
-        all_files = _feed_files(spec, config)
+        all_files = feed_files(spec, config)
         for group in groups:
             std_rules = [rule for kind in std_kinds
                          for rule in _std_dq_rules(kind, tpl, group, feed, spec)]
@@ -3064,7 +3100,7 @@ def _dq_rules(tab, feed, config, spec, faq, tpl) -> list[dict]:  # noqa: C901
     return rows
 
 
-def _pick_statuses(statuses: list[str], wanted: list[str]) -> list[str]:
+def pick_statuses(statuses: list[str], wanted: list[str]) -> list[str]:
     lowered = {w.strip().lower() for w in wanted if str(w).strip()}
     return [s for s in statuses if s.lower() in lowered]
 
@@ -3088,13 +3124,13 @@ def email_status_set(tpl: MetadataTemplateConfig, faq,
     rule = tpl.email_status_input
     statuses = [str(r.get("STATUS") or "") for r in tpl.template_rows.get(
         "EMAIL_TEMPLATE_CONFIG") or []]
-    override = _feed_override(tpl, feed_id)
+    override = feed_override(tpl, feed_id)
     if override is not None and override.email_statuses:
-        keep = _pick_statuses(statuses, override.email_statuses)
+        keep = pick_statuses(statuses, override.email_statuses)
         return keep, (f"iig_email_statuses:EMAIL_TEMPLATE_CONFIG.STATUS — the feed's status "
                       f"set (feed_overrides.{feed_id}.email_statuses): {', '.join(keep) or 'none'}"
                       f" (of {', '.join(statuses)})")
-    default = _pick_statuses(statuses, tpl.email_status_default) or None
+    default = pick_statuses(statuses, tpl.email_status_default) or None
     if rule is None:
         return default, (f"iig_email_statuses:EMAIL_TEMPLATE_CONFIG.STATUS — the default "
                          f"status set (email_status_default): {', '.join(default)}"

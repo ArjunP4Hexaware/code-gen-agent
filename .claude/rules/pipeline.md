@@ -60,7 +60,7 @@ bend, working rules, tests) stay in the root `AGENTS.md`. Moved here verbatim fr
   list cell + the i-th line of File Names) only when File Names states as many files;
   else no split; a segmented sheet splits too (post180). **One standard table per
   stage table** (post181, every sheet, `generic._one_standard_table_per_stage`): the
-  DDL / IIG model (`metadata_template._table_groups`) builds one, so a row naming
+  DDL / IIG model (`metadata_template.table_groups`) builds one, so a row naming
   another keeps stage, standard blank + flagged - never silently dropped. An FRD
   target-table cell holding a nested table is read by its table column, never its
   header words.
@@ -101,7 +101,7 @@ bend, working rules, tests) stay in the root `AGENTS.md`. Moved here verbatim fr
 - **A new optional field on a profile / contract model** is serialised only when set (or
   every cached profile and tracked fixture moves - post196's `block_layer`).
 - **A new FrdFeed field the IIG reads must also travel through `ResolvedFeedSpec`**
-  (the resolver copies it, `metadata_sheet._feed_from_spec` rebuilds the feed from the
+  (the resolver copies it, `metadata_sheet.feed_from_spec` rebuilds the feed from the
   spec on the real run path - post214: unit tests on `template_tab_rows` passed while
   the harness left the cell open). Check a new field on a harness run, not only in
   unit tests.
@@ -290,8 +290,9 @@ bend, working rules, tests) stay in the root `AGENTS.md`. Moved here verbatim fr
   Rejection" row = no rule row.
   **`metadata_inserts.sql` and the DML runner notebooks are RETIRED** (post194, Soham
   2026-11-16): never re-add them; the IIG workbook is the framework hand-over. The
-  `dml:` config section and `emit_dml` stay ACCEPTED (an overlay may set them) but
-  nothing reads them.
+  `dml:` config section and `emit_dml` are REMOVED from the model (D4(d), 2026-12-04):
+  an overlay that still sets them loads - `config._drop_retired` drops them with one
+  stderr notice, never an error.
   STGDELTA `SRC_DATA_TYPE` is base types under ACFC (the standard load splits it on
   commas; post193).
 - **Scoring vs prod goldens:** `tools/iig_diff.py --golden <xlsx> --agent <every feed's

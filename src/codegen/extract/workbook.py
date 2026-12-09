@@ -87,7 +87,7 @@ class ContentLayoutDetected(WorkbookParseError):
     flat legacy API) cannot return it — use ``extract_contract``."""
 
 
-def _norm(value: object) -> str:
+def norm_text(value: object) -> str:
     """Lowercase, collapse whitespace runs, strip — the comparison form for
     every header/label/marker in this module."""
     if value is None:
@@ -95,7 +95,7 @@ def _norm(value: object) -> str:
     return re.sub(r"\s+", " ", str(value)).strip().lower()
 
 
-def _text(value: object) -> str | None:
+def cell_text(value: object) -> str | None:
     """Cell value as stripped text; None when empty."""
     if value is None:
         return None
@@ -250,9 +250,9 @@ def _reject_segmented_family(workbook, config: ExtractorConfig, name: str) -> No
     beneath it."""
     labels = config.band_labels
     band_vocabulary = {
-        _norm(labels.source),
-        _norm(labels.stage),
-        _norm(labels.standard),
+        norm_text(labels.source),
+        norm_text(labels.stage),
+        norm_text(labels.standard),
     } | _SOURCE_BAND_VARIANTS
 
     for sheet_name in workbook.sheetnames:
@@ -264,14 +264,14 @@ def _reject_segmented_family(workbook, config: ExtractorConfig, name: str) -> No
             )
         ]
         for index, row in enumerate(rows):
-            found = {v for v in (_norm(c) for c in row) if v in band_vocabulary}
+            found = {v for v in (norm_text(c) for c in row) if v in band_vocabulary}
             if len(found) < 2:
                 continue
             metadata_above = any(
                 r[0] is not None and len(r) > 1 and r[1] is not None for r in rows[:index]
             )
             header_row = rows[index + 1] if index + 1 < len(rows) else ()
-            segment_header = any(_norm(c).startswith("segment") for c in header_row)
+            segment_header = any(norm_text(c).startswith("segment") for c in header_row)
             if metadata_above or segment_header:
                 raise located(SegmentedWorkbookError(
                     f"{name}: sheet {sheet_name!r} matches the segmented (metadata-block"
@@ -340,14 +340,14 @@ def _parse_file_details(workbook, config: ExtractorConfig, name: str,
     for row_number, cells in enumerate(ws.iter_rows(min_row=header_row + 1),
                                        start=header_row + 1):
         row = [c.value for c in cells]
-        texts = [_text(v) for v in row]
+        texts = [cell_text(v) for v in row]
         reason = annotation_reason(texts, file_col, cells)
         if reason is not None:
             # Guidance written into the table is not a file (never an error).
             if skipped is not None:
                 skipped.append(describe(sheet_name, row_number, reason, texts))
             continue
-        vendor, file_name = _text(row[vendor_col]), _text(row[file_col])
+        vendor, file_name = cell_text(row[vendor_col]), cell_text(row[file_col])
         if vendor is None and file_name is None:
             continue
         if vendor is None or file_name is None:
@@ -355,9 +355,9 @@ def _parse_file_details(workbook, config: ExtractorConfig, name: str,
                 f"{sheet_name} row {row_number}: Vendor and FileName must both be present "
                 f"(got vendor={vendor!r}, file_name={file_name!r})"
             ), Coord.in_sheet("STTM", ws, row=row_number), "sttm.value")
-        target = _text(row[target_col]) if target_col is not None else None
+        target = cell_text(row[target_col]) if target_col is not None else None
         rows.append(
-            FileDetailsRow(vendor=vendor, file_name=file_name, frequency=_text(row[freq_col]),
+            FileDetailsRow(vendor=vendor, file_name=file_name, frequency=cell_text(row[freq_col]),
                            target_table=target,
                            target_cell=(f"{sheet_name}!{get_column_letter(target_col + 1)}"
                                         f"{row_number}" if target else None))
@@ -397,9 +397,9 @@ def _parse_version_history(workbook, config: ExtractorConfig, name: str) -> str:
         ), Coord.in_sheet("STTM", ws), "sttm.header")
 
     versions = [
-        _text(row[version_col])
+        cell_text(row[version_col])
         for row in ws.iter_rows(min_row=header_row + 1, values_only=True)
-        if _text(row[version_col]) is not None
+        if cell_text(row[version_col]) is not None
     ]
     if not versions:
         raise located(
@@ -422,10 +422,10 @@ class _Bands:
 
 def _find_bands(ws: Worksheet, config: ExtractorConfig) -> _Bands:
     labels = config.band_labels
-    row1 = [_norm(c) for c in next(ws.iter_rows(min_row=1, max_row=1, values_only=True))]
+    row1 = [norm_text(c) for c in next(ws.iter_rows(min_row=1, max_row=1, values_only=True))]
 
     def _start(label: str) -> int | None:
-        hits = [i for i, v in enumerate(row1) if v == _norm(label)]
+        hits = [i for i, v in enumerate(row1) if v == norm_text(label)]
         if len(hits) > 1:
             raise located(WorkbookParseError(
                 f"{ws.title}: band label {label!r} appears {len(hits)} times in row 1"
@@ -459,8 +459,8 @@ def _find_recycle_column(
     """The per-row Recycle Flag column can sit anywhere — the golden
     workbook parks it beyond the standard band (col R) — so scan the whole
     header row."""
-    prefix = _norm(config.recycle_header_prefix)
-    hits = [i for i, h in enumerate(headers) if _norm(h).startswith(prefix)]
+    prefix = norm_text(config.recycle_header_prefix)
+    hits = [i for i, h in enumerate(headers) if norm_text(h).startswith(prefix)]
     if len(hits) > 1:
         raise located(WorkbookParseError(
             f"{ws.title}: {len(hits)} row-2 headers start with "
@@ -479,13 +479,13 @@ def _resolve_source_headers(
 ) -> dict[str, int]:
     """Map logical column names -> column index within the source band."""
     synonyms = {
-        logical: [_norm(s) for s in names] for logical, names in config.header_synonyms.items()
+        logical: [norm_text(s) for s in names] for logical, names in config.header_synonyms.items()
     }
     resolved: dict[str, int] = {}
     for index in range(*band):
         if index == recycle_col:
             continue
-        header = _norm(headers[index])
+        header = norm_text(headers[index])
         if not header:
             continue
         if header in _SEGMENT_HEADERS:
@@ -528,15 +528,15 @@ def _resolve_table_headers(
     """Map the Schema/TableName/ColumnName/DataType headers of a stage or
     standard band -> column index. Blank spacer columns are skipped; the
     per-row recycle column may sit inside the band's range."""
-    known = [_norm(h) for h in config.table_block_headers]
+    known = [norm_text(h) for h in config.table_block_headers]
     resolved: dict[str, int] = {}
     for index in range(*band):
         if index == recycle_col:
             continue
-        header = _norm(headers[index])
+        header = norm_text(headers[index])
         if not header:
             continue
-        if header.startswith(_norm(config.recycle_header_prefix)):
+        if header.startswith(norm_text(config.recycle_header_prefix)):
             continue
         if header not in known:
             raise located(WorkbookParseError(
@@ -561,7 +561,7 @@ def _parse_bool(
     ws: Worksheet, row_number: int, value: object, kind: str, true_values: tuple[str, ...],
     false_values: tuple[str, ...],
 ) -> bool:
-    normalized = _norm(value)
+    normalized = norm_text(value)
     if normalized in true_values:
         return True
     if normalized in false_values:
@@ -573,7 +573,7 @@ def _parse_bool(
 
 
 def _required_text(ws: Worksheet, row_number: int, value: object, column_name: str) -> str:
-    text = _text(value)
+    text = cell_text(value)
     if text is None:
         raise located(
             WorkbookParseError(f"{ws.title} row {row_number}: {column_name} is empty"),
@@ -607,7 +607,7 @@ def _parse_mapping_sheet(ws: Worksheet, config: ExtractorConfig,
         None,
     )
 
-    audit_markers = tuple(_norm(m) for m in config.audit_source_markers)
+    audit_markers = tuple(norm_text(m) for m in config.audit_source_markers)
     rows: list[MappingRow] = []
     audit: list[AuditRow] = []
     stage_refs: set[tuple[str, str]] = set()
@@ -617,25 +617,26 @@ def _parse_mapping_sheet(ws: Worksheet, config: ExtractorConfig,
     # legacy reader itself reads; the general reader may find it lower).
     first = (sheet_profile.header_row or 2) + 1
     for row_number, row in enumerate(ws.iter_rows(min_row=first, values_only=True), start=first):
-        if all(_text(cell) is None for cell in row):
+        if all(cell_text(cell) is None for cell in row):
             continue
         source_column = row[source_cols["source_column"]]
 
-        if _norm(source_column) in audit_markers:
-            description = _text(row[source_cols["description"]])
+        if norm_text(source_column) in audit_markers:
+            description = cell_text(row[source_cols["description"]])
             audit.append(_parse_audit_row(
                 ws, row_number, row, stage_cols,
-                None if _norm(description) in audit_markers else description))
+                None if norm_text(description) in audit_markers else description))
             continue
 
         source_text = _required_text(ws, row_number, source_column, "source column")
         # Schema / TableName may be blank (first ACFC run): a sheet-wide blank
         # is the extractor's chain to fill, never a mid-parse stop.
-        stage_refs.add((_text(row[stage_cols["schema"]]), _text(row[stage_cols["tablename"]])))
+        stage_refs.add((cell_text(row[stage_cols["schema"]]),
+                        cell_text(row[stage_cols["tablename"]])))
         standard_column = standard_datatype = None
         if standard_cols is not None:
-            standard_refs.add((_text(row[standard_cols["schema"]]),
-                               _text(row[standard_cols["tablename"]])))
+            standard_refs.add((cell_text(row[standard_cols["schema"]]),
+                               cell_text(row[standard_cols["tablename"]])))
             standard_column = _required_text(
                 ws, row_number, row[standard_cols["columnname"]], "standard ColumnName"
             )
@@ -643,7 +644,7 @@ def _parse_mapping_sheet(ws: Worksheet, config: ExtractorConfig,
                 ws, row_number, row[standard_cols["datatype"]], "standard DataType"
             )
 
-        null_check = _norm(row[source_cols["null_check"]])
+        null_check = norm_text(row[source_cols["null_check"]])
         if not null_check:
             raise located(
                 WorkbookParseError(f"{ws.title} row {row_number}: NULL-check cell is empty"),
@@ -655,8 +656,8 @@ def _parse_mapping_sheet(ws: Worksheet, config: ExtractorConfig,
             MappingRow(
                 row_number=row_number,
                 source_column=source_text,
-                description=_text(row[source_cols["description"]]),
-                sample_value=_text(row[source_cols["sample_value"]]),
+                description=cell_text(row[source_cols["description"]]),
+                sample_value=cell_text(row[source_cols["sample_value"]]),
                 source_datatype=_required_text(
                     ws, row_number, row[source_cols["source_datatype"]], "source DataType"
                 ),
@@ -674,9 +675,10 @@ def _parse_mapping_sheet(ws: Worksheet, config: ExtractorConfig,
                 standard_column=standard_column,
                 standard_datatype=standard_datatype,
                 value_spec=(
-                    _text(row[source_cols["value_spec"]]) if "value_spec" in source_cols else None
+                    cell_text(row[source_cols["value_spec"]])
+                    if "value_spec" in source_cols else None
                 ),
-                recycle_text=_text(row[recycle_col]) if recycle_col is not None else None,
+                recycle_text=cell_text(row[recycle_col]) if recycle_col is not None else None,
                 source_col=source_cols["source_column"] + 1,
             )
         )
@@ -734,15 +736,15 @@ def _parse_audit_row(
     ws: Worksheet, row_number: int, row: tuple, stage_cols: dict[str, int],
     description: str | None = None,
 ) -> AuditRow:
-    column = _text(row[stage_cols["columnname"]])
-    if column is None or _norm(column) == "na":
+    column = cell_text(row[stage_cols["columnname"]])
+    if column is None or norm_text(column) == "na":
         raise located(WorkbookParseError(
             f"{ws.title} row {row_number}: audit row carries no stage ColumnName "
             f"(got {column!r}) — audit column identities are unrecoverable"
         ),
             Coord.in_sheet("STTM", ws, row=row_number, col=stage_cols["columnname"] + 1),
             "sttm.audit", role="audit_column")
-    raw_datatype = _text(row[stage_cols["datatype"]]) or ""
+    raw_datatype = cell_text(row[stage_cols["datatype"]]) or ""
     # The legacy MAPPING- reader holds no Config: the profile model's defaults.
     datatype = audit_datatype(column, raw_datatype, None)
     if datatype is None:

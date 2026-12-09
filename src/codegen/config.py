@@ -1582,6 +1582,10 @@ class ConventionsProfileConfig(BaseModel):
     # the clause after the table COMMENT, per layer (e.g. CLUSTER BY AUTO; a
     # layer absent gets none; None = none at all);
     cluster_by: dict[str, str] | None = None
+    # post241: the clause for the data engineer's chosen clustering columns (a run
+    # choice, codegen.clustering), a template over {columns}; None = this profile
+    # refuses a choice (flagged) and keeps cluster_by;
+    cluster_by_columns: str | None = None
     # the stage tables' TBLPROPERTIES, in order (None = none);
     stage_tblproperties: dict[str, str] | None = None
     # an ALTER TABLE ... SET TAGS ('DOMAIN', 'SUBDOMAIN') after each CREATE, from
@@ -1717,11 +1721,6 @@ class ConventionsProfileConfig(BaseModel):
     # behaviour, unchanged).
     require_qualified_names: bool = False
     default_catalog: dict[str, str] = Field(default_factory=dict)
-    # M7 §3: write the SQL Server DML deliverable (config_inserts_<env>.sql +
-    # the runner notebook) next to the IIG. Off by default in every shipped
-    # profile since the IIG-first flow (2026-10-02): the certified IIG workbook
-    # is the deliverable. Both this AND dml.enabled must be true for DML.
-    emit_dml: bool = False
     # IIG-first M3: write <feed>_IIG_REVIEW.xlsx (the review copy) and
     # <feed>_IIG.xlsx (the clean copy) next to config_rows.xlsx, and list them
     # plus both switches in ADDITION.md. Off for the reference profile so its
@@ -1768,6 +1767,15 @@ class ConventionsConfig(BaseModel):
     # columns): a plan id that is a token of the file name gives its LOB. A
     # CLIENT value — set it in an overlay, never here. Empty = no reference.
     lob_reference: dict[str, str] = Field(default_factory=dict)
+    # post241: the run's liquid-clustering choice (codegen.clustering: "TABLE: A, B" or
+    # "A, B" lines) - set by the App's Advanced options / generate --cluster-by, never
+    # here; None = every table keeps its profile's cluster_by.
+    cluster_columns: list[str] | None = None
+    # the most columns one rule may name (None = no limit)
+    cluster_columns_max: int | None = None
+    # a chosen column must be among the table's first N columns (Delta collects
+    # statistics on those only; None = no check)
+    cluster_stats_columns: int | None = None
 
     @model_validator(mode="after")
     def _profile_exists(self) -> ConventionsConfig:
@@ -1911,7 +1919,7 @@ class CorpusCellConfig(BaseModel):
     value: str | None = None
     # 2026-10-14 (D1 post45): + notebook_kind (the flow, the file format and a
     # TPL subdomain: stg_to_std, fixed_width[_tpl], pipe_segmented[_tpl],
-    # delimited[_tpl] — metadata_template._notebook_kind)
+    # delimited[_tpl] — metadata_template.flow_notebook_kind)
     by: Literal["flow", "status", "frequency", "notebook_kind"] | None = None
     values: dict[str, str] = Field(default_factory=dict)
     share: str
@@ -2103,6 +2111,9 @@ class MetadataTemplateConfig(BaseModel):
     src_columns_style: Literal["name_pair", "positional", "named"] = "name_pair"
     # SRC_DATA_TYPE pairs: full types | base types ('Decimal' for Decimal(17,2)).
     data_type_style: Literal["full", "base"] = "full"
+    # D5 / tracker #12 (2026-12-04): STGDELTA TGT_DATA_TYPE full types (the pair-1
+    # golden's 'Decimal(17,2)') | base types ('Decimal'). The DDL is unchanged.
+    tgt_data_type_style: Literal["full", "base"] = "full"
     rows_per_file_pattern: bool = False
     # 2026-10-14 (framework owner's rule 3): FILE_ADLS_INGESTION_DETAILS. "feed" =
     # one row from the FRD landing (shipped); "per_file" = one row per
@@ -2125,6 +2136,14 @@ class MetadataTemplateConfig(BaseModel):
     # Two words, none, or a fixed-width file = blank and flagged as before (fixed width
     # is tracker #9 / #10's question). Empty = off (the extension only).
     src_format_stated_words: list[str] = Field(default_factory=list)
+    # D5 / tracker #9 / #10 (2026-12-04): a FIXED-WIDTH file's ADLS SRC_FORMAT and
+    # SRC_FILE_DELIMITER - the framework reads it as one delimited column and slices it
+    # (ADLS_FIXED_WIDTH_HANDLER). Cited constants: both need fixed_width_citation. None =
+    # off (SRC_FORMAT the extension or blank, the delimiter blank, as before). A delimiter a
+    # document states is never replaced.
+    fixed_width_src_format: str | None = None
+    fixed_width_delimiter: str | None = None
+    fixed_width_citation: str = ""
     reject_table_suffix: str | None = None
     segment_filter_pattern: str | None = None
     # 2026-10-14 (D1 post44 item 5): the corpus's classes from the STTM —
@@ -2380,6 +2399,14 @@ class MetadataTemplateConfig(BaseModel):
         return self
 
 
+    @model_validator(mode="after")
+    def _fixed_width_cited(self):
+        if (self.fixed_width_src_format or self.fixed_width_delimiter) \
+                and not self.fixed_width_citation.strip():
+            raise ValueError("fixed_width_src_format / fixed_width_delimiter are cited "
+                             "constants: set fixed_width_citation")
+        return self
+
 class MetadataConfig(BaseModel):
     model_config = _MODEL_CONFIG
 
@@ -2480,87 +2507,6 @@ class PlaybookTemplateConfig(BaseModel):
     # main_single
     sheet: str = "Main"
     headers: list[str] = Field(default_factory=list)
-
-
-class DmlConnectionTableConfig(BaseModel):
-    """The file connection table AS SPOKEN in the walkthrough (§3) — not
-    printed in the session, so flagged dml_unconfirmed until confirmed."""
-
-    model_config = _MODEL_CONFIG
-
-    name: str = "FILE_CONNECTION_DETAILS"
-    id_column: str = "CONNECTION_ID"
-    description_column: str = "CONNECTION_DESCRIPTION"
-    host_column: str = "HOST_NAME"
-    root_column: str = "ROOT_PATH"
-    source_type_column: str = "SOURCE_TYPE"
-
-
-class DmlTableNameConfig(BaseModel):
-    """One IIG sheet's metadata-DB table, CONFIRMED by its citation (the
-    framework walkthrough or the owners). An IIG tab name is not a table name:
-    Excel cuts tab names at 31 characters."""
-
-    model_config = _MODEL_CONFIG
-
-    table: str
-    citation: str
-
-
-class DmlConfig(BaseModel):
-    """RETIRED (post194, Soham 2026-11-16): ``metadata_inserts.sql`` and the DML
-    runner notebooks are no longer written, so nothing reads this section. It is
-    still ACCEPTED so an overlay that sets it keeps loading; it used to be the SQL
-    Server metadata DB side of that script (``emit_dml`` + ``enabled``). The DB-side
-    knowledge of the retired ``config_inserts_<env>.sql`` lives on here:
-    workbook -> DB value maps, DB expressions for blank cells, DB NULL
-    columns, the described tables and the connection table
-    (docs/acfc/METADATA_DB_SEMANTICS.md)."""
-
-    model_config = _ALIASED_MODEL_CONFIG
-
-    enabled: bool = True
-    environments: list[str] = Field(default_factory=lambda: ["q1", "a2", "prod"])
-    notebook_file_name_pattern: str = "Insert_scripts_config_table_{env}.py"
-    # the metadata DB schema; YAML key ``schema``
-    db_schema: str = Field(default="dbo", alias="schema")
-    # §9 dependency order of the INSERT blocks (retired; tables
-    # absent from the IIG payload are skipped).
-    table_order: list[str] = Field(default_factory=lambda: [
-        "DATA_FACTORY_PIPELINE_SCHEDULE", "FILE_ADLS_INGESTION_DETAILS",
-        "ADLS_DELTA_INGESTION_DETAILS", "STGDELTA_STDDELTA_INGESTION_DET",
-        "ADLS_FIXED_WIDTH_HANDLER", "DATA_QUALITY_RULES", "DATABRICKS_NOTEBOOK_DETAILS",
-        "EMAIL_TEMPLATE_CONFIG", "ALL_FILES_STATIC_INFORMATION"])
-    # Tables the walkthrough described (§2, §5, §7); the others' blocks say so
-    # and raise dml_not_described:<table>.
-    described_tables: list[str] = Field(default_factory=lambda: [
-        "DATA_FACTORY_PIPELINE_SCHEDULE", "FILE_ADLS_INGESTION_DETAILS",
-        "ADLS_DELTA_INGESTION_DETAILS"])
-    # IIG sheet -> its metadata-DB table, CONFIRMED (2026-10-09; the values live
-    # in config.yaml). A sheet not listed inserts into a table named after the
-    # sheet (framework.tables may override) and its block is marked
-    # "-- unconfirmed" (retired).
-    table_names: dict[str, DmlTableNameConfig] = Field(default_factory=dict)
-    # Workbook value -> the value the framework reads, per column: the IIG keeps
-    # what humans hand over, the SQL writes what the DB needs (§1: the framework
-    # selects ACTIVE_FLAG = 'S'; the goldens print 'Y' — §10, UNCONFIRMED).
-    db_value_map: dict[str, dict[str, str]] = Field(default_factory=lambda: {
-        "ACTIVE_FLAG": {"Y": "S"}, "ACTIVE_RULE_FLG": {"Y": "S"}})
-    # A blank / open workbook cell written as this SQL expression (§1: the
-    # audit dates are the GETDATE() of the insert).
-    db_blank_expressions: dict[str, str] = Field(default_factory=lambda: {
-        "CREATED_DATE": "GETDATE()", "UPDATED_DATE": "GETDATE()"})
-    # Columns written NULL in the DB whatever the workbook holds (§2 'not
-    # populating', §7 CLAIM_TYPE_ID 'null only or even NA').
-    db_null_columns: list[str] = Field(default_factory=lambda: [
-        "DAY_OF_SCHEDULE", "UDF2", "UDF3", "UDF4", "UDF5", "ESTIMATED_START_TIME",
-        "COMPLETION_SLA", "RUNTIME_SLA", "CRITICAL_PROCESSING_PERIOD", "CLAIM_TYPE_ID"])
-    connection_table: DmlConnectionTableConfig = DmlConnectionTableConfig()
-    # NAMES of the Databricks secret scope and its keys — never values.
-    secret_scope: str = "metadata-db"
-    jdbc_url_secret: str = "jdbc-url"
-    user_secret: str = "jdbc-user"
-    password_secret: str = "jdbc-password"
 
 
 class PlaybookConfig(BaseModel):
@@ -2818,8 +2764,6 @@ class Config(BaseModel):
     # Optional (M5): the rfc output mode's package layout + playbook templates.
     rfc: RfcConfig = RfcConfig()
     playbook: PlaybookConfig = PlaybookConfig()
-    # Optional (M7): the SQL Server metadata-DB DML deliverable.
-    dml: DmlConfig = DmlConfig()
     # Optional (IIG-first M3): the review / clean IIG workbooks + owner table.
     iig_review: IigReviewConfig = IigReviewConfig()
     combined: CombinedConfig = CombinedConfig()
@@ -2854,6 +2798,33 @@ class Config(BaseModel):
 
 
 _TOP_LEVEL_KEYS = set(Config.model_fields)
+# D4(d) 2026-12-04: the retired DML deliverable's settings (post194 retired the files;
+# nothing read them since). An overlay that still sets them loads - the keys are dropped
+# with one stderr notice, never an error (like the retired output modes).
+_RETIRED_TOP_LEVEL = ("dml",)
+_RETIRED_PROFILE_KEYS = ("emit_dml",)
+_retired_noticed: set[str] = set()
+
+
+def _drop_retired(raw: dict) -> dict:
+    dropped = [k for k in _RETIRED_TOP_LEVEL if k in raw]
+    raw = {k: v for k, v in raw.items() if k not in _RETIRED_TOP_LEVEL}
+    profiles = (raw.get("conventions") or {}).get("profiles")
+    if isinstance(profiles, dict):
+        clean = {}
+        for name, prof in profiles.items():
+            if isinstance(prof, dict) and any(k in prof for k in _RETIRED_PROFILE_KEYS):
+                dropped += [f"conventions.profiles.{name}.{k}"
+                            for k in _RETIRED_PROFILE_KEYS if k in prof]
+                prof = {k: v for k, v in prof.items() if k not in _RETIRED_PROFILE_KEYS}
+            clean[name] = prof
+        raw = {**raw, "conventions": {**raw["conventions"], "profiles": clean}}
+    fresh = [d for d in dropped if d not in _retired_noticed]
+    if fresh:
+        _retired_noticed.update(fresh)
+        print("config: retired key(s) ignored (the DML deliverable is retired): "
+              + ", ".join(fresh), file=sys.stderr)
+    return raw
 
 
 def _deep_merge(base: dict, overlay: dict) -> dict:
@@ -3049,6 +3020,7 @@ def load_config(path: str | Path, overlays: list[str | Path] | None = None) -> C
             "cell_line_labels", {})
         for field_name, labels in approved.items():
             lines[field_name] = list(dict.fromkeys([*(lines.get(field_name) or []), *labels]))
+    raw = _drop_retired(raw)
     unknown = set(raw) - _TOP_LEVEL_KEYS
     if unknown:
         raise ValueError(

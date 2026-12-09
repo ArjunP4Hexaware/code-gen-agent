@@ -56,6 +56,7 @@ class GenerateRun:
         self._fail = fail
         self._report = report
         self.open_items: list[dict] = []        # the manifest's questions
+        self.cluster_flags: list[str] = []      # post241: the feeds' clustering flags
         # post80: each open landing asked ({key, reason, proposal, feed}) — the App
         # lists it as a typed answer (the resolver takes it as a gaps: value)
         self.landing_asked: list[dict] = []
@@ -118,14 +119,14 @@ class GenerateRun:
 
     def held_back(self, pending: list, sttm_path: Path | None = None) -> None:
         """Each held-back feed's lines (QUESTION / UNRESOLVED, blocking)."""
-        from codegen.cli import _pending_feed, _pending_key, _pending_label
+        from codegen.cli import pending_feed, pending_key, pending_label
         from codegen.run_artefacts import sttm_name
 
-        self.open_items += [run_stages.open_item(_pending_label(p), _pending_key(p),
-                                                 feed=_pending_feed(p, self.config))
+        self.open_items += [run_stages.open_item(pending_label(p), pending_key(p),
+                                                 feed=pending_feed(p, self.config))
                             for p in pending]
         sttm = sttm_name(sttm_path)
-        for feed in dict.fromkeys(_pending_feed(p, self.config) for p in pending):
+        for feed in dict.fromkeys(pending_feed(p, self.config) for p in pending):
             if feed:
                 self.excluded.append((sttm, feed, "held back: a blocking question is open"))
 
@@ -148,16 +149,16 @@ class GenerateRun:
         kept in :attr:`errors` and the run goes on (the App)."""
         from codegen import input_choices as choices_mod
         from codegen import owed_inputs as owed_mod
-        from codegen.cli import _input_choices, _key_question, _lob_question
+        from codegen.cli import feed_input_choices, feed_lob_question, key_question
         from codegen.emit.context import TemplateGapError
         from codegen.faq import faq_for_spec, with_faq_answers
 
         self.matched_feed = True
         config = self.config
         index = owed_mod.frd_feed_index(frd_path, spec.feed_id, config)
-        resolved = _input_choices(spec, config, self.inputs, self.choices, index,
-                                  self.output_mode, self.iig_template, self.conventions_profile,
-                                  base=self.base, frd_path=frd_path)
+        resolved = feed_input_choices(spec, config, self.inputs, self.choices, index,
+                                      self.output_mode, self.iig_template, self.conventions_profile,
+                                      base=self.base, frd_path=frd_path)
         self.records[spec.feed_id] = choices_mod.records(resolved)
         faq_answers = {**owed_mod.answers_for(self.inputs, index, spec.feed_id),
                        **choices_mod.faq_answers(resolved)}
@@ -184,6 +185,8 @@ class GenerateRun:
         try:
             result = produce(faq_answers)
             gate = getattr(result, "gate", result)
+            self.cluster_flags += [f for f in (getattr(gate, "flags", None) or [])
+                                   if f.startswith("ddl_cluster_by_")]
             # post155: a table-sourced feed holds its IIG - no IIG input is owed;
             # one NOTE + one non-blocking open line say so instead
             from codegen.emit.framework import is_table_source
@@ -211,13 +214,13 @@ class GenerateRun:
             # LOB lookup keyed to no single LOB. post138 (Soham): asked once, never
             # blocking - unanswered, those LOB cells stay open + flagged and the run
             # generates everything else (PASS_WITH_OPEN_INPUTS)
-            lob_item = None if held else _lob_question(spec, say=self.say)
+            lob_item = None if held else feed_lob_question(spec, say=self.say)
             if lob_item is not None:
                 self.template_items.append(lob_item)
                 self.open_items.append(run_stages.open_item("INPUT_NEEDED", lob_item.key,
                                                             feed=spec.feed_id))
             # post70: a merge load with no key signal — ONE blocking question
-            key_item = None if held else _key_question(
+            key_item = None if held else key_question(
                 spec, config, with_faq_answers(faq_for_spec(spec, config, base_dir=self.base),
                                                faq_answers),
                 self.output_mode, self.iig_template, self.conventions_profile, say=self.say)
@@ -326,10 +329,10 @@ class GenerateRun:
         from codegen.cli import answer_line
         from codegen.layout.answers_template import TemplateItem
         from codegen.metadata_template import landing_question
-        from codegen.owed_inputs import INPUTS_SECTION, _template
+        from codegen.owed_inputs import INPUTS_SECTION, owed_iig_template
 
-        asked = landing_question(_template(self.config, self.output_mode, self.iig_template),
-                                 spec, index)
+        tpl = owed_iig_template(self.config, self.output_mode, self.iig_template)
+        asked = landing_question(tpl, spec, index)
         if asked is None or any(i["key"] == asked[0] for i in self.open_items):
             return
         key, reason, proposal = asked
@@ -344,6 +347,25 @@ class GenerateRun:
         from codegen.output_modes import output_parts
 
         return "framework" in output_parts(self.output_mode or self.config.output.mode)
+
+    def _clustering_unmatched(self) -> None:
+        """post241: a clustering rule (the run's choice) that reached no table of the
+        run - a table name no feed defines, columns no table has: a NOTE line and one
+        non-blocking open item each, so a typo never passes as AUTO unseen."""
+        from codegen import clustering
+        from codegen.cli import answer_line
+
+        if not self.matched_feed or self.crashed:
+            return
+        rules = clustering.rules_of(self.config)
+        lines = list(self.config.conventions.cluster_columns or [])
+        for rule in clustering.unmatched(rules, self.cluster_flags):
+            key = f"run.cluster_by[{lines.index(rule.line) if rule.line in lines else 0}]"
+            what = (f"no table of this run is named {rule.table}" if rule.table
+                    else "no table of this run has all of " + ", ".join(rule.columns))
+            self.say(answer_line("NOTE", key, f"the clustering choice '{rule.line}' "
+                                 f"reached no table: {what} - check the line"))
+            self.open_items.append(run_stages.open_item("INPUT_NEEDED", key))
 
     def _table_source_note(self, spec, index=None) -> None:
         """post155: the feed's source is a database table and table ingestion (the
@@ -479,9 +501,10 @@ class GenerateRun:
         """The outcome and the exit code; the manifest written (and the answers
         template, when ``template_path`` is given)."""
         if template_path is not None:
-            from codegen.cli import _write_template
+            from codegen.cli import write_template
 
-            _write_template(template_path, self.template_items, "generate", merge=True)
+            write_template(template_path, self.template_items, "generate", merge=True)
+        self._clustering_unmatched()
         outcome = run_stages.generate_outcome(
             crashed=self.crashed, hard_failed=self.hard_failed, gate_failed=self.gate_failed,
             open_items=self.open_items)

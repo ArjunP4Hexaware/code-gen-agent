@@ -13,7 +13,7 @@ import pytest
 
 from acfc_shapes import frd as frd_fixtures
 from acfc_shapes.common import docx_bytes, table
-from codegen.extract.extractor import _extension_delimiter
+from codegen.extract.extractor import extension_delimiter
 from codegen.extract.frd_docx import discover_frd, read_docx
 from codegen.layout.model import MockLayoutProvider
 from codegen.layout.resolve import resolve_pair
@@ -229,11 +229,11 @@ def test_runner_sets_aside_only_the_feed_whose_file_question_went_unanswered(tmp
 
 def test_extension_implies_the_delimiter_when_the_format_is_prose(config):
     formats = config.extractor.format_delimiters          # post204: the one config table
-    assert _extension_delimiter("demographics_package_YYYY_MM.csv", formats) == ","
-    assert _extension_delimiter("sd_ind_risk_YYYYMMDD_HHMM.psv", formats) == "|"
-    assert _extension_delimiter("file.tsv", formats) == "\t"
-    assert _extension_delimiter("file.dat", formats) is None
-    assert _extension_delimiter(None, formats) is None
+    assert extension_delimiter("demographics_package_YYYY_MM.csv", formats) == ","
+    assert extension_delimiter("sd_ind_risk_YYYYMMDD_HHMM.psv", formats) == "|"
+    assert extension_delimiter("file.tsv", formats) == "\t"
+    assert extension_delimiter("file.dat", formats) is None
+    assert extension_delimiter(None, formats) is None
 
 
 @pytest.mark.skipif(not (MIDS_FRD.is_file() and MIDS_STTM.is_file()),

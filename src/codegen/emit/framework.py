@@ -146,7 +146,7 @@ def _sanitize_abbrev(slug: str) -> str:
     return re.sub(r"[^A-Za-z0-9]+", "_", slug).strip("_").upper()
 
 
-def _config_default_catalog(config: Config | None, profile, layer: str) -> str | None:
+def config_default_catalog(config: Config | None, profile, layer: str) -> str | None:
     """The catalog chain's last link: the profile's default_catalog, else the
     global conventions.default_catalog (M7.1). 2026-10-14 (post47): the run's
     environment's default_catalog first (codegen.environments)."""
@@ -190,7 +190,7 @@ def _qualify(table, layer: str, profile, spec: ResolvedFeedSpec,
     (provenance config_default); each fallback is a provenance flag;
     nothing is invented."""
     catalog, schema, name = table.catalog, table.schema_name, table.table
-    default = _config_default_catalog(config, profile, layer)
+    default = config_default_catalog(config, profile, layer)
     if not catalog and default:
         catalog = default
         flags.append(f"catalog_from_config:{layer} — {schema}.{name}: no FRD / STTM catalog; "
@@ -380,7 +380,7 @@ def _table_comment(profile, spec, layer: str, table, strategy, layer_label: str,
 def table_definitions(spec: ResolvedFeedSpec, profile, flags: list[str] | None = None,
                       config: Config | None = None) -> list[TableDefinition]:
     """Every table the feed defines, one entry per distinct stage (catalog,
-    schema, table) — ``metadata_template._table_groups`` — in first-seen
+    schema, table) — ``metadata_template.table_groups`` — in first-seen
     order. The single derivation behind the combined CREATE reference text
     AND the metadata inserts' table index (so the two never disagree).
 
@@ -404,12 +404,12 @@ def table_definitions(spec: ResolvedFeedSpec, profile, flags: list[str] | None =
 
     A single-table feed whose Standard band names every stage column as the
     stage band does (pair 1) is therefore exactly the pre-step-6 output."""
-    from codegen.metadata_template import _table_groups
+    from codegen.metadata_template import table_groups
 
     flags = flags if flags is not None else []
     out: list[TableDefinition] = []
     undescribed: list[str] = []         # post140: tables whose band states no Table Description
-    for group in _table_groups(spec):
+    for group in table_groups(spec):
         stage_columns: list[tuple[str, str]] = []
         standard_columns: list[tuple[str, str]] = []
         stage_comments: dict[str, str] = {}
@@ -538,16 +538,27 @@ def _combined_ddl_text(spec: ResolvedFeedSpec, profile, flags: list[str] | None 
     (pair 1's golden). M7: every CREATE is three-part or omitted
     (``_qualify``); None when no block qualifies. ``definitions`` lets the
     caller pass the list it already computed (flags raised once)."""
-    from codegen.emit.emitter import _environment
+    from codegen.emit.emitter import jinja_environment
 
     if definitions is None:
         definitions = table_definitions(spec, profile, flags, config)
     tags = None
     if profile.domain_tags:
         if spec.domain and spec.sub_domain:
-            tags = (_sql_comment(spec.domain), _sql_comment(spec.sub_domain))
+            tags = (sql_comment(spec.domain), sql_comment(spec.sub_domain))
         elif flags is not None:
             flags.append(_tags_blank_flag(spec))
+    from codegen import clustering
+
+    # post241: the data engineer's chosen clustering columns (a run choice)
+    rules = clustering.rules_of(config)
+    stats = config.conventions.cluster_stats_columns if config is not None else None
+
+    def cluster(layer: str, qualified: str, columns) -> str | None:
+        return clustering.clause(qualified, [c for c, *_rest in columns],
+                                 (profile.cluster_by or {}).get(layer), profile, rules,
+                                 flags, stats)
+
     blocks = []
     for layer, banner in (("stage", profile.stage_banner),
                           ("standard", profile.standard_banner)):
@@ -558,24 +569,24 @@ def _combined_ddl_text(spec: ResolvedFeedSpec, profile, flags: list[str] | None 
             comments = dict(block.comments)
             blocks.append({
                 "banner": banner, "qualified": block.qualified,
-                "columns": [(name, dtype, _sql_comment(comments[name]) if name in comments
+                "columns": [(name, dtype, sql_comment(comments[name]) if name in comments
                              else None) for name, dtype in block.columns],
                 "using_prefix": profile.block_using_prefix.get(layer, ""),
-                "table_comment": (_sql_comment(block.table_comment) if block.table_comment
+                "table_comment": (sql_comment(block.table_comment) if block.table_comment
                                   else None),
-                "cluster_by": (profile.cluster_by or {}).get(layer),
+                "cluster_by": cluster(layer, block.qualified, block.columns),
                 "tblproperties": list(((profile.standard_tblproperties if layer == "standard"
                                         else profile.stage_tblproperties) or {}).items()),
                 "tags": tags})
-    blocks += _standard_reject_blocks(definitions, profile, tags, flags)
+    blocks += _standard_reject_blocks(definitions, profile, tags, flags, cluster)
     if not blocks:
         return None
-    template = _environment().get_template("framework/combined_ddl.txt.j2")
+    template = jinja_environment().get_template("framework/combined_ddl.txt.j2")
     return template.render(ddl=profile, blocks=blocks)
 
 
 def _standard_reject_blocks(definitions: list[TableDefinition], profile, tags,
-                            flags: list[str] | None) -> list[dict]:
+                            flags: list[str] | None, cluster=None) -> list[dict]:
     """post212 (tracker #18): one CREATE per standard table for its reject table
     (``profile.standard_reject_table``), after every standard block: named as the IIG's
     STGDELTA TGT_RJT_TABLE_NAME (stage table + suffix) under the standard table's catalog
@@ -599,9 +610,10 @@ def _standard_reject_blocks(definitions: list[TableDefinition], profile, tags,
         out.append({
             "banner": rule.banner, "qualified": qualified, "columns": columns,
             "using_prefix": profile.block_using_prefix.get("standard", ""),
-            "table_comment": (_sql_comment(rule.comment.format(table=standard.qualified))
+            "table_comment": (sql_comment(rule.comment.format(table=standard.qualified))
                               if rule.comment else None),
-            "cluster_by": (profile.cluster_by or {}).get("standard"),
+            "cluster_by": (cluster("standard", qualified, columns) if cluster is not None
+                           else (profile.cluster_by or {}).get("standard")),
             "tblproperties": list((profile.standard_tblproperties or {}).items()),
             "tags": tags})
         if flags is not None:
@@ -710,7 +722,7 @@ def _parse_ddl_statement(statement: str) -> tuple[str, list[tuple[str, str]]]:
     return match.group(1), columns
 
 
-def _sql_comment(text: str) -> str:
+def sql_comment(text: str) -> str:
     # Single-line comment literals (the reference goldens' style): collapse
     # any embedded newlines/whitespace runs, escape quotes. post104: the
     # Databricks SQL escape is a backslash (O\'Connell), as ACFC's prod DDLs
@@ -771,7 +783,7 @@ def _table_creation_text(layer: str, entries: list[tuple[str, str, str]],
     """Render one deployment-team .txt file for a layer's DDL entries.
     M7: under a profile requiring qualified names, an entry whose CREATE is
     not three-part is left out (flagged catalog_unstated:<layer>)."""
-    from codegen.emit.emitter import _environment
+    from codegen.emit.emitter import jinja_environment
 
     flags = flags if flags is not None else []
     descriptions = _description_map(spec)
@@ -780,7 +792,7 @@ def _table_creation_text(layer: str, entries: list[tuple[str, str, str]],
             entries, key=lambda e: (_DDL_PURPOSE_ORDER.get(e[2], 9), e[0])):
         qualified, columns = _parse_ddl_statement(statement)
         if profile is not None and len(qualified.split(".")) < 3:
-            default = _config_default_catalog(config, profile, layer)
+            default = config_default_catalog(config, profile, layer)
             if default:
                 flags.append(f"catalog_from_config:{layer} — {qualified}: no FRD / STTM catalog; "
                              f"provenance config_default (conventions default_catalog[{layer}] "
@@ -802,7 +814,7 @@ def _table_creation_text(layer: str, entries: list[tuple[str, str, str]],
         # (never its name title-cased) and one ddl_comment_blank flag per table
         rendered_columns = [
             {"name": name, "dtype": dtype,
-             "comment": _sql_comment(descriptions[name]) if name in descriptions else None}
+             "comment": sql_comment(descriptions[name]) if name in descriptions else None}
             for name, dtype in columns
         ]
         blank = [name for name, _dtype in columns if name not in descriptions]
@@ -811,7 +823,7 @@ def _table_creation_text(layer: str, entries: list[tuple[str, str, str]],
         tables.append({
             "qualified": qualified,
             "columns": rendered_columns,
-            "table_comment": _sql_comment(
+            "table_comment": sql_comment(
                 f"{purpose.capitalize()} for feed {spec.feed_name}"
                 f"{_source_fragment(spec)}"),
             "location": (_synthetic_location(spec, config, qualified.rsplit(".", 1)[-1],
@@ -819,7 +831,7 @@ def _table_creation_text(layer: str, entries: list[tuple[str, str, str]],
                          if layer == "stage" else None),
             # post119 (codeflow audit #37): escaped as every literal is (a quote
             # in a domain name ended the string literal)
-            "tags": ((_sql_comment(spec.domain), _sql_comment(spec.sub_domain))
+            "tags": ((sql_comment(spec.domain), sql_comment(spec.sub_domain))
                      if spec.domain and spec.sub_domain else None),
         })
     banner_lines = [f"{key}: {value}" for key, value in banner
@@ -827,7 +839,7 @@ def _table_creation_text(layer: str, entries: list[tuple[str, str, str]],
     banner_lines.append("DDL is engineer-run; the agent never creates target "
                         "tables (create_tables: false).")
     banner_lines.extend(extra_banner_lines or [])
-    template = _environment().get_template("framework/table_creation.txt.j2")
+    template = jinja_environment().get_template("framework/table_creation.txt.j2")
     create_statement = (profile or ConventionsProfileConfig()).create_statement
     return template.render(layer=layer, tables=tables, banner_lines=banner_lines,
                            create_statement=create_statement)
@@ -881,14 +893,14 @@ def _config_inserts_workbook(payload: dict, spec: ResolvedFeedSpec,
     from openpyxl.styles import Font
     from openpyxl.utils import get_column_letter
 
-    from codegen.metadata_sheet import _pin_workbook_properties
+    from codegen.metadata_sheet import pin_workbook_properties
 
     dialect = config.framework.sql_dialect
     placeholder = config.framework.id_placeholder
     always_blank = set(config.demo.metadata_sheet.always_blank)
 
     workbook = Workbook()
-    _pin_workbook_properties(workbook)
+    pin_workbook_properties(workbook)
     workbook.remove(workbook.active)
     # Excel's hard per-cell limit is 32,767 characters; a wide feed's INSERT
     # (SRC_COLUMNS/TGT_COLUMN_NAMES lists) can exceed it, so oversize
@@ -1006,10 +1018,10 @@ def emit_framework(
     file_adls = payload["tabs"].get("FILE_ADLS_INGESTION_DETAILS")
     if template_cfg is not None and file_adls is not None and not file_adls["rows"]:
         from codegen.environments import apply_environment
-        from codegen.metadata_sheet import _feed_from_spec
+        from codegen.metadata_sheet import feed_from_spec
         from codegen.metadata_template import file_adls_mft_note
 
-        note = file_adls_mft_note(_feed_from_spec(spec), config, spec,
+        note = file_adls_mft_note(feed_from_spec(spec), config, spec,
                                   apply_environment(template_cfg, config))
         if note is not None:
             flags.append(note)
@@ -1106,6 +1118,13 @@ def emit_framework(
             ddl_names = []
     else:
         ddl_names = []
+        from codegen import clustering
+
+        if clustering.rules_of(config):
+            # post241: the separate layout writes CLUSTER BY AUTO from its templates
+            flags.append(f"{clustering.REFUSED}:{spec.feed_slug} — the run's clustering "
+                         "choice is not written: this conventions profile's DDL layout "
+                         f"({profile.ddl_layout}) takes no chosen columns")
         for layer, entries in (("stage", stage_entries), ("standard", standard_entries)):
             txt_path = framework_dir / f"{spec.feed_slug}_{layer}_table_creation.txt"
             text = _table_creation_text(layer, entries, spec, config, banner,
@@ -1263,7 +1282,7 @@ def _held_iig_artefacts(files, flags, checks, held, empty_by_rule) -> FrameworkA
     )
 
 
-def _review_flow(ddl_list: str, review_name: str, clean_name: str) -> str:
+def review_flow(ddl_list: str, review_name: str, clean_name: str) -> str:
     """The run LOG.md's review flow: IIG -> data engineer review -> CI/CD applies the DDL
     (written only when the combined IIG is; post178: the no-IIG wording went
     with the per-feed ADDITION.md)."""

@@ -1287,6 +1287,8 @@ class GenerationOptionsRequest(BaseModel):
     playbook_template: str | None = None
     # post187: adf (PL_) | workflow (WF_); null = the config's
     pipeline_orchestrator: str | None = None
+    # post241: liquid-clustering lines ("TABLE: A, B" / "A, B"); null / [] = CLUSTER BY AUTO
+    cluster_columns: list[str] | None = None
 
 
 class EnvironmentRequest(BaseModel):
@@ -1333,7 +1335,8 @@ def select_generation_options(req: GenerationOptionsRequest) -> dict:
         _require_runner().select_generation_options(
             conventions_profile=req.conventions_profile, iig_template=req.iig_template,
             playbook_template=req.playbook_template,
-            pipeline_orchestrator=req.pipeline_orchestrator)
+            pipeline_orchestrator=req.pipeline_orchestrator,
+            cluster_columns=req.cluster_columns)
     except LiveRunInProgress as exc:
         raise HTTPException(409, str(exc)) from exc
     except ValueError as exc:

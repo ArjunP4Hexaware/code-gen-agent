@@ -103,13 +103,13 @@ def test_a_layout_split_flag_names_every_renamed_sheet(env, capsys):
     """The per-sheet naming is said, never silent (flag ``feed_names_per_sheet``)."""
     from openpyxl import load_workbook
 
-    from codegen.layout.resolve import _sttm_facts, resolve_workbook, split_frd_feeds_by_sttm
+    from codegen.layout.resolve import layout_sttm_facts, resolve_workbook, split_frd_feeds_by_sttm
 
     config = load_config(CONFIG)
     sttm = env / "STTM_nb_care_mgmt.xlsx"
     fm.build_sttm().save(sttm)
     doc, _wb = resolve_workbook(sttm, config, provider=None, base_dir=REPO)
-    facts = _sttm_facts(doc.profile, load_workbook(sttm), config)
+    facts = layout_sttm_facts(doc.profile, load_workbook(sttm), config)
     frd_path = env / "FRD.docx"
     frd_path.write_bytes(fm.build_frd())
     frd_out = env / "frd.json"

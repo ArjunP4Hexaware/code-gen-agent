@@ -29,6 +29,50 @@ number.
 
 ---
 
+## 0.5.8.post243 — tester report (unified agent Feedback): every run CRASHED on an ImportError
+
+- **Symptom:** "The run didn't finish - ImportError: cannot import name 'notebook_files'
+  from 'codegen.emit'", on the unified agent's copy of CodeGen (post232).
+- **Reproduced:** the Workspace listing of the unified agent's Git folder copy: the module
+  is a NOTEBOOK object there (every other module a FILE); our own sync copy and the Apps
+  store it as a file.
+- **Root cause:** `emit/notebook_files.py`'s docstring held the notebook header line near
+  the top; a Databricks Git folder reads that and stores the .py as a notebook, which
+  Python cannot import.
+- **Change:** `emit/notebook_files.py :: DATABRICKS_HEADER` and `emit/notebook.py ::
+  _DATABRICKS_HEADER` built from two parts, the docstring names the constant; two tests
+  likewise. The value is unchanged.
+- **Reach:** 18-pair check (framework + notebook): no artefact moved by this fix.
+- **Side effects:** none.
+- **Unchanged:** `acfc_run.py` keeps the header - it is a notebook on purpose.
+- **Tests:** `tests/test_no_notebook_marker_post243.py` (no tracked .py holds the line;
+  the emitters' header unchanged) - fails with ONLY notebook_files.py reverted.
+- **Verified:** both suites (2996 / 2617), the 18-pair check (framework + notebook).
+  The unified agent picks it up at its next `refresh.py codegen` (its owner).
+- **Revert:** the two constants back to the literal line.
+- **Deployed:** not yet.
+
+## 0.5.8.post243 — tracker #12, #9, #10: STGDELTA precision; fixed-width as CSV + `|`
+
+- **Symptom:** #12 STGDELTA TGT_DATA_TYPE carried `Decimal(p,s)` where the framework wants
+  the base type; #9 / #10 fixed-width feeds' SRC_FORMAT / delimiter did not match what the
+  framework loads them as.
+- **Root cause / change:** `metadata_template :: _stg_tgt_data_type_cell` (`tgt_data_type_style:
+  base`) and `_fixed_width_constants` (`fixed_width_src_format: CSV`, `fixed_width_delimiter:
+  "|"`, a required `fixed_width_citation`); off in config.yaml (the pair-1 golden unchanged),
+  on in `config/overlays/acfc_env.yaml`. A stated delimiter is never replaced; a differing
+  extension is noted (`iig_fixed_width_format:`).
+- **Reach:** 18-pair check vs post241: outcomes unchanged; 59 workbooks (IIG, review copy,
+  config rows) on pairs 1, 2, 3, 4, 5, 11, 12, 13, 15 + one more; notebook mode 10 notebooks
+  (the stage casts lose the precision, fixed-width reads `sep "|"`).
+- **Side effects:** `test_iig_cheap_misses` pin updated (post193 had kept the precision).
+- **Unchanged:** the DDL (its types keep the STTM's precision), SRC_DATA_TYPE (post193).
+- **Tests:** `tests/test_d5_tracker_9_10_12.py` (13; 6 fail with only metadata_template.py
+  reverted).
+- **Verified:** both suites, the 18-pair check (framework + notebook).
+- **Revert:** delete the three knobs' lines in `config/overlays/acfc_env.yaml`.
+- **Deployed:** not yet.
+
 ## 0.5.8.post239 — profiling: the slowest pair still spent ~27 s per load building rows the trim deletes
 
 - **Symptom:** after post238, pair_03 still took 61 s a run (median pair 4 s); a tester

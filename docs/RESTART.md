@@ -4,7 +4,19 @@ Where the work is now. Update this file at the end of a session; when a block st
 being current, move it to `docs/CLAUDE_HISTORY.md` (rules still in force go to
 `AGENTS.md`, the rules file - `CLAUDE.md` until 2026-11-03). What each version did: `CHANGELOG_ACFC.md`.
 
-## Start here (2026-12-09 - feature = post240 (pushed, NOT deployed); staging = post239 (main a998c22); dev STOPPED on post232)
+## Start here (2026-12-09 - feature = post243; post240 on dev + staging; post243 shipping)
+
+- **2026-12-09 session:** post240 shipped to dev (button checked on a real run) and staging
+  (main 66c3920). post241 = liquid clustering on chosen columns (item -14, Soham's yes);
+  post242 = D4(d); post243 = D4(c) + D5 + D3 Phase 0 + the unified agent's ImportError fix
+  (the three wip branches LANDED - `origin/wip/*` can be deleted). Reply to the clustering
+  submitter: the Feedback page has no reply field and staging has no feedback admins (D9).
+- **NEW REQUEST (Aruna via Soham, 2026-12-09): one FRD + several STTMs -> ONE IIG + ONE DDL.**
+  Not built. Proposal: the run takes several STTMs, each resolved against the FRD, the
+  FRD's table set checked against their union, one combined set named from the FRD,
+  overlaps under `-- CONFLICT`. Waiting on: a real example pair from Aruna (Workspace
+  `frd_sttm_pairs`) and Soham's pick of the output name. The unified-agent tester's "3
+  STTMs" were one STTM uploaded three times (identical cells), not this case.
 
 **Who uses the agent: a data engineer, not a BSA** (the CodeGen Data Engineer Agent;
 AGENTS.md "Purpose") - write App text, review notes and manuals for that reader.

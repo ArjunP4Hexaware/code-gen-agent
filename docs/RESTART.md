@@ -4,203 +4,121 @@ Where the work is now. Update this file at the end of a session; when a block st
 being current, move it to `docs/CLAUDE_HISTORY.md` (rules still in force go to
 `AGENTS.md`, the rules file - `CLAUDE.md` until 2026-11-03). What each version did: `CHANGELOG_ACFC.md`.
 
-## Start here (2026-12-09 - feature = post243; post240 on dev + staging; post243 shipping)
+## Start here (2026-12-09 close - staging + feature = post243; dev STOPPED on post243)
 
-- **2026-12-09 session:** post240 shipped to dev (button checked on a real run) and staging
-  (main 66c3920). post241 = liquid clustering on chosen columns (item -14, Soham's yes);
-  post242 = D4(d); post243 = D4(c) + D5 + D3 Phase 0 + the unified agent's ImportError fix
-  (the three wip branches LANDED - `origin/wip/*` can be deleted). Reply to the clustering
-  submitter: the Feedback page has no reply field and staging has no feedback admins (D9).
-- **NEW REQUEST (Aruna via Soham, 2026-12-09): one FRD + several STTMs -> ONE IIG + ONE DDL.**
-  Not built. Proposal: the run takes several STTMs, each resolved against the FRD, the
-  FRD's table set checked against their union, one combined set named from the FRD,
-  overlaps under `-- CONFLICT`. Waiting on: a real example pair from Aruna (Workspace
-  `frd_sttm_pairs`) and Soham's pick of the output name. The unified-agent tester's "3
-  STTMs" were one STTM uploaded three times (identical cells), not this case.
-- **pair_19 / pair_20 (2026-12-09):** the unified agent's two Feedback pairs, saved to
-  Workspace `frd_sttm_pairs/` with READMEs (pair_19's STTM renamed `STTM_...` for the
-  harness, bytes unchanged; pair_20 keeps one of the three identical STTMs). post243 mock:
-  both NEEDS_ANSWERS, no crash. In the default pair check since 2026-12-09 (pairs 1-20).
-
-**Who uses the agent: a data engineer, not a BSA** (the CodeGen Data Engineer Agent;
-AGENTS.md "Purpose") - write App text, review notes and manuals for that reader.
+**Who uses the agent: a data engineer, not a BSA** (AGENTS.md "Purpose").
 
 **First check:** after a reset: `~/bootstrap` (clones `feature/multi-table`), then the
 OAuth login (recipe below: Claude starts it IN THE BACKGROUND, Soham pastes back the
 `localhost:8020` URL at once). A restored checkout comes back on `main`: read RESTART AFTER
-the bootstrap. `git fetch` - `origin/feature/multi-table` = post240 + docs (2026-12-08).
-**THREE wip branches wait (2026-12-04 evening, D3 / D4 / D5 - read "Parked on wip" below
-FIRST)**; their version numbers move up past post240 when they land.
-- **staging `codegen-agent-staging` = post239** (main a998c22, 2026-12-08: the identical-tree
-  merge of the docs / repo-tidy commits f131f21 + c380715 - no src change, health 0.5.8.post239,
-  smoke green). Before: 31ceafd (post239, 2026-12-07). **dev `codegen-agent`:** post232
-  (9174559), STOPPED (starting it bills compute - Soham's call; right after `apps start` the
-  API needs ~1 min before `ship.sh` sees it - retry).
-- **post240 = "Open in Databricks" (Venu's option 1, Saswata's pick, Soham extended it to the
-  DDL), pushed 6733584, NOT DEPLOYED:** dev was STOPPED at the close - next: Soham starts dev
-  (or says skip), `/ship-dev`, click the button on a real run; then `/ship-staging` on his
-  word. Testers' access is in place: the 26 staging App users have direct Can Read on
-  `codegen/outputs/codegen-agent-staging` (2026-12-08, added to the folder's ACL, nothing
-  replaced). Checks: suites 2950 / 2573, 18-pair check same outcomes (+18 `.sql` only).
-- **A tester's suggestion on staging's Feedback page (2026-12-08, `app_feedback/`
-  fb_20261208_212829_*, status new):** let the engineer pick SEVERAL liquid-clustering
-  columns instead of `CLUSTER BY AUTO` on every table. A REQUEST (AGENTS.md: built only on
-  Soham's / the framework owner's written yes, as config; the columns would be a run answer
-  or a document-stated value, never a guess). Open item -14.
-- **The unified agent `acfc-unified-agent`** (Arjun's App, this workspace): Soham was given
-  CAN_USE (2026-12-08) but the OAuth token still gets the sign-in page (UI) / 401 (API) -
-  probably a different identity or not yet applied; ask Arjun to check the grant is on
-  `admz-sb65923`. Never route around it (e.g. reading its Workspace source).
-- **The time survey** (2026-12-08): Workspace `codegen_time_survey/CodeGen_time_survey.xlsx`
-  (a tab per tester + Summary, hours without / with the agent per step); builder
-  `tools/check/build_time_survey.py <out> <names...>`. Names only as tab names - strip them
-  before figures go into the shared efficiency sheet.
-- **The tester's re-run (item -13 / pair_18):** post235 + post236 on staging; waiting on the
-  tester's re-run. Pair = Workspace `frd_sttm_pairs/pair_18` (README), in the default check.
-- **Open item -12 (2026-12-02):** the DAB request. `tools/check/staging_repro.sh fetch
-  /tmp/t/rp` re-runs a tester's staging case locally.
-- **The last session (2026-12-08/09, CLAUDE_HISTORY §[H41]):** bootstrap + the OAuth recipe
-  fixed, repo tidy, the staging ship of it, the time survey, post240, the testers' folder
-  grant, the Feedback suggestion.
-- **The session before (2026-12-07, §[H40]):** post235-post239 on staging, pair_18, speed.
-- **Every shipped version:** both suites green on the pushed tree (2026-12-07 post239: 2940 /
-  2573), the pair check alone where output can move. Pairs 1-18 by default: 8
-  PASS_WITH_OPEN_INPUTS, 6 NEEDS_ANSWERS, 2 GATE_FAIL, 2 FAIL (unchanged by post237-239).
-- **Other workspaces (A2 / PR): Genie Code**, run by Soham there, read-only prompts (the
-  2026-12-02 ones: CLAUDE_HISTORY §[H36]); client values it returns go to the STATE
-  folder's `codegen-state/notes/`, never git.
-- **Browser checks of a deployed App (2026-12-02):** `tools/check/ui_walk.cjs` (read-only: every page, feed and tab, light + dark) and `tools/check/ui_run.cjs` (one UI run of the App's current selection, then Results); `CODEGEN_BEARER` + the Chromium env from "Browser checks" below; pipe through `mask.py`. Dev post231 and post232: run PASS_WITH_OPEN_INPUTS, 0 model calls, walk 18 views clean.
-- **The tools (2026-12-01):** `tools/check/mask.py` for EVERY diagnostic over client files
-  (AGENTS.md); `tools/check/robustness/run.sh` (prepare / one / all / compare / errors /
-  cleanup; `diag.py` names the raising frame, `coldiff.py` the moved columns);
-  `tools/check/reach/` (counts-only reach scans; `dq_rules.py`). A check script used twice
-  goes there (AGENTS.md).
-- **The efficiency sheet** = Workspace `STTM_to_Artefacts_Agent_Delegation (1).xlsx` (the
-  first data engineer's estimate as notes, 2026-11-30; hours columns unchanged until
-  timed). 2026-12-07: "Built today?" refreshed to post237 + a "Measured 2026-12-07" tab
-  (`tools/check/measure_artefacts.py`; backup `..._backup_2026-12-07.xlsx`). The time-savings deck (69 / 49 / 40 h) unchanged until timed hours arrive.
+the bootstrap. `git fetch` - `origin/feature/multi-table` = post243 + docs (2026-12-09);
+no wip branches.
+- **staging `codegen-agent-staging` = post243** (main 8e19990, 2026-12-09, the identical-tree
+  merge; health 0.5.8.post243, smoke green). **dev `codegen-agent` = post243**, STOPPED at
+  the close (Soham's word; starting it bills compute - right after `apps start` the API
+  needs ~1 min before `ship.sh` sees it). post240's "Open in Databricks" was clicked on a
+  real dev run 2026-12-09 (2 buttons, new tab, 0 console errors).
+- **What 2026-12-09 shipped (CLAUDE_HISTORY §[H42]):** post241 liquid clustering on chosen
+  columns (Advanced options / `--cluster-by`); post242 D4(d); post243 D4(c) + D5 (#12, #9,
+  #10) + D3 Phase 0 + the notebook-header fix for the unified agent's crash. Checks:
+  suites 2996 / 2617; pair check (then 18 pairs) framework + notebook: same outcomes.
+- **Pair check = pairs 1-20** since 2026-12-09 (pair_19 / pair_20 = the unified agent's two
+  Feedback pairs, Workspace `frd_sttm_pairs/` + READMEs). The first 20-pair run still to
+  come - it sets 19 / 20's baseline (post243 mock: both NEEDS_ANSWERS). Pairs 1-18:
+  8 PASS_WITH_OPEN_INPUTS, 6 NEEDS_ANSWERS, 2 GATE_FAIL, 2 FAIL.
+- **The unified agent `acfc-unified-agent`** (Arjun's): Soham has Can Manage on its Workspace
+  folder (`/Workspace/Users/<arjun>/acfc-unified-agent`, 2026-12-09) - its CodeGen Feedback is
+  under `acfc_unified_agent_data/codegen/outputs/app_feedback/` (client text: chat + /tmp).
+  It serves its OWN copy of CodeGen (post232), refreshed by its `unified/refresh.py codegen`
+  (clones our `main`, mirrors it in, builds, smoke-tests; Arjun commits + deploys). The App
+  UI / API still answers our OAuth token with sign-in / 401.
+- **Feedback pages:** staging `app_feedback/` (the clustering suggestion: built as post241);
+  the unified agent's (2 items, answered in chat 2026-12-09). Neither page has a reply
+  field; staging has no feedback admins (D9).
+- **Other workspaces (A2 / PR): Genie Code**, run by Soham there, read-only prompts
+  (CLAUDE_HISTORY §[H36]); client values go to the STATE folder's `codegen-state/notes/`.
+- **Browser checks of a deployed App:** `tools/check/ui_walk.cjs` / `ui_run.cjs`, and `tools/check/app_gate.py <app>` (each feed's failed gate checks, masked)
+  (`CODEGEN_BEARER` + the Chromium env from "Browser checks" below; pipe through `mask.py`).
+  Local mock App: `tools/check/serve_local.sh` (stop: kill its server.pid).
+- **The tools:** `tools/check/mask.py` for EVERY diagnostic over client files;
+  `tools/check/robustness/run.sh`; `tools/check/reach/`; a check script used twice goes
+  into `tools/check/` (AGENTS.md).
+- **The efficiency sheet** = Workspace `STTM_to_Artefacts_Agent_Delegation (1).xlsx`; the
+  time survey = Workspace `codegen_time_survey/CodeGen_time_survey.xlsx` (builder
+  `tools/check/build_time_survey.py`; names only as tab names).
 - **Testers' documents** (staging uploads, `/Workspace/Users/<me>/codegen/inputs/
-  codegen-agent-staging/uploads`): mock only, /tmp, delete after. pairs 13-17 =
-  Workspace `frd_sttm_pairs/pair_13..17`.
-- **Tracker:** `tools/tracker/` (update scripts quote client text - chat + /tmp only).
-- **Docs out:** the user manual = Workspace `code-gen-agent-documentation.docx`; model
-  comparisons = `docs/MODEL_COMPARISON.md`. One-slide decks = Workspace `presentations/codegen_agent/`; the CodeGen Copilot plug-in
-  slide = Workspace `CodeGen_Agent_Copilot_Plugin.pptx` (rebuild: `tools/deck/swap_text.py
-  <STTM_Agent_Copilot_Plugin.pptx> tools/deck/codegen_copilot_edits.json <out>`); a weekly
-  status report's CodeGen panels: `tools/deck/swap_text.py` with an edits file in /tmp;
-  rebuild: `tools/deck/build_codegen_onepagers.py <STTM arch pptx> <STTM conn pptx> <out>` (python-pptx
-  in a /tmp venv), fit: `tools/deck/mock_render.py` (Carlito from the `fonts-crosextra-carlito` deb). Text Soham pastes: plain paragraphs, his voice;
-  his daily update = "MM/DD/YYYY Updates:" (what he did TODAY) + "MM/DD/YYYY Action
-  Items:" (what he does on the NEXT WORKING DAY - a Friday's are the Monday's, 2026-12-04)
-  lines, no container / VM chatter (2026-12-01); HIS work only - a report he pastes may be a
-  colleague's (2026-12-02: Arjun's STTM-agent lines).
+  codegen-agent-staging/uploads`): mock only, /tmp, delete after. Tracker: `tools/tracker/`.
+- **Docs out:** the user manual = Workspace `code-gen-agent-documentation.docx`; decks =
+  Workspace `presentations/codegen_agent/` (`tools/deck/`); model comparisons =
+  `docs/MODEL_COMPARISON.md`. Soham's daily update = "MM/DD/YYYY Updates:" (what he did
+  TODAY) + "MM/DD/YYYY Action Items:" (the NEXT WORKING DAY; a Friday's are the Monday's),
+  his voice, plain lines, HIS work only.
 
-**Decisions for Soham (the Friday list, 2026-12-04; /handoff replaces it each Friday).**
-Each: what - my recommendation - age. Older than two weeks: re-ask or drop.
-- D1 Re-ask Lokesh: the Abbreviation List v28 + standards docs (item 5) - only notebook-mode
-  names wait on it; recommend re-ask once, else drop - 21 days.
-- D2 Venu's DDL-tests pick (item 0) - DONE: option 1, built as post240 (2026-12-08).
-- D3 READER_GENERALIZATION phases 0-1 (item 2; no output change) - **YES (2026-12-04)**; Phase 0
-  started on `wip/d3-corpus` ("Parked on wip").
-- D4 Health review (item 1): (c) private imports -> a public module YES; (d) remove
-  `emit/rfc.py` + the `dml:` section YES; (e) the header-key merge LATER (moves matches) -
-  **(c) and (d) BUILT 2026-12-04, on `wip/d4c` / `wip/post235`, checks to finish.**
-- D5 Tracker calls (item 3): #12 drop the STGDELTA precision YES (tester's ask); #9/#10
-  fixed-width -> CSV + `|` as a cited constant YES; #14 / #16 / #3 / #2 wait on ACFC -
-  **#12 / #9 / #10 BUILT 2026-12-04 on `wip/d4c` (post236 to be), checks to finish.**
+**Decisions for Soham (the Friday list, 2026-12-04, updated 2026-12-09; /handoff replaces it
+each Friday).** Each: what - my recommendation - age. Older than two weeks: re-ask or drop.
+- D1 Re-ask Lokesh: the Abbreviation List v28 + standards docs (item 5) - re-ask once, else
+  drop - 26 days.
 - D6 DL-006 (item 6): ask ACFC abfss vs a UC volume - recommend ASK (with Lokesh's two) - 3+ weeks.
-- D7 Lokesh's two confirmations (item -9) - re-send with D1 / D6 as one message - 11 days.
-- D8 Testers' re-runs of post217-221 + post233 (item -8) - one nudge Monday - 11 days.
-- D9 Feedback admins (item -4): the addresses for `feedback_admins.txt` - 11 days.
+- D7 Lokesh's two confirmations (item -9) - re-send with D1 / D6 as one message - 16 days.
+- D8 Testers' re-runs of post217-221 + post233 (item -8) - one nudge - 16 days.
+- D9 Feedback admins (item -4): the addresses for `feedback_admins.txt` - 16 days.
 - D10 PY-006 on pair_12 (item 8), NO_OF_CYCLE_PER_DAY "1" on pairs 11 / 12 (item 11) -
   recommend LEAVE AS IS until a tester reports it - 3+ weeks.
-- D11 Dev App: keep STOPPED (staging carries the testers) unless a dev check is needed.
 - D12 `codingapp` deploy (item 12) - recommend at the next quiet session end.
-- Not Soham's: the DAB files (Rama, item -12).
+- D13 (NEW 2026-12-09) the multi-STTM output name (item -15): `<FRD>_IIG.xlsx` vs the first
+  STTM's - recommend the FRD's.
+- DONE 2026-12-09: D2 (post240), D3 Phase 0 / D4(c)(d) / D5 (post242 / 243), D11 (dev stopped).
+- Not Soham's: the DAB files (Rama, item -12); the unified agent's refresh (Arjun, item -16).
 
 **Open, in order:**
--14. **Liquid clustering on chosen columns (a tester's Feedback suggestion, 2026-12-08) -
-   NOT BUILT:** Soham's / the framework owner's written yes first (does ACFC's DDL template
-   allow `CLUSTER BY (<cols>)`? Lokesh owns it - post185 keeps its TBLPROPERTIES verbatim).
-   If yes: config + a per-table run answer (max 4 columns, names checked against the
-   table's columns), `CLUSTER BY AUTO` stays the default; the notebook never partitions.
-   Reply to the submitter on the Feedback page once decided.
--13a. **A test writes into the repo's `out/`** (found 2026-12-08: `out/replay_live_e2e_*`,
-   113 synthetic files after the suites; gitignored) - **DONE 2026-12-09 (fd7e732,
-   tests only, no bump):** `test_demo_ui.py::test_replay_load_rebuilds_live_state_offline`
-   built its store on config.yaml's `output.dir: out`; it now uses tmp_path and asserts it.
+-16. **Arjun: `python unified/refresh.py codegen` + redeploy the unified agent** so it gets
+   post243 (its testers' crash: `notebook_files` stored as a NOTEBOOK in its Git folder).
+   After it, check that file lists as FILE there (`databricks workspace list` on its
+   `codegen/src/codegen/emit`) - if still NOTEBOOK, the old object must be deleted first.
+   Message drafted for Soham 2026-12-09.
+-15. **One FRD + several STTMs -> ONE IIG + ONE DDL (Aruna via Soham, 2026-12-09) - NOT
+   BUILT.** Proposal: the run takes several STTMs, each resolved against the FRD; post160's
+   set-aside checks the FRD's tables against their UNION; one combined set named from the
+   FRD (D13); a table two STTMs define differently -> `-- CONFLICT` (never a pick); run-level
+   IIG rows once. Waits on: a REAL example pair from Aruna (Workspace `frd_sttm_pairs`; none
+   of the 20 pairs has the shape - pair_20's "3 STTMs" were one STTM uploaded 3 times) + D13.
+   Then a design note + Soham's yes before code (a REQUEST).
+-14. **Tell the clustering submitter (staging Feedback fb_20261208_212829) it is built
+   (post241)** - Soham, by message (text drafted 2026-12-09); the page has no reply field.
 -12. **DAB for Workflow runs (Nikshit's request, 2026-12-02) - ASSESSED, NOT BUILT** (build on
    Soham's / the framework owner's written yes). **2026-12-03, Rama:** the bundle YAML holds
    the permissions - no whole bundle; a downloadable per-feed template listed as "DAB
    config". Proposed: `<FEED>_DAB_job.yml`, Workflow runs only, job name + project /
    process_name from the feed, the rest cited constants / `${var.*}`. NEXT: the location of
-   the files Rama sent Soham + Soham's written yes (CLAUDE_HISTORY §[H37]). The drifted D1
-   jobs (names: state `codegen-state/notes/d1_drift_jobs_2026-12-03.md`) are not Soham's. Model = ACFC's vendor-ingestion bundle (same
-   in D1 / A2 / PR): one job file per feed, one task calling the shared STG-STD ingestion
-   wrapper notebook; per feed only the job name and project = process_name change; targets,
-   run_as, permissions, hosts live in the bundle's own databricks.yml. Shape + workspace
-   facts: state `codegen-state/notes/` (client terms). Sent (Soham, to Rama / Aruna): (1) is
-   that the right bundle, (2) job file vs whole bundle, (3) project / process_name = the
-   IIG's PROCESS_NAME?, (4) the WF_<FEED>_DATA_INGESTION <FEED> rule. Likely ~1 version: a
-   job-file template + a parse / shape gate check; generated only when the orchestrator is
+   the files Rama sent Soham + Soham's written yes (CLAUDE_HISTORY §[H37]). Shape + workspace
+   facts: state `codegen-state/notes/` (client terms). Likely ~1 version: a job-file
+   template + a parse / shape gate check; generated only when the orchestrator is
    workflow. `environments/*.yaml` take no host / run_as keys (extra=forbid) - add with it.
-   FYI for ACFC: in D1 two live jobs drift from their YAML, one feed is deployed twice.
--9. **Soham's two defaults - now two confirmations for Lokesh** (the 2026-11-23 review;
-   explained again 2026-12-01, Soham leans to keeping both): post214's
-   MandatoryColumnCheckRule on every feed - the tester asked for it as a standard rule on
-   every ingestion (the framework checks mandatory fields on all; her answers 2026-11-19 /
-   20), INPUT_PARAM open where no FRD error table (all 17 pairs today); 212 #18's standard
-   reject table in every ACFC DDL - a bug report (the IIG names `<table>_reject`, the DDL
-   created none). Ask Lokesh: (1) does the framework expect the reject table in our DDL or
-   create it itself; (2) MandatoryColumnCheckRule beside NullCheckRule or instead (the
-   tester's unanswered question; they overlap on required fields - pair_11 carries both on
-   1 column). Revert lines in BUG_FIX_LOG post214 / post212. The DQ codeflow bug ranking
-   (2026-12-01, reach on pairs 1-17): nothing to fix now; notebook v2 runs the rule as the
-   null check (no literal "NULL" reject - only if the notebook is used for loads); the
-   error-code reader reads its header in row 1 only (0 of 17 FRDs have an error table).
--8. **post217-post221 testers' re-runs (on staging since 2026-11-23 / 24):** the first tester's
-   re-run of her file (post217 COMMENTs, post220 audit-column COMMENTs) and the post221
-   note are the check - waiting on her reply; her audit-column wording = config texts only.
-   Detail: CLAUDE_HISTORY "Retired RESTART.md block (2026-12-03)".
--5. **The 2026-11-23 review of the week's fixes:** its two calls = item -9; left: fold the two
-   archive label lists and post196 / post197's passes into READER_GENERALIZATION Phase 1.
--4. **post215 (Feedback on the App) ON STAGING:** no submissions yet (2026-11-23: no
-   `app_feedback/` folder); no admins - the staging state root needs `feedback_admins.txt`
-   (one address per line; Soham to give the addresses).
--3. **The first tester (MandatoryColumnCheckRule, post214, on staging):** open: her
-   spelling 'STDdelta' vs our 'STDDelta'; the NullCheckRule overlap she did not answer.
-0. **Venu's "run the DDL tests from the App": option 1 BUILT (post240, 2026-12-08)** -
-   Saswata picked it; Soham extended it to the DDL. `.sql` copies + an "Open in
-   Databricks" link (CHANGELOG post240). Testers need Can Read on the App's outputs
-   folder (staging: the 26 App users, granted 2026-12-08). Option 2 (the App runs them)
-   is not wanted; item 11 stays blocked by the EXPLAIN-only rule.
-1. **The health review (2026-11-18, Soham's calls):** (a) DONE 2026-11-23 - pairs 13-17 in
-   the check by default (item -6; the 9 ambiguous uploads wait on a pairing word); (b) the READER_GENERALIZATION
-   decision (item 2); (c) the private cross-module imports (66; `layout/resolve` reads
-   `frd_docx` internals) -> a public module; (d) `emit/rfc.py` + the `dml:` config
-   section - removal needs his word (AGENTS / pipeline.md keep them); (e) merging
-   `discover.header_key` and `frd_docx.label_key` CHANGES what FRD labels match
-   (punctuation) - a pair-checked version, not a tidy-up.
-2. **DECIDE (Soham): `docs/acfc/READER_GENERALIZATION.md`** - phases 0-3 (0-1 change no
-   output). §5 cheap wins DONE: post198 (STTM headers), post199 (load strategy), post200
-   (FRD labels), post204 (delimiters), post205 (one "states nothing" list,
-   `extractor.blank_words`). Value normalisers DONE: decimal measured, reaches nothing (not
-   built, 2026-11-25); file format -> post224 (2026-11-30).
-   Pairing is Phase 2 (6 matchers differ on purpose).
-3. **Tracker decisions (Soham)** (export: `tools/tracker/export_incident_tracker.ts`; the
-   2026-11-19 update script set #5 #7 #11 #13 #18-#22 Resolved, #3 Open - confirm Soham
-   ran it): #12 rest (STGDELTA `TGT_DATA_TYPE` precision - the tester: drop; the pair-1
-   golden keeps it); #14 (a DataTypeCastRule - reverses post171); #16 (no grand master for
-   a Workflow run - changes post166); #9 / #10 (fixed-width -> `SRC_FORMAT = CSV`,
-   delimiter `|` - the tester's own solution says so; a cited constant once Soham agrees);
-   #3 (stage + stage-reject TBLPROPERTIES - needs ACFC's stage template, Lokesh); #2
-   external tables (item 7).
-4. **Small, mine:** (c) a source header written only `Field` stays a question (a synonym
-   only with more evidence); (e) store pairs A / B / C (+ pair_13) as Workspace
-   `frd_sttm_pairs/pair_14-17` with READMEs and add them to the check (item 1a).
-5. **The Standard Abbreviation List v28 - ASKED (Lokesh, via Soham, 2026-11-13)** + Data
-   Domains SOR SOT.xlsx, the Data Modelling Guidelines, an IIG Framework sample (land in
-   the Workspace `standards_docs` folder). Waiting on it: NM-001, NM-004, NM-006.
+-9. **Two confirmations for Lokesh** (the 2026-11-23 review): (1) does the framework expect
+   the standard reject table in our DDL (post212 #18) or create it itself; (2)
+   MandatoryColumnCheckRule (post214) beside NullCheckRule or instead. Revert lines in
+   BUG_FIX_LOG post214 / post212.
+-8. **post217-post221 testers' re-runs** (on staging since 2026-11-23 / 24) - waiting on the
+   first tester's reply (CLAUDE_HISTORY "Retired RESTART.md block (2026-12-03)").
+-13. **The pair_18 tester's re-run** of post235 / 236 on staging - waiting.
+-5. The 2026-11-23 review's leftover: fold the two archive label lists and post196 / 197's
+   passes into READER_GENERALIZATION Phase 1.
+-4. **Feedback admins on staging:** `feedback_admins.txt` in the staging state root (D9).
+-3. **The first tester (post214):** her 'STDdelta' vs our 'STDDelta'; the NullCheckRule overlap.
+1. **The health review (2026-11-18):** (a) (c) (d) DONE; (e) merging `discover.header_key`
+   and `frd_docx.label_key` CHANGES what FRD labels match - a pair-checked version, LATER.
+2. **READER_GENERALIZATION (`docs/acfc/READER_GENERALIZATION.md`):** Phase 0 started
+   (post243: `tests/shape_corpus.py`, 9 replicas + the catalogue check). Next: an
+   STTM-contract reader kind and a pair reader kind, then the 14 MISSING shapes (post156
+   160 161 180 183 189 209 225 228 229 118 57 84 176); then Phase 1 (the statement
+   extractor + dump tool, coverage per field). Phases 0-1 change no output.
+3. **Tracker:** #12 / #9 / #10 BUILT (post243 - tell the tracker); #14 (a DataTypeCastRule -
+   reverses post171), #16 (no grand master for a Workflow run - changes post166), #3 (stage
+   TBLPROPERTIES - Lokesh), #2 external tables (item 7) wait on ACFC.
+4. **Small, mine:** a source header written only `Field` stays a question (a synonym only
+   with more evidence).
+5. **The Standard Abbreviation List v28 - ASKED (Lokesh, 2026-11-13)** + the standards docs
+   (Workspace `standards_docs`). Waiting on it: NM-001, NM-004, NM-006.
 6. **DL-006 (Soham's call):** raw files by `abfss://` vs a Unity Catalog volume - ask ACFC.
 7. **Incident 2 (Lokesh):** external tables - property set, `LOCATION` format, which field
    marks a table external.
@@ -209,67 +127,15 @@ Each: what - my recommendation - age. Older than two weeks: re-ask or drop.
    Naming Standards win for grand master names; pair_12 is a Workflow (WF_). Still open:
    reuse an existing grand master? + the NSP / HVR / DLK-vs-HDS questions (H23 draft).
 10. **TDD training** (Venu): two TDDs in `rfc_samples`; training material only.
-11. **A second standard table per stage table** (the 820 pair); **rows 3 / 4 of the
-    delegation workbook** (need the EXPLAIN-only rule changed); NO_OF_CYCLE_PER_DAY "1"
-    on pairs 11 / 12 - Soham's calls.
+11. **A second standard table per stage table** (the 820 pair); rows 3 / 4 of the
+   delegation workbook (need the EXPLAIN-only rule changed); NO_OF_CYCLE_PER_DAY "1" on
+   pairs 11 / 12 - Soham's calls.
 12. **`codingapp` deploy** (bootstrap patch imported) - on Soham's word, last in a session.
 13. The STTM cell locator step 3; BSA questions (pairs 05 / 11 DQ sheet, pair_12 recycle);
-    the Apps stop / start schedule (CLAUDE_HISTORY, blocks retired 2026-11-10).
-14. **AGENTS.md is ~310 lines** (target ~200, /handoff): move procedures to skills /
-    `.claude/rules/` in a quiet session.
-15. **Model comparisons** (other vendors vs Opus 5.5): `docs/MODEL_COMPARISON.md` -
-    Gemini 4 Neon (2026-11-20) and the GPT-6.2 Astra summary (2026-11-19); verdict both
-    times: stay on Opus (the vendor rule). Add every new one there.
-
-### Parked on wip (2026-12-04 evening - Soham: "yes to D3, D4 and D5"; session closed mid-check)
-
-Nothing below is on `feature/multi-table` yet. **Renumbered 2026-12-07:** post235 is now
-the tester fix, post236 item -13, post237 the YAML speed-up, post238 the workbook cache and post239 the
-XML cut, so D4(d) lands as **post240** (re-bump after the rebase) and D5 as **post241**. Order to land them:
-1. **`wip/post235`** (15133c4, one commit on feature's b6491d2 - this docs commit sits
-   beside it: `git rebase origin/feature/multi-table` it first) - **D4(d)**: `emit/rfc.py`
-   + `test_m5_rfc_package.py` + m7's manifest test deleted; `DmlConfig` / `Config.dml` /
-   the profiles' `emit_dml` removed (config.py, config.yaml, conftest `with_dml`,
-   `tests/dml_on_overlay.yaml`); `config._drop_retired` lets an overlay that still sets
-   `dml:` / `emit_dml` load with one stderr notice (`tests/test_retired_dml_keys_d4d.py`,
-   revert-proven). AGENTS.md / pipeline.md / ACFC_DEPLOY.md lines updated in the same
-   commit. Version post235 already bumped. **Checks:** ruff clean, the `.venv` suite
-   2898 passed (exit 0); the `.venv-d1` suite and the pair check were STOPPED by the
-   close - run `tools/check/verify.sh` (expect no output change), then the one docs commit
-   (CHANGELOG post235 - not written yet; no BUG_FIX_LOG entry: not a bug fix), push.
-2. **`wip/d4c`** (3 commits on 15133c4) - **D4(c)**: 60 private cross-module names made
-   public (14 clashing ones qualified: `cell_text`, `norm_text`, `jinja_environment`,
-   `label_lookup`, `layout_sttm_facts`, `layout_vdd_facts`, `sheet_cell`,
-   `feed_frequency_cell`, `flow_notebook_kind`, `primary_key_columns`,
-   `owed_iig_template`, `is_fixed_width_format`, `feed_input_choices`,
-   `feed_lob_question`); metadata_template keeps its private `_cell`; `codegen._build`
-   stays (a generated module). Guard `tests/test_no_private_cross_imports_d4c.py` (fails
-   on the old tree) + `tools/check/private_imports.py`. **D5** on top: #12
-   (`tgt_data_type_style: base` - STGDELTA TGT_DATA_TYPE without precision) and #9 / #10
-   (`fixed_width_src_format: CSV`, `fixed_width_delimiter: "|"`, `fixed_width_citation`
-   required by a validator) - knobs off in config.yaml (the pair-1 golden unchanged), ON
-   in `config/overlays/acfc_env.yaml`; `metadata_template :: _stg_tgt_data_type_cell`,
-   `_fixed_width_constants`; a stated delimiter is never replaced; a differing extension
-   is noted (`iig_fixed_width_format:`). `tests/test_d5_tracker_9_10_12.py` (13; 6 fail
-   with only metadata_template.py reverted); `test_iig_cheap_misses` pin updated (post193
-   had kept TGT precision). Checked: ruff, 140 related tests. To land as **post236**:
-   cherry-pick onto feature after post235, bump, `verify.sh` (pairs - D5 MOVES output:
-   expect STGDELTA TGT_DATA_TYPE on decimal feeds + ADLS SRC_FORMAT / delimiter on
-   fixed-width feeds, e.g. pair_01 / pair_13) AND `PAIR_CHECK_MODE=notebook
-   tools/check/pair_check.sh run` (the notebook reads a fixed-width source with sep '|'
-   now), then BUG_FIX_LOG entries (#12, #9/#10 - reach, revert = the overlay lines) +
-   CHANGELOG + RESTART in one docs commit. Tell the tracker (#9, #10, #12) once shipped.
-3. **`wip/d3-corpus`** (caebabd, tests only, on feature b6491d2) - **D3 Phase 0 started**:
-   `tests/shape_corpus.py` (9 replicas: post168 172 175 179 192 196 197 207 233, each
-   reusing its own test's builder; readers frd / frd_direct / sttm) +
-   `tests/test_shape_corpus.py` (exit test + every catalogued version replicated or in
-   `MISSING` with a reason). Next: an STTM-contract reader kind and a pair reader kind,
-   then the 14 MISSING shapes (post156 160 161 180 183 189 209 225 228 229 118 57 84
-   176); then Phase 1 (the statement extractor + dump tool, coverage per field).
-   Version map (23 of 25 have a synthetic replica) from a read-only pass, every pointer
-   checked.
-- Spiral check 2026-12-04 (hook (a) on ruff during the D4(c) rename): a false trigger,
-  logged (`docs/spiral-log.md`, a known cause, a replay scenario).
+   the Apps stop / start schedule.
+14. **AGENTS.md is ~330 lines** (target ~200): move procedures to skills / `.claude/rules/`
+   in a quiet session.
+15. **Model comparisons:** `docs/MODEL_COMPARISON.md` - stay on Opus (the vendor rule).
 
 ## Recipes (tracked since 2026-11-10 - `tools/check/`, `/tmp` holds only copies)
 

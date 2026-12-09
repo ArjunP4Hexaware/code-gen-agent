@@ -50,7 +50,7 @@ number.
 - **Verified:** both suites (2996 / 2617), the 18-pair check (framework + notebook).
   The unified agent picks it up at its next `refresh.py codegen` (its owner).
 - **Revert:** the two constants back to the literal line.
-- **Deployed:** not yet.
+- **Deployed:** dev 06b32b9 2026-12-09 (then stopped); staging 8e19990 (`main`) 2026-12-09 - health post243, smoke green.
 
 ## 0.5.8.post243 — tracker #12, #9, #10: STGDELTA precision; fixed-width as CSV + `|`
 
@@ -71,7 +71,7 @@ number.
   reverted).
 - **Verified:** both suites, the 18-pair check (framework + notebook).
 - **Revert:** delete the three knobs' lines in `config/overlays/acfc_env.yaml`.
-- **Deployed:** not yet.
+- **Deployed:** dev 06b32b9 2026-12-09 (then stopped); staging 8e19990 (`main`) 2026-12-09 - health post243, smoke green.
 
 ## 0.5.8.post239 — profiling: the slowest pair still spent ~27 s per load building rows the trim deletes
 

@@ -20,7 +20,7 @@ named by field only — see `docs/acfc/OVERLAY_FIELDS.md`.
 18-pair check vs post241: same outcomes; 59 workbooks / 20 reports / 3 manifests moved
 (STGDELTA types, fixed-width format + delimiter), no DDL. Notebook mode: same outcomes, 10
 notebooks moved the same way. Suites: `.venv` 2996 passed, `.venv-d1` 2617, 15 min.
-Deployed: not yet.
+Deployed: dev 06b32b9 + staging 8e19990 (`main`) 2026-12-09, health post243, smoke green (with post241 / 242).
 
 ## 0.5.8.post242 — 2026-12-09 (D4(d): the dead RFC emitter and the retired dml config removed)
 
@@ -59,7 +59,7 @@ testers need Can Read on the App's outputs folder (staging: the 26 App users gra
 2026-12-08). 18-pair check: same outcomes; +18 `.sql` files, each combined LOG.md +1 row,
 CODEGEN_STAGES.json +2 kinds; no DDL / workbook change (the 19 report .md diffs are the
 check's "Produced by" path). Suites: `.venv` 2950 passed, `.venv-d1` 2573, 15 min.
-Deployed: not yet.
+Deployed: dev a5d1365 + staging 66c3920 (`main`) 2026-12-09, health post240, smoke green.
 
 ## 0.5.8.post239 — 2026-12-07 (a sheet's dead rows cut from its XML before the load)
 

@@ -831,41 +831,21 @@ def _run_pairs(
 
 def _multi_sttm_plan(pairs: list[tuple[Path, Path]], config: Config, run, command: str
                      ) -> list[frozenset[str]]:
-    """post244 (docs/acfc/MULTI_STTM_DESIGN.md): one FRD + several STTMs. The run's
-    combined set is named after the FRD (D13). Each pair skips the FRD feeds
-    ANOTHER STTM maps; a feed NO STTM maps is reported once (a mismatch, the
-    other feeds still run); a feed two STTMs map (one feed's tables split across
-    STTMs, design shape b) is not built yet - refused loudly, never a pick.
-    Returns each pair's skip set."""
-    from codegen.resolve.resolver import feed_coverage
-    from codegen.run_artefacts import frd_name
+    """post244 (docs/acfc/MULTI_STTM_DESIGN.md): one FRD + several STTMs - the shared
+    plan (``codegen.multi_sttm``), its lines printed as FAIL lines. The run's combined
+    set is named after the FRD (D13). Returns each pair's skip set."""
+    from codegen import multi_sttm
 
-    run.combined_name = frd_name(pairs[0][0])
-    coverage = []
-    for frd_path, sttm_path in pairs:
-        try:
-            coverage.append(feed_coverage(frd_path, sttm_path, config))
-        except ValueError:                      # an invalid contract: its pair reports it
-            coverage.append(([], set()))
-    by_feed: dict[str, list[int]] = {}
-    for i, (_frd_ids, mapped) in enumerate(coverage):
-        for feed in mapped:
-            by_feed.setdefault(feed, []).append(i)
-    frd_ids = list(dict.fromkeys(f for ids, _m in coverage for f in ids))
-    uncovered = [f for f in frd_ids if f not in by_feed]
-    doubled = {f: i for f, i in by_feed.items() if len(i) > 1 and f in frd_ids}
-    if uncovered:
-        _fail(command, f"FRD feed(s) no STTM of this run maps: {uncovered}",
-              "contract.mismatch", Coord("pair", n=1, of=len(pairs)))
+    plan = multi_sttm.plan(pairs, config)
+    run.combined_name = plan.combined_name
+    if plan.uncovered_line():
+        _fail(command, plan.uncovered_line(), "contract.mismatch",
+              Coord("pair", n=1, of=len(pairs)))
         run.hard_fail()
-    for feed, where in doubled.items():
-        _fail(command, f"FRD feed {feed!r} is mapped by {len(where)} STTMs (STTM "
-              f"{', '.join(str(i + 1) for i in where)}): one feed across several STTMs is "
-              "not built yet (docs/acfc/MULTI_STTM_DESIGN.md, shape b) - not generated",
-              "contract.mismatch", Coord("pair", n=where[0] + 1, of=len(pairs)))
+    for first, line in plan.doubled_lines():
+        _fail(command, line, "contract.mismatch", Coord("pair", n=first + 1, of=len(pairs)))
         run.hard_fail()
-    return [frozenset(f for f in frd_ids if f not in mapped or f in doubled)
-            for _ids, mapped in coverage]
+    return plan.skips
 
 
 def feed_input_choices(spec, config: Config, inputs: dict[str, str], choices: dict, index,
@@ -1086,6 +1066,7 @@ def _extract_sttm(args: argparse.Namespace, config: Config) -> int:
             width_answers=width_answers,
             audit_answers=audit_answers,
             gaps=gaps,
+            frd_feeds_elsewhere=bool(getattr(args, "frd_feeds_elsewhere", False)),
         )
     except NeedsAnswersError as exc:
         # NO feed produced a usable contract: nothing written, exit 3.
@@ -2366,6 +2347,10 @@ def _parser() -> argparse.ArgumentParser:
     extract.add_argument("--frd-contract", required=True)
     extract.add_argument("--out", required=True, help="path for the emitted contract JSON")
     extract.add_argument("--contract-name", help="override the derived contract_name")
+    extract.add_argument("--frd-feeds-elsewhere", action="store_true",
+                         help="post245: this STTM is one of several for the FRD - an FRD feed "
+                              "it has no mapping sheet for is another STTM's (generate with "
+                              "every --sttm checks that some STTM maps it)")
     extract.add_argument(
         "--generated-date",
         help="YYYY-MM-DD stamped as generated_date; defaults to today "

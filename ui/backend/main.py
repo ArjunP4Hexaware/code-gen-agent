@@ -800,6 +800,42 @@ def clear_vdd() -> dict:
     return {"selected": None}
 
 
+class MoreSttmRequest(BaseModel):
+    name: str
+
+
+@app.post("/api/demo/workbook/more")
+def add_more_sttm(req: MoreSttmRequest) -> dict:
+    """post245: one more STTM the chosen FRD maps - the run then writes ONE combined
+    IIG + DDL named after the FRD (docs/acfc/MULTI_STTM_DESIGN.md). DELETE drops one."""
+    runner = _require_runner()
+    if "/" in req.name or "\\" in req.name or ".." in req.name:
+        raise HTTPException(400, f"invalid workbook name {req.name!r}")
+    try:
+        runner.add_more_workbook(req.name)
+    except LiveRunInProgress as exc:
+        raise HTTPException(409, str(exc)) from exc
+    except SelectionFailed as exc:
+        raise HTTPException(424, str(exc)) from exc
+    except FileNotFoundError as exc:
+        raise HTTPException(404, f"{exc} (the input directories)") from exc
+    except ValueError as exc:
+        raise HTTPException(400, str(exc)) from exc
+    return {"added": req.name, "more": [w.name for w in runner.more_workbooks]}
+
+
+@app.delete("/api/demo/workbook/more")
+def remove_more_sttm(name: str) -> dict:
+    runner = _require_runner()
+    try:
+        runner.remove_more_workbook(name)
+    except LiveRunInProgress as exc:
+        raise HTTPException(409, str(exc)) from exc
+    except FileNotFoundError as exc:
+        raise HTTPException(404, str(exc)) from exc
+    return {"removed": name, "more": [w.name for w in runner.more_workbooks]}
+
+
 class LayoutAnswersRequest(BaseModel):
     answers: dict = {}
     proceed: bool = False

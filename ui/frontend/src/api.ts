@@ -393,7 +393,8 @@ export interface DemoStatus {
   pairing?: { frd?: PairingOutcome; vdd?: PairingOutcome };
   // M9.3 addendum: THE record of what is selected (names; null = not chosen) —
   // the one source the chooser reads — and the selection job in flight / last.
-  selection?: { sttm: string | null; frd: string | null; vdd: string | null };
+  // post245: sttm_more = the further STTMs of a one-FRD, several-STTM run (absent = none)
+  selection?: { sttm: string | null; frd: string | null; vdd: string | null; sttm_more?: string[] };
   selection_job?: SelectionJob | null;
   vdd_name?: string | null;
   mode: RunMode;
@@ -1135,6 +1136,16 @@ export const api = {
       body: JSON.stringify({ name }),
     }),
   clearVdd: () => request<{ selected: null }>("/api/demo/vdd", { method: "DELETE" }),
+  // post245: one more STTM the chosen FRD maps (one combined IIG + DDL, named after the FRD)
+  addMoreSttm: (name: string) =>
+    request<{ added: string; more: string[] }>("/api/demo/workbook/more", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ name }),
+    }),
+  removeMoreSttm: (name: string) =>
+    request<{ removed: string; more: string[] }>(
+      `/api/demo/workbook/more?name=${encodeURIComponent(name)}`, { method: "DELETE" }),
   inputDocuments: () =>
     request<{ documents: InputDocumentScan[] }>("/api/demo/input-documents"),
   inputRequirements: () =>

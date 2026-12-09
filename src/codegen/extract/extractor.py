@@ -174,6 +174,7 @@ def _extract_contract(
     width_answers: dict[int, dict[str, int]] | None = None,
     audit_answers: dict[int, list[tuple[str, str]]] | None = None,
     gaps: dict | None = None,
+    frd_feeds_elsewhere: bool = False,
 ) -> SttmContract:
     """``gaps`` (2026-10-13): the answers file's ``gaps:`` — read when a
     one-feed FRD contract is split per mapping sheet here (a file question).
@@ -313,7 +314,9 @@ def _extract_contract(
         and not set(f.stage_target.tables) <= skipped
         and f.feed_name not in held_back
     ]
-    if unmatched_frd:
+    # post245: in a multi-STTM run (``frd_feeds_elsewhere``) an FRD feed this STTM has
+    # no sheet for is another STTM's - the run checks the union (codegen.multi_sttm)
+    if unmatched_frd and not frd_feeds_elsewhere:
         raise located(ExtractionError(
             f"FRD feed(s) {unmatched_frd} have no mapping sheet in {ir.workbook_name} "
             f"(sheet stage tables: {sorted(sheet_tables)})"
@@ -697,6 +700,7 @@ def extract_to_file(
     width_answers: dict[int, dict[str, int]] | None = None,
     audit_answers: dict[int, list[tuple[str, str]]] | None = None,
     gaps: dict | None = None,
+    frd_feeds_elsewhere: bool = False,
 ) -> SttmContract:
     contract = extract_contract(
         workbook_path,
@@ -710,6 +714,7 @@ def extract_to_file(
         width_answers=width_answers,
         audit_answers=audit_answers,
         gaps=gaps,
+        frd_feeds_elsewhere=frd_feeds_elsewhere,
     )
     out_path.parent.mkdir(parents=True, exist_ok=True)
     out_path.write_text(contract_to_json(contract), encoding="utf-8", newline="\n")

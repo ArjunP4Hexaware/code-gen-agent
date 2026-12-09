@@ -71,11 +71,11 @@ each Friday).** Each: what - my recommendation - age. Older than two weeks: re-a
 - Not Soham's: the DAB files (Rama, item -12); the unified agent's refresh (Arjun, item -16).
 
 **Open, in order:**
--16. **Arjun: `python unified/refresh.py codegen` + redeploy the unified agent** so it gets
-   post243 (its testers' crash: `notebook_files` stored as a NOTEBOOK in its Git folder).
-   After it, check that file lists as FILE there (`databricks workspace list` on its
-   `codegen/src/codegen/emit`) - if still NOTEBOOK, the old object must be deleted first.
-   Message drafted for Soham 2026-12-09.
+-16. **The unified agent runs post243 (Arjun, 2026-12-09: health 0.5.8.post243, tree
+   451aa2f5aef6 = 8e19990:src, notebook_files.py a FILE).** Open: the tester reruns
+   pair_20's documents there to confirm the crash is gone (Soham asks; text drafted
+   2026-12-09). The crashed tree 84adb718ffcb matches no commit (also not with the module
+   missing / extensionless) - cause not fully confirmed (BUG_FIX_LOG post243).
 -15. **One FRD + several STTMs -> ONE IIG + ONE DDL (Aruna via Soham, 2026-12-09) - NOT
    BUILT.** Proposal: the run takes several STTMs, each resolved against the FRD; post160's
    set-aside checks the FRD's tables against their UNION; one combined set named from the

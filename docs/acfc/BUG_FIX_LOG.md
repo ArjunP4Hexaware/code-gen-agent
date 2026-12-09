@@ -38,7 +38,11 @@ number.
   store it as a file.
 - **Root cause:** `emit/notebook_files.py`'s docstring held the notebook header line near
   the top; a Databricks Git folder reads that and stores the .py as a notebook, which
-  Python cannot import.
+  Python cannot import. **Not fully confirmed (2026-12-09, Arjun):** the folder the App
+  deploys from already held the module as a FILE, and the crashed run's health tree
+  (`84adb718ffcb`) matches no commit - nor any of the last 120 `src` commits with the
+  module missing or stored without `.py` (`build_info.src_tree_hash`). The fix removes the
+  one trigger we found; the tester's rerun on the same documents (pair_20) confirms it.
 - **Change:** `emit/notebook_files.py :: DATABRICKS_HEADER` and `emit/notebook.py ::
   _DATABRICKS_HEADER` built from two parts, the docstring names the constant; two tests
   likewise. The value is unchanged.

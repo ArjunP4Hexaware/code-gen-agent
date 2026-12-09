@@ -16,7 +16,7 @@ named by field only — see `docs/acfc/OVERLAY_FIELDS.md`.
   stated delimiter is never replaced.
 - **D3 Phase 0 (tests only):** `tests/shape_corpus.py` + `tests/test_shape_corpus.py`.
 - **The unified agent's crash:** no tracked .py holds the notebook header line literally
-  (a Databricks Git folder stored `emit/notebook_files.py` as a notebook); BUG_FIX_LOG.
+  (a Databricks Git folder stored `emit/notebook_files.py` as a notebook - the likely, not fully confirmed, cause); BUG_FIX_LOG.
 18-pair check vs post241: same outcomes; 59 workbooks / 20 reports / 3 manifests moved
 (STGDELTA types, fixed-width format + delimiter), no DDL. Notebook mode: same outcomes, 10
 notebooks moved the same way. Suites: `.venv` 2996 passed, `.venv-d1` 2617, 15 min.

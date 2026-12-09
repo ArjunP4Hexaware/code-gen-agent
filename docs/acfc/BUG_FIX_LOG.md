@@ -29,6 +29,31 @@ number.
 
 ---
 
+## 0.5.8.post246 — found in post245's Playwright check: the Generate page scrolled sideways at 390 px
+
+- **Symptom:** on a 390 px screen the Generate page was 486 px wide (474 px with every
+  fold open after the first cause is fixed) - against the UI rule (`ui/AGENTS.md`, post157).
+- **Reproduced:** local mock App (`tools/check/serve_local.sh`), Playwright 390 px, the
+  post245 dist; `/results` and `/feedback` were already 390.
+- **Root cause:** `ui/frontend/src/components/EnvironmentSelector.tsx :: renderRows` - the
+  key cell's inline `minWidth: 190` + `nowrap` (since post98) left each field 96 px past
+  the screen; and the "Where these values come from" fold prints source paths that have
+  no break point.
+- **Change:** the inline style became classes in `styles.css`: `.env-key` keeps 190 px
+  on a wide screen; below 760 px `.env-table` stacks (key above its field) and
+  `.env-values` (the whole Environment values fold) wraps anywhere.
+- **Reach:** UI only; no artefact can move (no `src/` change). Desktop layout unchanged
+  (screenshot at 1280 px).
+- **Side effects:** none.
+- **Unchanged:** the table's content, labels and aria names (the vitest suite reads them).
+- **Tests:** `tools/check/ui_overflow.cjs` (every page at 390 px, as opened and with every
+  fold open): the post245 dist 486 px, exit 1; the post246 dist 390 px on all three pages,
+  exit 0. jsdom has no layout, so there is no vitest for it.
+- **Verified:** frontend 307 / tsc 0; suites `.venv` 3013 / `.venv-d1` 2633; no pair
+  check (no generated output can move).
+- **Revert:** `git revert` the post246 code commit (classes + dist).
+- **Deployed:** not yet.
+
 ## 0.5.8.post243 — tester report (unified agent Feedback): every run CRASHED on an ImportError
 
 - **Symptom:** "The run didn't finish - ImportError: cannot import name 'notebook_files'

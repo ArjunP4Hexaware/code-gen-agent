@@ -11,8 +11,8 @@ being current, move it to `docs/CLAUDE_HISTORY.md` (rules still in force go to
 **First check:** after a reset: `~/bootstrap` (clones `feature/multi-table`), then the
 OAuth login (recipe below: Claude starts it IN THE BACKGROUND, Soham pastes back the
 `localhost:8020` URL at once). A restored checkout comes back on `main`: read RESTART AFTER
-the bootstrap. `git fetch` - `origin/feature/multi-table` = **post245** + docs (2026-12-09; post244 / 245 =
-the multi-STTM CLI / App, NOT deployed - staging + dev still post243); no wip branches.
+the bootstrap. `git fetch` - `origin/feature/multi-table` = **post246** + docs (2026-12-09; post244 / 245 =
+the multi-STTM CLI / App, post246 = the 390 px fix; NOT deployed - staging + dev still post243); no wip branches.
 - **staging `codegen-agent-staging` = post243** (main 8e19990, 2026-12-09, the identical-tree
   merge; health 0.5.8.post243, smoke green). **dev `codegen-agent` = post243**, STOPPED at
   the close (Soham's word; starting it bills compute - right after `apps start` the API
@@ -39,7 +39,8 @@ the multi-STTM CLI / App, NOT deployed - staging + dev still post243); no wip br
   (CLAUDE_HISTORY §[H36]); client values go to the STATE folder's `codegen-state/notes/`.
 - **Browser checks of a deployed App:** `tools/check/ui_walk.cjs` / `ui_run.cjs`, and `tools/check/app_gate.py <app>` (each feed's failed gate checks, masked)
   (`CODEGEN_BEARER` + the Chromium env from "Browser checks" below; pipe through `mask.py`).
-  Local mock App: `tools/check/serve_local.sh` (stop: kill its server.pid).
+  Local mock App: `tools/check/serve_local.sh` (stop: kill its server.pid); the 390 px
+  no-sideways-scroll check on it: `tools/check/ui_overflow.cjs` (folds closed and open).
 - **The tools:** `tools/check/mask.py` for EVERY diagnostic over client files;
   `tools/check/robustness/run.sh`; `tools/check/reach/`; a check script used twice goes
   into `tools/check/` (AGENTS.md).
@@ -81,9 +82,6 @@ each Friday).** Each: what - my recommendation - age. Older than two weeks: re-a
    STTM, then `generate --sttm A --sttm B`. A feed two STTMs map (shape b) is refused until
    a real example shows it. Next: ship to dev / staging (Soham's word), then Aruna's real
    FRD + STTMs set (asked 2026-12-09) -> Workspace `frd_sttm_pairs/pair_21` and a run.
--17. **The Generate page scrolls sideways at 390 px** (486 px wide: a TABLE whose cell
-   holds an input) - already in post244's build, found by post245's Playwright check; the
-   UI rule says no sideways scroll at 390 px. Mine, small: find the table, fix, Playwright.
 -14. **Tell the clustering submitter (staging Feedback fb_20261208_212829) it is built
    (post241)** - Soham, by message (text drafted 2026-12-09); the page has no reply field.
 -12. **DAB for Workflow runs (Nikshit's request, 2026-12-02) - ASSESSED, NOT BUILT** (build on

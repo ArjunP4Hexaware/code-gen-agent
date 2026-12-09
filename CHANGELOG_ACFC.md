@@ -4,6 +4,17 @@ What each version marker changes for a run inside ACFC. Newest first. Values tha
 must not enter git (storage account, containers, notebook names, status sets) are
 named by field only — see `docs/acfc/OVERLAY_FIELDS.md`.
 
+## 0.5.8.post246 — 2026-12-09 (the Generate page fits a 390 px screen)
+
+Settings > Advanced > Environment values pushed the Generate page to 486 px on a 390 px
+screen (since post98): the key column's inline 190 px + nowrap, and the "Where these
+values come from" paths. Now classes in `styles.css` (`.env-key`, `.env-table`,
+`.env-values`): below 760 px a key sits above its field and paths wrap; desktop
+unchanged. New `tools/check/ui_overflow.cjs`: every page at 390 px, as opened and with
+every fold open (post245 dist 486 px, exit 1; post246 390 px on /, /results, /feedback).
+UI only, no `src/` change: suites `.venv` 3013 / `.venv-d1` 2633, frontend 307, tsc 0; no
+pair check (no generated output can move). Deployed: not yet.
+
 ## 0.5.8.post245 — 2026-12-09 (one FRD + several STTMs in the App)
 
 The App side of post244 (`docs/acfc/MULTI_STTM_DESIGN.md`). The Documents card has **More

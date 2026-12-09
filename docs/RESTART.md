@@ -20,7 +20,7 @@ being current, move it to `docs/CLAUDE_HISTORY.md` (rules still in force go to
 - **pair_19 / pair_20 (2026-12-09):** the unified agent's two Feedback pairs, saved to
   Workspace `frd_sttm_pairs/` with READMEs (pair_19's STTM renamed `STTM_...` for the
   harness, bytes unchanged; pair_20 keeps one of the three identical STTMs). post243 mock:
-  both NEEDS_ANSWERS, no crash. NOT in the default pair check yet (`PAIR_CHECK_PAIRS`).
+  both NEEDS_ANSWERS, no crash. In the default pair check since 2026-12-09 (pairs 1-20).
 
 **Who uses the agent: a data engineer, not a BSA** (the CodeGen Data Engineer Agent;
 AGENTS.md "Purpose") - write App text, review notes and manuals for that reader.

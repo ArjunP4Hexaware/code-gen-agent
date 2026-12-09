@@ -272,6 +272,10 @@ as the Databricks App `codegen-agent` and through the container harness (`docs/R
   --no_llm`, its engine read from its owner's Workspace into /tmp, never vendored or
   committed; recipe in RESTART.md). A finding that needs a value no document states
   stays a known item, never a made-up value.
+- **"The feedback report" / a tester's report:** first the Apps' own Feedback page
+  (outputs role `app_feedback/<id>/submission.json`, staging under its per-App folder;
+  client text - chat and /tmp only), then the incident tracker below (2026-12-08: the
+  tracker and another team's App were tried first; the report was on the Feedback page).
 - **The incident tracker** (SharePoint `AI_Agent_Incident_tracker.xlsx`, sheet
   `CodeGen`) is read as JSON exported by an Office Script Soham runs (Graph is refused);
   it is client text - never committed; a bug it names is reproduced on the tester's

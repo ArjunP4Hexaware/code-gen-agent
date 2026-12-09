@@ -311,6 +311,9 @@ def clear_combined(out_root: Path, config: Config) -> list[str]:
         cfg.iig_file_pattern, cfg.review_file_pattern, cfg.ddl_file_pattern,
         cfg.ddl_test_cases_file_pattern, cfg.ddl_test_workbook_file_pattern,
         cfg.log_file_pattern)]
+    if cfg.sql_editor_copy_extension:       # post240: the .sql copies of the DDL / test cases
+        patterns += [str(Path(p.format(sttm="*")).with_suffix(cfg.sql_editor_copy_extension))
+                     for p in (cfg.ddl_file_pattern, cfg.ddl_test_cases_file_pattern)]
     removed = sorted({f for pattern in patterns for f in folder.glob(pattern) if f.is_file()})
     for f in removed:
         f.unlink()
@@ -408,6 +411,13 @@ def write_combined(out_root: Path, sttm: str, kept: list[KeptFeed],
                                                                       "--standard table"))
         (folder / names["ddl"]).write_text(text, encoding="utf-8", newline="")
         written["ddl"] = names["ddl"]
+    if cfg.sql_editor_copy_extension:
+        # post240: the same bytes under a name the Databricks SQL editor opens
+        for kind in ("ddl", "ddl_tests"):
+            if kind in written:
+                copy = Path(written[kind]).with_suffix(cfg.sql_editor_copy_extension).name
+                (folder / copy).write_bytes((folder / written[kind]).read_bytes())
+                written[f"{kind}_sql"] = copy
     workbooks = [folder / name for name in written.values() if name.endswith(".xlsx")]
     if workbooks:
         # P0-5: the combined workbooks hold no formula cell (document text is data)
@@ -488,6 +498,11 @@ def _log_text(sttm, kept, excluded, names, written, merge, ddl_skipped, conflict
     if "ddl_tests_xlsx" in written:
         lines.append(f"| `{written['ddl_tests_xlsx']}` | The same test cases as a test-record "
                      "workbook, one sheet per feed: the tester fills in the result columns. |")
+    for kind in ("ddl_sql", "ddl_tests_sql"):
+        if kind in written:
+            lines.append(f"| `{written[kind]}` | `{written[kind[:-4]]}` byte for byte, named "
+                         "so the Databricks SQL editor opens it (the App's Open in Databricks); "
+                         "the engineer clicks Run - the agent never runs it. |")
     if "iig" in written:
         lines.append(f"| `{written['iig']}` | The IIG: the template's sheets and columns, "
                      "values only — the file the data engineer certifies and the CI/CD pipeline "

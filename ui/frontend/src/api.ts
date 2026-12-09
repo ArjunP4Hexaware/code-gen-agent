@@ -173,6 +173,9 @@ export interface FeedsResponse {
 export interface CombinedSet {
   sttm: string | null;
   files: string[];
+  /* post240: shown DDL / DDL test-case file -> the link that opens its .sql copy in the
+     Databricks SQL editor (absent when the run is not stored in a Workspace folder) */
+  open_in_databricks?: Record<string, string>;
 }
 
 export interface ReplaySet {

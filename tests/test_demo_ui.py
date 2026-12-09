@@ -376,7 +376,11 @@ def test_replay_load_rebuilds_live_state_offline(monkeypatch, tmp_path):
     # the recorded anthropic candidates injected.
     monkeypatch.delenv("ANTHROPIC_API_KEY", raising=False)
     store = GenerationStore("config/config.yaml")
+    # The outputs role on a scratch dir - never the checkout's out/ (AGENTS.md).
+    store.config = store.config.model_copy(update={"output": store.config.output.model_copy(
+        update={"dir": str(tmp_path / "out"), "reports_dir": str(tmp_path / "reports")})})
     load_replay_set(store, REPLAY_SET)
+    assert store.out_root.parent == tmp_path / "out"
     assert store.mode == "replay"
     assert store.label == REPLAY_SET
     assert len(store.runs) == 3

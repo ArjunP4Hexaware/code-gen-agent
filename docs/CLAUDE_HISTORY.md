@@ -6095,3 +6095,102 @@ helper in two modules); a hook (a) on ruff there was a false trigger (spiral-log
   checks, the tester's abandoned staging run traced (post232's crash fixed; the re-ask is by
   design), the DAB request assessed with Genie Code in D1 / A2 / PR** - what it did:
   CHANGELOG_ACFC; why / decisions: CLAUDE_HISTORY §[H36] (before: §[H35], §[H34]).
+
+## §[H41] Session 2026-12-08/09: bootstrap, repo tidy, the time survey, post240 ("Open in Databricks"), the testers' folder grant, a Feedback suggestion
+
+- **Bootstrap** after a reset: the Chromium step hit the known stale-apt 404 (RESTART recipe:
+  a private `apt-get update` into /tmp, then re-run). **Process slip:** the bootstrap's OAuth
+  TODO printed `--host <DEFAULT profile host>` and Claude handed it to Soham as a `!`
+  command - it failed (the `<` is a redirect; a pasted line break split `--profile`), the
+  SECOND day running. Fixed in f131f21: `dev_bootstrap.sh` fills in the host and says Claude
+  runs the login in the background; RESTART's recipe says the same. Prevention: never give
+  Soham a placeholder command; run the login with `run_in_background` and ask only for the
+  callback URL.
+- **Repo tidy (c380715, Soham's picks):** the dashboard exports (`d1_d1k.stg_doh/`,
+  `d1_std.sdoh/`, a duplicate root `.lvdash.json`) untracked (already in .gitignore); two
+  October notes to `docs/archive/`; `DEMO_SCRIPT.md` to `docs/`. Root files code uses
+  (`acfc_run.py`, `run_demo.sh`, `codegen-state/`, `codegen-outputs/`, `port_kit/`) stay.
+  Shipped to staging on Soham's "go for it" (a998c22, no src change).
+- **"The feedback report" (Aruna):** Claude first went to the SharePoint incident tracker
+  (asked Soham for an Office Script export), then to Arjun's `acfc-unified-agent` (401 / the
+  sign-in page even after Soham's CAN_USE - open). The report was on staging's own Feedback
+  page all along (`app_feedback/`, post215): one suggestion - liquid clustering on chosen
+  columns (RESTART item -14). Prevention: AGENTS.md now says to look there first.
+- **The time survey** (Soham: for Aruna, Jaykanth, Krishna Veni, Saswata): an xlsx with a
+  tab each (hours without / with the agent per workflow step, totals by formula) + Summary;
+  Artifacts are unavailable in this session (gateway credential), so an openpyxl builder
+  (`tools/check/build_time_survey.py`); uploaded to Soham's Workspace (`/tmp` is not
+  reachable for him - "brother I can't access tmp").
+- **post240 "Open in Databricks"** (Venu's option 1; Saswata preferred it; Soham: "Also do
+  that for the DDLs themselves"). Found first: Option 1 is not "nothing changes" - the run
+  files are .txt (opens in the file editor) and live under Soham's folder (testers had no
+  access). Soham tested three links by hand: a Workspace `.sql` file opens in the SQL editor
+  by `#workspace<path>` and by `/editor/files/<id>`; the `.txt` does not. Decisions (Soham,
+  2026-12-08): add byte-identical `.sql` copies (config `combined.sql_editor_copy_extension`);
+  testers get Can Read on the staging outputs folder - then "add them to outputs using
+  CLI": the 26 staging App users (all CAN_MANAGE on the App - Soham: "It should be safe")
+  added to the folder's ACL by `update-permissions` (additive). The full suite caught a
+  real bug before the push: `clear_combined` did not remove the `.sql` copies on a rerun
+  (a stale DDL `.sql` would outlive a run whose feeds all fail) - fixed in the same,
+  unpushed version. 390 px check: the two buttons overflowed (431 px) -> `.doc-row-actions`
+  wraps. Not deployed: dev was STOPPED.
+- **Open at the close:** post240 to dev / staging; the unified-agent access; item -14 (the
+  suggestion); item -13a (a test writing into `out/`).
+
+### Retired RESTART.md block (2026-12-09)
+
+## Start here (2026-12-07 - feature = post239; staging = post239 (main 31ceafd); dev STOPPED on post232)
+
+**Who uses the agent: a data engineer, not a BSA** (the CodeGen Data Engineer Agent;
+AGENTS.md "Purpose") - write App text, review notes and manuals for that reader.
+
+**First check:** after a reset: `~/bootstrap` (clones `feature/multi-table`), then the
+OAuth login (recipe below; a login code expires in minutes - paste the `localhost:8020`
+URL back at once). A restored checkout comes back on `main`: read RESTART AFTER the
+bootstrap. `git fetch` - `origin/feature/multi-table` = post240 (2026-12-08: post240 = "Open in Databricks" on the combined DDL + DDL test cases, Venu's option 1 via Saswata - not deployed; 2026-12-07: post235 = a tester's one-block, two-file
+FRD, FAIL -> PASS_WITH_OPEN_INPUTS, on staging (2b7b994, health + smoke green, dev skipped on
+Soham's word); post236 = item -13, per-file FRD lines, on staging (66dd48d, health + smoke green); post237 =
+config YAML parsed once with libyaml (suites 20 -> 14 min, no output change; staging 60fb3b2); post238 = a document workbook opened once per process, post239 = a sheet's dead rows cut from its XML before the load (pair 3: 142 -> 61 -> 15 s, no output change; both on staging 31ceafd, health + smoke green) + docs. **THREE wip branches wait (2026-12-04 evening, D3 / D4 / D5 - read
+"Parked on wip" below FIRST)** (formerly: no wip branches,
+no worktrees).
+- **staging `codegen-agent-staging` = post239** (31ceafd, 2026-12-07, health + smoke green).
+  The day's staging ships: post235 (2b7b994), post236 (66dd48d), post237 (60fb3b2), post239
+  with post238 (31ceafd); before: post233 (795ac72, 2026-12-04). **dev `codegen-agent`:**
+  post232 (9174559), STOPPED 2026-12-02 on Soham's word (starting it bills compute - his
+  call; right after `apps start` the API needs ~1 min before `ship.sh` sees it - retry).
+- **The tester's re-run (item -13 / pair_18):** post235 + post236 are on staging - the tester's EDO
+  pair now reaches PASS_WITH_OPEN_INPUTS with both load strategies + the Upsert key; waiting
+  on the tester's re-run. Pair = Workspace `frd_sttm_pairs/pair_18` (README), in the default check.
+- **Speed (2026-12-07):** suites 14 min serial (post237); pair 3 142 -> 15 s, 18 pairs 218
+  -> 89 s (post238 / post239). A further gain would be the CLI start-up imports (~2.7 s a
+  chain, tests only) - not started, low value.
+- **Open item -12 (2026-12-02):** the DAB request. `tools/check/staging_repro.sh fetch
+  /tmp/t/rp` re-runs a tester's staging case locally.
+- **The last session (2026-12-07, CLAUDE_HISTORY §[H40]):** post235-post239 built and on
+  staging, pair_18 saved, the efficiency sheet re-measured, the slowest pair profiled.
+- **The session before (2026-12-04 evening, §[H39]):** D3 / D4 / D5 built, parked on wip.
+
+Retired from RESTART "Open, in order" (2026-12-09, both done and on staging):
+
+-11. **The re-ask of blank layout questions (UX REQUEST, Soham's call):** the tester's
+   2026-11-30 staging run was abandoned 11 s after the dialog re-asked the 2 of 4 questions
+   left blank (by design; logs + local repro, CLAUDE_HISTORY §[H36]). **BUILT in post233**
+   (Soham's yes 2026-12-04): one line above the dialog's buttons - ON STAGING (795ac72).
+-10. **The robustness check (2026-11-30; CLAUDE_HISTORY §[H34] / §[H35]):** meaning-preserving
+   edits of the 17 pairs (mock, /tmp; `tools/check/robustness/run.sh`). Its fixes post225-231
+   are ON STAGING (c46686f, 2026-12-02). **Re-run DONE 2026-12-03** (§[H37]): no crash; FRD
+   edits clean; pair_01 / 13 FAIL on the tool's re-save (post227 stop, not a user case). Left:
+   (a) a Notes column moves recycle + DQ values SILENTLY on pair_02 / pair_15 (pair_12 flagged)
+   = option 2, Soham's call. **Traced 2026-12-04:** a header after the last band opens a
+   one-column `rules` band there; the standard band shrinks and a Recycle Flag that sat as
+   its last column falls out of every band (`extract.generic._recycle` reads band roles
+   only). Reach (`tools/check/reach/trailing_roles.py`, synonym-only discovery): the at-risk
+   shape (A, the flag placed inside a band) = 1 of 37 pair workbooks, 1 of 16 staging
+   uploads. B (a recycle / DQ-mandatory header no band places) = 2 pair workbooks (pair 7,
+   pair 17), 1 upload (= pair 17's document) - BOTH FALSE ALARMS (2026-12-04,
+   `TRAILING_DETAIL=1`): pair 7's answered layout places it; pair 17's sheet has an OPEN
+   band-layer question (asked, not silent) and once answered the column is placed. So the
+   only real case is A + a column added after it: 1 upload today. **FIXED in post233**
+   (Soham's "fix what you can", 2026-12-04; BUG_FIX_LOG) - ON STAGING (795ac72, 2026-12-04). (b) DONE 2026-12-04: the TOOL - pair_1's saved
+   answers.yaml places roles by column index; s_col_on_left now shifts them
+   (`shift_answers.py`); pair_1 then reaches generate (the known re-save stop).

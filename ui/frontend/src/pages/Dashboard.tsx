@@ -163,13 +163,22 @@ export function Dashboard({
 
   const passWithFlags = byVerdict("PASS_WITH_FLAGS");
   const failed = byVerdict("FAIL");
-  const fileRow = (name: string, href: string) => (
+  const fileRow = (name: string, href: string, editorHref?: string) => (
     <li key={href} className="doc-row">
       <span className="doc-row-icon"><Icon name={fileIcon(name)} size={24} /></span>
       <span className="doc-row-main">
         <span className="doc-row-name">{name}</span>
       </span>
       <span className="doc-row-actions">
+        {/* post240: opens the file's .sql copy in the Databricks SQL editor - the
+            engineer clicks Run there; the App runs nothing */}
+        {editorHref ? (
+          <a className="btn" href={editorHref} target="_blank" rel="noopener noreferrer"
+             aria-label={`Open ${name} in the Databricks SQL editor`}>
+            <Icon name="code" size={16} />
+            Open in Databricks
+          </a>
+        ) : null}
         <a className="btn" href={href} download aria-label={`Download ${name}`}>
           <Icon name="download" size={16} />
           Download
@@ -295,7 +304,8 @@ export function Dashboard({
               <div className="file-set-title">{set.sttm ?? "This run"} DDL and IIG</div>
               <ul className="file-rows">
                 {set.files.map((name) =>
-                  fileRow(name, `/api/combined/${encodeURIComponent(name)}`))}
+                  fileRow(name, `/api/combined/${encodeURIComponent(name)}`,
+                          set.open_in_databricks?.[name]))}
               </ul>
             </div>
           ))}

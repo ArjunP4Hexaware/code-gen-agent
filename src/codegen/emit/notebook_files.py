@@ -1,10 +1,16 @@
 """post69: one notebook as cells -> the two files a workspace imports, and the
 checks they must pass.
 
-``<slug>.ipynb`` (nbformat 4.5) and ``<slug>.py``, a Databricks notebook source
-(``# Databricks notebook source`` first, cells divided by ``# COMMAND
-----------``, markdown cells as ``# MAGIC %md`` lines) — the two carry the
-same cells, so either imports as the same notebook.
+``<slug>.ipynb`` (nbformat 4.5) and ``<slug>.py``, a Databricks notebook in source
+format (:data:`DATABRICKS_HEADER` first, cells divided by :data:`COMMAND`,
+markdown cells as ``# MAGIC %md`` lines) — the two carry the same cells, so either
+imports as the same notebook.
+
+post243: this module's own text never holds the header line literally - a Databricks
+Git folder read the docstring's copy and stored the module as a NOTEBOOK, so
+``from codegen.emit import notebook_files`` failed (the unified agent's copy,
+2026-12-08). The header is built from two parts; ``tests/test_no_notebook_marker_post243.py``
+keeps every tracked .py free of it.
 
 Checks (each a GateCheck): ``nbformat.validate`` on the .ipynb (not run, and
 flagged, where nbformat is not installed — it is a dev dependency), every code
@@ -24,7 +30,7 @@ import tempfile
 from dataclasses import dataclass
 from pathlib import Path
 
-DATABRICKS_HEADER = "# Databricks notebook source"
+DATABRICKS_HEADER = "# Databricks " + "notebook source"   # two parts: see the docstring
 COMMAND = "# COMMAND ----------"
 MAGIC = "# MAGIC"
 RUFF_SELECT = "E,F,I,UP,B,SIM"

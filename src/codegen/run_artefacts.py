@@ -42,6 +42,8 @@ _UNSAFE = re.compile(r"[^A-Za-z0-9._-]+")
 # post99: the document-role token at either end of the workbook name ("STTM_Pyx…",
 # "…_STTM") - the combined files are the run's DDL / IIG, not an STTM
 _ROLE_TOKEN = re.compile(r"^STTM[._-]+|[._-]+STTM$", re.IGNORECASE)
+# post244: the FRD's role token, for a multi-STTM run's combined name ("FRD_X" -> "X")
+_FRD_TOKEN = re.compile(r"^FRD[._-]+|[._-]+FRD$", re.IGNORECASE)
 _ROW_REF = re.compile(r"(the PIPELINE_ID of row )(\d+)")
 _CREATE = re.compile(r"^\s*CREATE\b.*$", re.IGNORECASE | re.MULTILINE)
 
@@ -66,6 +68,26 @@ def sttm_name(path: Path | str | None) -> str | None:
     stem = _COPY_SUFFIX.sub("", _UPLOAD_PREFIX.sub("", stem)).strip()
     stem = _UNSAFE.sub("_", stem).strip("._")
     return _ROLE_TOKEN.sub("", stem).strip("._") or stem or None
+
+
+def frd_name(path: Path | str | None) -> str | None:
+    """post244: the FRD's name for a multi-STTM run's ONE combined set (D13): the
+    document the FRD contract names (``generated_from_frd``; a non-JSON path is the
+    document itself), cleaned like :func:`sttm_name`, a leading / trailing ``FRD``
+    token dropped. None when there is nothing to name it by."""
+    if path is None:
+        return None
+    path = Path(path)
+    name = path.name
+    if path.suffix.lower() == ".json":
+        try:
+            name = json.loads(path.read_text(encoding="utf-8")).get("generated_from_frd") or ""
+        except (OSError, ValueError):
+            name = ""
+    stem = Path(name).stem if name else ""
+    stem = _COPY_SUFFIX.sub("", _UPLOAD_PREFIX.sub("", stem)).strip()
+    stem = _UNSAFE.sub("_", stem).strip("._")
+    return _FRD_TOKEN.sub("", stem).strip("._") or stem or None
 
 
 @dataclass

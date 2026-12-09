@@ -1026,8 +1026,12 @@ def resolve_feeds(
     sttm_sha256: str,
     vdd=None,
     gaps: dict[str, str] | None = None,
+    skip_feeds: frozenset[str] = frozenset(),
 ) -> list[ResolvedFeedSpec]:
-    """Join every FRD feed to its STTM feed. Unmatched feeds on either side
+    """Join every FRD feed to its STTM feed. post244 (one FRD + several STTMs):
+    ``skip_feeds`` = the FRD feed_ids ANOTHER STTM of the run maps - never this
+    pair's to join, never ``feed.frd_only`` here (the run checks the union:
+    :func:`feed_coverage`). Empty = today's join. Unmatched feeds on either side
     fail — except a feed the extractor held back as NEEDS_ANSWERS
     (``sttm.needs_answers``): it is reported by the caller
     (:func:`pending_answers`), never resolved and never an error. A feed whose
@@ -1047,6 +1051,10 @@ def resolve_feeds(
             frd_feed.feed_name
         )
         sttm_feed = sttm_by_id.get(feed_id)
+        if feed_id in skip_feeds:
+            if sttm_feed is not None:           # post244: refused by the run, not unmatched
+                matched_sttm_ids.add(feed_id)
+            continue
         if sttm_feed is None and frd_feed.feed_name in held_back:
             continue
         if sttm_feed is None:
@@ -1570,9 +1578,11 @@ def pending_answers(sttm_path: Path) -> list:
 
 def resolve_pair(frd_path: Path, sttm_path: Path, config: Config,
                  vdd_path: Path | None = None,
-                 gaps: dict[str, str] | None = None) -> list[ResolvedFeedSpec]:
+                 gaps: dict[str, str] | None = None,
+                 skip_feeds: frozenset[str] = frozenset()) -> list[ResolvedFeedSpec]:
     """Load, validate, and join one FRD/STTM contract file pair; a VDD
-    contract (M3) attaches to every spec as the third input."""
+    contract (M3) attaches to every spec as the third input. ``skip_feeds``:
+    post244, :func:`resolve_feeds`."""
     frd = FrdContract.model_validate(json.loads(frd_path.read_text(encoding="utf-8")))
     sttm = SttmContract.model_validate(json.loads(sttm_path.read_text(encoding="utf-8")))
     vdd = None
@@ -1588,7 +1598,25 @@ def resolve_pair(frd_path: Path, sttm_path: Path, config: Config,
         sttm_sha256=sha256_of_file(sttm_path),
         vdd=vdd,
         gaps=gaps,
+        skip_feeds=skip_feeds,
     )
     if vdd is not None:
         specs = [spec.model_copy(update={"vdd": vdd}) for spec in specs]
     return specs
+
+
+def feed_coverage(frd_path: Path, sttm_path: Path, config: Config
+                  ) -> tuple[list[str], set[str]]:
+    """post244: (the FRD's feed_ids as this STTM's join sees them, the feed_ids
+    this STTM maps - its feeds and the ones it holds back for answers). A
+    multi-STTM run skips, in each pair, the FRD feeds another STTM maps, and
+    reports once a feed no STTM maps."""
+    frd = FrdContract.model_validate(json.loads(frd_path.read_text(encoding="utf-8")))
+    sttm = SttmContract.model_validate(json.loads(sttm_path.read_text(encoding="utf-8")))
+    frd = apply_frd_split(frd, sttm)
+    frd_ids = [config.feed_aliases.get(f.feed_name) or normalize_feed_name(f.feed_name)
+               for f in frd.feeds]
+    names = {f.feed_name: i for f, i in zip(frd.feeds, frd_ids, strict=True)}
+    mapped = {f.feed_id for f in sttm.feeds}
+    mapped |= {names[p.feed_name] for p in sttm.needs_answers if p.feed_name in names}
+    return frd_ids, mapped

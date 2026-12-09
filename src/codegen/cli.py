@@ -740,6 +740,7 @@ def _run_pairs(
     template_path: Path | None = None,
     command: str = "generate",
     layer2: str | None = None,
+    multi_sttm: bool = False,
 ) -> int:
     # post60: the run's bookkeeping (open lines, choices, CRASHED / GATE_FAIL /
     # written, the outcome, CODEGEN_STAGES.json) is codegen.generate_run's —
@@ -770,9 +771,13 @@ def _run_pairs(
                       say=print, fail=_fail, report=report_error)
     run.run_level(questions, items)
     run.partial = only_feed is not None      # post91: no combined set for some feeds only
+    skips: list[frozenset[str]] = [frozenset()] * len(pairs)
+    if multi_sttm:
+        skips = _multi_sttm_plan(pairs, config, run, command)
     for pair_no, (frd_path, sttm_path) in enumerate(pairs, 1):
         try:
-            specs = resolve_pair(frd_path, sttm_path, config, vdd_path=vdd_path, gaps=gaps)
+            specs = resolve_pair(frd_path, sttm_path, config, vdd_path=vdd_path, gaps=gaps,
+                                 skip_feeds=skips[pair_no - 1])
             pending = pending_answers(sttm_path)
         except ContractUnstatedError as exc:
             # post57 (D1 post55 pairs 03 / 04): a value NO document states is a
@@ -822,6 +827,45 @@ def _run_pairs(
     # request per feed; its results never change the outcome or the exit code
     run.layer2(layer2 or config.reasoning.layer2_cli, dry_run=dry_run, build=build_provider)
     return code
+
+
+def _multi_sttm_plan(pairs: list[tuple[Path, Path]], config: Config, run, command: str
+                     ) -> list[frozenset[str]]:
+    """post244 (docs/acfc/MULTI_STTM_DESIGN.md): one FRD + several STTMs. The run's
+    combined set is named after the FRD (D13). Each pair skips the FRD feeds
+    ANOTHER STTM maps; a feed NO STTM maps is reported once (a mismatch, the
+    other feeds still run); a feed two STTMs map (one feed's tables split across
+    STTMs, design shape b) is not built yet - refused loudly, never a pick.
+    Returns each pair's skip set."""
+    from codegen.resolve.resolver import feed_coverage
+    from codegen.run_artefacts import frd_name
+
+    run.combined_name = frd_name(pairs[0][0])
+    coverage = []
+    for frd_path, sttm_path in pairs:
+        try:
+            coverage.append(feed_coverage(frd_path, sttm_path, config))
+        except ValueError:                      # an invalid contract: its pair reports it
+            coverage.append(([], set()))
+    by_feed: dict[str, list[int]] = {}
+    for i, (_frd_ids, mapped) in enumerate(coverage):
+        for feed in mapped:
+            by_feed.setdefault(feed, []).append(i)
+    frd_ids = list(dict.fromkeys(f for ids, _m in coverage for f in ids))
+    uncovered = [f for f in frd_ids if f not in by_feed]
+    doubled = {f: i for f, i in by_feed.items() if len(i) > 1 and f in frd_ids}
+    if uncovered:
+        _fail(command, f"FRD feed(s) no STTM of this run maps: {uncovered}",
+              "contract.mismatch", Coord("pair", n=1, of=len(pairs)))
+        run.hard_fail()
+    for feed, where in doubled.items():
+        _fail(command, f"FRD feed {feed!r} is mapped by {len(where)} STTMs (STTM "
+              f"{', '.join(str(i + 1) for i in where)}): one feed across several STTMs is "
+              "not built yet (docs/acfc/MULTI_STTM_DESIGN.md, shape b) - not generated",
+              "contract.mismatch", Coord("pair", n=where[0] + 1, of=len(pairs)))
+        run.hard_fail()
+    return [frozenset(f for f in frd_ids if f not in mapped or f in doubled)
+            for _ids, mapped in coverage]
 
 
 def feed_input_choices(spec, config: Config, inputs: dict[str, str], choices: dict, index,
@@ -2261,9 +2305,14 @@ def _parser() -> argparse.ArgumentParser:
     )
     generate.add_argument("--feed", help="generate only this feed_id from the pair")
     generate.add_argument("--frd-contract", "--frd", dest="frd_contract", required=True,
-                          help="FRD contract JSON (the pair's FRD side)")
+                          action="append",
+                          help="FRD contract JSON (the pair's FRD side); post244: once, or "
+                               "once per --sttm (the layout step's FRD contract for each)")
     generate.add_argument("--sttm-contract", "--sttm", dest="sttm_contract", required=True,
-                          help="STTM mapping contract JSON (the pair's STTM side)")
+                          action="append",
+                          help="STTM mapping contract JSON (the pair's STTM side); post244: "
+                               "repeat it for one FRD mapped by several STTMs - ONE combined "
+                               "IIG + DDL, named after the FRD")
     generate.add_argument("--vdd-contract", "--vdd", dest="vdd_contract",
                           help="VDD contract JSON (codegen extract-vdd) — the pair's third input")
     generate.add_argument("--profile", dest="conventions_profile", default=None,
@@ -2729,15 +2778,23 @@ def _main(argv: list[str] | None = None) -> int:
         return _databricks_publish(args, config)
 
     if args.command == "generate":
+        # post244: one FRD + N STTMs (one FRD contract, or one per STTM in order)
+        frds, sttms = args.frd_contract, args.sttm_contract
+        if len(frds) not in (1, len(sttms)):
+            _fail("generate", f"{len(frds)} --frd for {len(sttms)} --sttm: give one FRD "
+                  "contract, or one per STTM", "usage", Coord("config"))
+            return 1
         paths: list[Path] = []
-        for role, value in (("FRD", args.frd_contract), ("STTM", args.sttm_contract)):
+        for role, value in [("FRD", v) for v in frds] + [("STTM", v) for v in sttms]:
             try:
                 paths.append(_contract_path(value, config))
             except FileNotFoundError as exc:
                 _fail("generate", str(exc), "contract.not_found", Coord(role), exc=exc,
                       path=value)
                 return 1
-        pairs = [(paths[0], paths[1])]
+        frd_paths, sttm_paths = paths[:len(frds)], paths[len(frds):]
+        pairs = [(frd_paths[i if len(frd_paths) > 1 else 0], s)
+                 for i, s in enumerate(sttm_paths)]
         only_feed = args.feed
     else:
         if not config.contracts.pairs:
@@ -2817,6 +2874,7 @@ def _main(argv: list[str] | None = None) -> int:
                        if getattr(args, "answers_template", None) else None),
         command=args.command,
         layer2=getattr(args, "layer2", None),
+        multi_sttm=args.command == "generate" and len(pairs) > 1,
     )
     push_outputs()
     return code

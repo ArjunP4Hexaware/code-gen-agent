@@ -11,8 +11,9 @@ being current, move it to `docs/CLAUDE_HISTORY.md` (rules still in force go to
 **First check:** after a reset: `~/bootstrap` (clones `feature/multi-table`), then the
 OAuth login (recipe below: Claude starts it IN THE BACKGROUND, Soham pastes back the
 `localhost:8020` URL at once). A restored checkout comes back on `main`: read RESTART AFTER
-the bootstrap. `git fetch` - `origin/feature/multi-table` = **post246** + docs (2026-12-09; post244 / 245 =
-the multi-STTM CLI / App, post246 = the 390 px fix; NOT deployed - staging + dev still post243); no wip branches.
+the bootstrap. `git fetch` - `origin/feature/multi-table` = **post247** + docs (2026-12-09; post244 / 245 =
+the multi-STTM CLI / App, 246 = the 390 px fix, 247 = the unified agent's demo-contract crash;
+dev + staging run post246, post247 NOT deployed); no wip branches.
 - **staging `codegen-agent-staging` = post243** (main 8e19990, 2026-12-09, the identical-tree
   merge; health 0.5.8.post243, smoke green). **dev `codegen-agent` = post243**, STOPPED at
   the close (Soham's word; starting it bills compute - right after `apps start` the API
@@ -71,11 +72,11 @@ each Friday).** Each: what - my recommendation - age. Older than two weeks: re-a
 - Not Soham's: the DAB files (Rama, item -12); the unified agent's refresh (Arjun, item -16).
 
 **Open, in order:**
--16. **The unified agent runs post243 (Arjun, 2026-12-09: health 0.5.8.post243, tree
-   451aa2f5aef6 = 8e19990:src, notebook_files.py a FILE).** Open: the tester reruns
-   pair_20's documents there to confirm the crash is gone (Soham asks; text drafted
-   2026-12-09; both reports were Aruna's). The crashed tree 84adb718ffcb matches no commit (also not with the module
-   missing / extensionless) - cause not fully confirmed (BUG_FIX_LOG post243).
+-16. **The unified agent runs post243 (Arjun's).** The tester's rerun (2026-12-09): the
+   ImportError is gone, but every run CRASHED "demo FRD contract not found" - its copy has
+   no `fixtures/contracts/`; fixed in post247 (BUG_FIX_LOG). Next: Arjun refreshes its
+   CodeGen copy (`refresh.py codegen`) to post247, then the tester reruns pair_20's
+   documents. The post243 tree 84adb718ffcb is still unexplained (BUG_FIX_LOG post243).
 -15. **One FRD + several STTMs -> ONE IIG + ONE DDL (Aruna via Soham, 2026-12-09) - BUILT,
    NOT DEPLOYED (post244 CLI, post245 App).** `docs/acfc/MULTI_STTM_DESIGN.md`. App: "More
    STTMs for this FRD" on the Documents card; CLI: `extract-sttm --frd-feeds-elsewhere` per

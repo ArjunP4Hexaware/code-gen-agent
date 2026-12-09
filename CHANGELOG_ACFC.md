@@ -4,6 +4,19 @@ What each version marker changes for a run inside ACFC. Newest first. Values tha
 must not enter git (storage account, containers, notebook names, status sets) are
 named by field only — see `docs/acfc/OVERLAY_FIELDS.md`.
 
+## 0.5.8.post247 — 2026-12-09 (a run no longer needs the demo FRD contract on disk)
+
+The unified agent's runs CRASHED "demo FRD contract not found" (tester report, after
+post243's ImportError fix): an App run's FRD contract is not in `contracts.dir`, so the
+IIG payload (`metadata_sheet_payload`) fell back to `fixtures/contracts`' demo contract -
+which covers none of a real run's feeds - and that copy has no `fixtures/contracts/`.
+Without the file a run now takes the run's own feeds (what every real pair already got);
+the preview and a named missing contract still raise. Reproduced on the tester's pair
+(mock, App path, no `fixtures/contracts`): post246 CRASHED, post247 PASS_WITH_OPEN_INPUTS.
+`tests/test_no_demo_contract_post247.py` (4; fails with `src/` reverted). Suites `.venv`
+3017 / `.venv-d1` 2637; 20-pair check vs post246: same outcomes, 463 / 463, no change.
+Deployed: not yet.
+
 ## 0.5.8.post246 — 2026-12-09 (the Generate page fits a 390 px screen)
 
 Settings > Advanced > Environment values pushed the Generate page to 486 px on a 390 px

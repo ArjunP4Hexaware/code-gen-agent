@@ -4,6 +4,31 @@ What each version marker changes for a run inside ACFC. Newest first. Values tha
 must not enter git (storage account, containers, notebook names, status sets) are
 named by field only — see `docs/acfc/OVERLAY_FIELDS.md`.
 
+## 0.5.8.post245 — 2026-12-09 (one FRD + several STTMs in the App)
+
+The App side of post244 (`docs/acfc/MULTI_STTM_DESIGN.md`). The Documents card has **More
+STTMs for this FRD** (`components/MoreSttms.tsx`; `POST` / `DELETE /api/demo/workbook/more`):
+add an STTM from the input folders (never the chosen one, never twice), remove one; the
+selection records them as `sttm_more` only when set, and restores them after a restart; a
+new first STTM or Clear drops them. The run (`DemoRunner._execute`): `_prepare_sttm` (the
+old per-STTM text, unchanged, once per STTM: its layout dialog, its FRD contract
+`frd_<k>.contract.json`, its STTM contract `extracted_sttm_<k>.contract.json`) and
+`_generate_one` (the old resolve + generate text) for one STTM; for several,
+`_generate_multi`: each STTM's specs resolved with ITS layout's answers (its own
+before-generate dialog), skipping the FRD feeds another STTM maps (`codegen.multi_sttm`,
+now shared with the CLI), one `GenerateRun` named after the FRD; a feed no STTM or two
+STTMs map is a failed feed with its reason, never a pick. `run_meta.json` lists
+`sttm_workbooks`. A gap post244 missed (its tests started from split contracts): the
+MAPPING- extractor refused an STTM that lacks an FRD feed's sheet; under
+`frd_feeds_elsewhere` (the App with several STTMs; CLI `extract-sttm --frd-feeds-elsewhere`)
+that feed is left to the run's check. One STTM = the run as before. Tests:
+`tests/test_multi_sttm_app_post245.py` (5; 4 fail with `src/` + `ui/` reverted - the
+one-STTM test passes either way), `test_remote_run_e2e.py` (a multi-STTM run under remote
+roles), `MoreSttms.test.tsx` (3); the App's merged IIG = the one-STTM run's, cell for cell;
+Playwright at 1280 / 390 px, no console errors. Suites `.venv` 3013 / `.venv-d1` 2633,
+frontend 307; 20-pair check vs post244: same outcomes, 463 / 463 files, no change.
+Deployed: not yet.
+
 ## 0.5.8.post244 — 2026-12-09 (one FRD + several STTMs -> ONE IIG + DDL, CLI)
 
 Aruna's request via Soham (2026-12-09), built on his yes to `docs/acfc/MULTI_STTM_DESIGN.md`;

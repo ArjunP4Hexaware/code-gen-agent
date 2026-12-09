@@ -4,36 +4,49 @@ Where the work is now. Update this file at the end of a session; when a block st
 being current, move it to `docs/CLAUDE_HISTORY.md` (rules still in force go to
 `AGENTS.md`, the rules file - `CLAUDE.md` until 2026-11-03). What each version did: `CHANGELOG_ACFC.md`.
 
-## Start here (2026-12-07 - feature = post239; staging = post239 (main 31ceafd); dev STOPPED on post232)
+## Start here (2026-12-09 - feature = post240 (pushed, NOT deployed); staging = post239 (main a998c22); dev STOPPED on post232)
 
 **Who uses the agent: a data engineer, not a BSA** (the CodeGen Data Engineer Agent;
 AGENTS.md "Purpose") - write App text, review notes and manuals for that reader.
 
 **First check:** after a reset: `~/bootstrap` (clones `feature/multi-table`), then the
-OAuth login (recipe below; a login code expires in minutes - paste the `localhost:8020`
-URL back at once). A restored checkout comes back on `main`: read RESTART AFTER the
-bootstrap. `git fetch` - `origin/feature/multi-table` = post240 (2026-12-08: post240 = "Open in Databricks" on the combined DDL + DDL test cases, Venu's option 1 via Saswata - not deployed; 2026-12-07: post235 = a tester's one-block, two-file
-FRD, FAIL -> PASS_WITH_OPEN_INPUTS, on staging (2b7b994, health + smoke green, dev skipped on
-Soham's word); post236 = item -13, per-file FRD lines, on staging (66dd48d, health + smoke green); post237 =
-config YAML parsed once with libyaml (suites 20 -> 14 min, no output change; staging 60fb3b2); post238 = a document workbook opened once per process, post239 = a sheet's dead rows cut from its XML before the load (pair 3: 142 -> 61 -> 15 s, no output change; both on staging 31ceafd, health + smoke green) + docs. **THREE wip branches wait (2026-12-04 evening, D3 / D4 / D5 - read
-"Parked on wip" below FIRST)** (formerly: no wip branches,
-no worktrees).
-- **staging `codegen-agent-staging` = post239** (31ceafd, 2026-12-07, health + smoke green).
-  The day's staging ships: post235 (2b7b994), post236 (66dd48d), post237 (60fb3b2), post239
-  with post238 (31ceafd); before: post233 (795ac72, 2026-12-04). **dev `codegen-agent`:**
-  post232 (9174559), STOPPED 2026-12-02 on Soham's word (starting it bills compute - his
-  call; right after `apps start` the API needs ~1 min before `ship.sh` sees it - retry).
-- **The tester's re-run (item -13 / pair_18):** post235 + post236 are on staging - the tester's EDO
-  pair now reaches PASS_WITH_OPEN_INPUTS with both load strategies + the Upsert key; waiting
-  on the tester's re-run. Pair = Workspace `frd_sttm_pairs/pair_18` (README), in the default check.
-- **Speed (2026-12-07):** suites 14 min serial (post237); pair 3 142 -> 15 s, 18 pairs 218
-  -> 89 s (post238 / post239). A further gain would be the CLI start-up imports (~2.7 s a
-  chain, tests only) - not started, low value.
+OAuth login (recipe below: Claude starts it IN THE BACKGROUND, Soham pastes back the
+`localhost:8020` URL at once). A restored checkout comes back on `main`: read RESTART AFTER
+the bootstrap. `git fetch` - `origin/feature/multi-table` = post240 + docs (2026-12-08).
+**THREE wip branches wait (2026-12-04 evening, D3 / D4 / D5 - read "Parked on wip" below
+FIRST)**; their version numbers move up past post240 when they land.
+- **staging `codegen-agent-staging` = post239** (main a998c22, 2026-12-08: the identical-tree
+  merge of the docs / repo-tidy commits f131f21 + c380715 - no src change, health 0.5.8.post239,
+  smoke green). Before: 31ceafd (post239, 2026-12-07). **dev `codegen-agent`:** post232
+  (9174559), STOPPED (starting it bills compute - Soham's call; right after `apps start` the
+  API needs ~1 min before `ship.sh` sees it - retry).
+- **post240 = "Open in Databricks" (Venu's option 1, Saswata's pick, Soham extended it to the
+  DDL), pushed 6733584, NOT DEPLOYED:** dev was STOPPED at the close - next: Soham starts dev
+  (or says skip), `/ship-dev`, click the button on a real run; then `/ship-staging` on his
+  word. Testers' access is in place: the 26 staging App users have direct Can Read on
+  `codegen/outputs/codegen-agent-staging` (2026-12-08, added to the folder's ACL, nothing
+  replaced). Checks: suites 2950 / 2573, 18-pair check same outcomes (+18 `.sql` only).
+- **A tester's suggestion on staging's Feedback page (2026-12-08, `app_feedback/`
+  fb_20261208_212829_*, status new):** let the engineer pick SEVERAL liquid-clustering
+  columns instead of `CLUSTER BY AUTO` on every table. A REQUEST (AGENTS.md: built only on
+  Soham's / the framework owner's written yes, as config; the columns would be a run answer
+  or a document-stated value, never a guess). Open item -14.
+- **The unified agent `acfc-unified-agent`** (Arjun's App, this workspace): Soham was given
+  CAN_USE (2026-12-08) but the OAuth token still gets the sign-in page (UI) / 401 (API) -
+  probably a different identity or not yet applied; ask Arjun to check the grant is on
+  `admz-sb65923`. Never route around it (e.g. reading its Workspace source).
+- **The time survey** (2026-12-08): Workspace `codegen_time_survey/CodeGen_time_survey.xlsx`
+  (a tab per tester + Summary, hours without / with the agent per step); builder
+  `tools/check/build_time_survey.py <out> <names...>`. Names only as tab names - strip them
+  before figures go into the shared efficiency sheet.
+- **The tester's re-run (item -13 / pair_18):** post235 + post236 on staging; waiting on the
+  tester's re-run. Pair = Workspace `frd_sttm_pairs/pair_18` (README), in the default check.
 - **Open item -12 (2026-12-02):** the DAB request. `tools/check/staging_repro.sh fetch
   /tmp/t/rp` re-runs a tester's staging case locally.
-- **The last session (2026-12-07, CLAUDE_HISTORY §[H40]):** post235-post239 built and on
-  staging, pair_18 saved, the efficiency sheet re-measured, the slowest pair profiled.
-- **The session before (2026-12-04 evening, §[H39]):** D3 / D4 / D5 built, parked on wip.
+- **The last session (2026-12-08/09, CLAUDE_HISTORY §[H41]):** bootstrap + the OAuth recipe
+  fixed, repo tidy, the staging ship of it, the time survey, post240, the testers' folder
+  grant, the Feedback suggestion.
+- **The session before (2026-12-07, §[H40]):** post235-post239 on staging, pair_18, speed.
 - **Every shipped version:** both suites green on the pushed tree (2026-12-07 post239: 2940 /
   2573), the pair check alone where output can move. Pairs 1-18 by default: 8
   PASS_WITH_OPEN_INPUTS, 6 NEEDS_ANSWERS, 2 GATE_FAIL, 2 FAIL (unchanged by post237-239).
@@ -90,6 +103,15 @@ Each: what - my recommendation - age. Older than two weeks: re-ask or drop.
 - Not Soham's: the DAB files (Rama, item -12).
 
 **Open, in order:**
+-14. **Liquid clustering on chosen columns (a tester's Feedback suggestion, 2026-12-08) -
+   NOT BUILT:** Soham's / the framework owner's written yes first (does ACFC's DDL template
+   allow `CLUSTER BY (<cols>)`? Lokesh owns it - post185 keeps its TBLPROPERTIES verbatim).
+   If yes: config + a per-table run answer (max 4 columns, names checked against the
+   table's columns), `CLUSTER BY AUTO` stays the default; the notebook never partitions.
+   Reply to the submitter on the Feedback page once decided.
+-13a. **A test writes into the repo's `out/`** (found 2026-12-08: `out/replay_live_e2e_*`,
+   113 synthetic files after the suites; gitignored) - AGENTS.md says never outputs in
+   `out/`: find the test, point it at tmp_path. Small, mine.
 -12. **DAB for Workflow runs (Nikshit's request, 2026-12-02) - ASSESSED, NOT BUILT** (build on
    Soham's / the framework owner's written yes). **2026-12-03, Rama:** the bundle YAML holds
    the permissions - no whole bundle; a downloadable per-feed template listed as "DAB
@@ -106,28 +128,6 @@ Each: what - my recommendation - age. Older than two weeks: re-ask or drop.
    job-file template + a parse / shape gate check; generated only when the orchestrator is
    workflow. `environments/*.yaml` take no host / run_as keys (extra=forbid) - add with it.
    FYI for ACFC: in D1 two live jobs drift from their YAML, one feed is deployed twice.
--11. **The re-ask of blank layout questions (UX REQUEST, Soham's call):** the tester's
-   2026-11-30 staging run was abandoned 11 s after the dialog re-asked the 2 of 4 questions
-   left blank (by design; logs + local repro, CLAUDE_HISTORY §[H36]). **BUILT in post233**
-   (Soham's yes 2026-12-04): one line above the dialog's buttons - ON STAGING (795ac72).
--10. **The robustness check (2026-11-30; CLAUDE_HISTORY §[H34] / §[H35]):** meaning-preserving
-   edits of the 17 pairs (mock, /tmp; `tools/check/robustness/run.sh`). Its fixes post225-231
-   are ON STAGING (c46686f, 2026-12-02). **Re-run DONE 2026-12-03** (§[H37]): no crash; FRD
-   edits clean; pair_01 / 13 FAIL on the tool's re-save (post227 stop, not a user case). Left:
-   (a) a Notes column moves recycle + DQ values SILENTLY on pair_02 / pair_15 (pair_12 flagged)
-   = option 2, Soham's call. **Traced 2026-12-04:** a header after the last band opens a
-   one-column `rules` band there; the standard band shrinks and a Recycle Flag that sat as
-   its last column falls out of every band (`extract.generic._recycle` reads band roles
-   only). Reach (`tools/check/reach/trailing_roles.py`, synonym-only discovery): the at-risk
-   shape (A, the flag placed inside a band) = 1 of 37 pair workbooks, 1 of 16 staging
-   uploads. B (a recycle / DQ-mandatory header no band places) = 2 pair workbooks (pair 7,
-   pair 17), 1 upload (= pair 17's document) - BOTH FALSE ALARMS (2026-12-04,
-   `TRAILING_DETAIL=1`): pair 7's answered layout places it; pair 17's sheet has an OPEN
-   band-layer question (asked, not silent) and once answered the column is placed. So the
-   only real case is A + a column added after it: 1 upload today. **FIXED in post233**
-   (Soham's "fix what you can", 2026-12-04; BUG_FIX_LOG) - ON STAGING (795ac72, 2026-12-04). (b) DONE 2026-12-04: the TOOL - pair_1's saved
-   answers.yaml places roles by column index; s_col_on_left now shifts them
-   (`shift_answers.py`); pair_1 then reaches generate (the known re-save stop).
 -9. **Soham's two defaults - now two confirmations for Lokesh** (the 2026-11-23 review;
    explained again 2026-12-01, Soham leans to keeping both): post214's
    MandatoryColumnCheckRule on every feed - the tester asked for it as a standard rule on

@@ -110,8 +110,9 @@ Each: what - my recommendation - age. Older than two weeks: re-ask or drop.
    table's columns), `CLUSTER BY AUTO` stays the default; the notebook never partitions.
    Reply to the submitter on the Feedback page once decided.
 -13a. **A test writes into the repo's `out/`** (found 2026-12-08: `out/replay_live_e2e_*`,
-   113 synthetic files after the suites; gitignored) - AGENTS.md says never outputs in
-   `out/`: find the test, point it at tmp_path. Small, mine.
+   113 synthetic files after the suites; gitignored) - **DONE 2026-12-09 (fd7e732,
+   tests only, no bump):** `test_demo_ui.py::test_replay_load_rebuilds_live_state_offline`
+   built its store on config.yaml's `output.dir: out`; it now uses tmp_path and asserts it.
 -12. **DAB for Workflow runs (Nikshit's request, 2026-12-02) - ASSESSED, NOT BUILT** (build on
    Soham's / the framework owner's written yes). **2026-12-03, Rama:** the bundle YAML holds
    the permissions - no whole bundle; a downloadable per-feed template listed as "DAB

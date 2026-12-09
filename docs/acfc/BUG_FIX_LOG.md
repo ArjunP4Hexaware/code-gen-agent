@@ -29,6 +29,40 @@ number.
 
 ---
 
+## 0.5.8.post247 — tester report (unified agent, 2026-12-09, after post243): every run CRASHED "demo FRD contract not found"
+
+- **Symptom:** "live run produced no feeds (CRASHED) - <feed>: FileNotFoundError: demo FRD
+  contract not found: .../fixtures/contracts/FRD_demo_cv_golden.contract.json", one per
+  feed, on the unified agent's copy of CodeGen (post243; the ImportError post243 fixed is
+  gone - this crash sat behind it).
+- **Reproduced:** the tester's pair (pair_20), mock, the App path (DemoRunner + the inline
+  answers), the D1 state, in a checkout without `fixtures/contracts/`: post246 CRASHED
+  with that message; post247 PASS_WITH_OPEN_INPUTS. The unified agent's copy has
+  `fixtures/` but no `fixtures/contracts/` (Workspace listing, folder names only).
+- **Root cause:** `cli._run_emit_framework` looks for the run's FRD contract in
+  `contracts.dir`; an App run writes it to the run folder, so `emit_framework` gets no
+  `frd_path` and `metadata_sheet.py :: metadata_sheet_payload` falls back to the demo
+  contract - on every App run. That contract covers none of a real run's feeds (its rows
+  are filtered away per feed), so the output never depended on it; only the file's
+  presence did.
+- **Change:** `metadata_sheet_payload`: the demo fallback with specs (a run) and no demo
+  file = no contract feeds (the run's own feeds, the case every real pair already takes).
+  The preview (no specs) and a NAMED FRD contract that is missing still raise.
+- **Reach:** 20-pair check vs post246 (the checkout HAS the demo file): same outcomes,
+  463 / 463 files, no artefact moved (only the build stamps). On an install without it:
+  every App run (the crash).
+- **Side effects:** none.
+- **Unchanged:** a run whose feeds the demo contract DOES cover (the CV-golden demo pair)
+  still reads it where it exists - the same document; passing the run's own FRD contract
+  instead is a bigger change (it would move rows) and is not needed for this crash.
+- **Tests:** `tests/test_no_demo_contract_post247.py` (4): without the demo file a pair-4
+  run gives the same IIG payload as with it; the preview / a named missing contract still
+  refuse. The run test fails with ONLY `metadata_sheet.py` reverted (FileNotFoundError).
+- **Verified:** suites `.venv` 3017 / `.venv-d1` 2637; the 20-pair check; the tester's
+  pair as above.
+- **Revert:** `git revert` the post247 code commit.
+- **Deployed:** not yet. The unified agent gets it only through its own refresh (Arjun).
+
 ## 0.5.8.post246 — found in post245's Playwright check: the Generate page scrolled sideways at 390 px
 
 - **Symptom:** on a 390 px screen the Generate page was 486 px wide (474 px with every

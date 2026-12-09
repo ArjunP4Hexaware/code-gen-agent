@@ -3202,7 +3202,7 @@ def _shared_per_file_lines(feeds: list, config: Config, flags: list[str]) -> lis
     from codegen.extract.frd_docx import per_file_lines
 
     for name in config.extractor.frd.per_file_line_fields:
-        values = {str(_feed_get(f, name) or "") for f in feeds}
+        values = {str(feed_get(f, name) or "") for f in feeds}
         shared = next(iter(values)) if len(values) == 1 else ""
         rows = per_file_lines(shared) if "\n" in shared else None
         if not rows:
@@ -3217,7 +3217,7 @@ def _shared_per_file_lines(feeds: list, config: Config, flags: list[str]) -> lis
                              f"{name} cell names this feed's file and reads as one; kept "
                              "as stated")
                 continue
-            feeds[index] = _feed_set(feed, name, value)
+            feeds[index] = feed_set(feed, name, value)
             flags.append(f"frd_per_file_lines:{key} source_used:the FRD {name} cell, line "
                          f"{row.key!r}: {row.values['value']!r}")
     return feeds
@@ -3294,7 +3294,7 @@ def resolve_structured_fields(contract: FrdContract, config: Config
                                      f"{item.label!r} cell ({where}) states {stated!r}, which "
                                      f"reads as no {field}; unstated")
                         continue
-                    feeds[index] = _feed_set(feeds[index], field, value)
+                    feeds[index] = feed_set(feeds[index], field, value)
                     flags.append(f"frd_nested:{key} source_used:{where} line {row.key!r}: "
                                  f"{stated!r}")
                 else:

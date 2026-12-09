@@ -17,6 +17,10 @@ being current, move it to `docs/CLAUDE_HISTORY.md` (rules still in force go to
   overlaps under `-- CONFLICT`. Waiting on: a real example pair from Aruna (Workspace
   `frd_sttm_pairs`) and Soham's pick of the output name. The unified-agent tester's "3
   STTMs" were one STTM uploaded three times (identical cells), not this case.
+- **pair_19 / pair_20 (2026-12-09):** the unified agent's two Feedback pairs, saved to
+  Workspace `frd_sttm_pairs/` with READMEs (pair_19's STTM renamed `STTM_...` for the
+  harness, bytes unchanged; pair_20 keeps one of the three identical STTMs). post243 mock:
+  both NEEDS_ANSWERS, no crash. NOT in the default pair check yet (`PAIR_CHECK_PAIRS`).
 
 **Who uses the agent: a data engineer, not a BSA** (the CodeGen Data Engineer Agent;
 AGENTS.md "Purpose") - write App text, review notes and manuals for that reader.

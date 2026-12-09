@@ -332,3 +332,19 @@
 - Approx. time lost: ~5 minutes
 - Permanent fix: none - assert a fixture's mapping by printing the profile before writing
   the assertion.
+
+## 2026-12-09: a new subprocess CLI test exits 1 three ways (post244 multi-STTM tests)
+- Actual cause: three separate test-harness mistakes, each shown only by the subprocess's
+  stderr, which the assertion message truncated: (1) the CLI run from a tmp cwd could not
+  find the default `config/config.yaml`; (2) `--config` was placed BEFORE the subcommand
+  (it is a subcommand option - argparse "invalid choice"); (3) under the default `iig_v1`
+  template `metadata_sheet_payload` falls back to a cwd-relative demo FRD path (pre-existing;
+  the one-STTM run fails the same way from tmp). Then one wrong expectation (`frd_name`
+  drops a trailing FRD token, like `sttm_name`).
+- Pattern: A (wrong layer) - fixes were aimed at the assertion, the error was in stderr
+- Caught by skill: yes (hook signal (a) after attempt 2; the diagnostic printed stderr)
+- Earliest signal that would have revealed it: `proc.stderr[-2000:]` in the assertion
+  message from the first run
+- Approx. time lost: ~5 minutes
+- Permanent fix: the new test runs the CLI with `cwd=REPO`, `--config` after the
+  subcommand; assert messages of a subprocess test show stderr, not stdout only.

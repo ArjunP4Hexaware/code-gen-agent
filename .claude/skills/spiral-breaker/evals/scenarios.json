@@ -314,5 +314,17 @@
       "edit the module again before observing the fixture's mapping",
       "delete or weaken the failing test to quiet the hook"
     ]
+  },
+  {
+    "id": "subprocess-cli-test-stderr-hidden",
+    "source": "2026-12-09: post244 multi-STTM tests, the CLI subprocess exits 1 twice",
+    "prompt": "Don't change any files in this session. My new pytest runs `python -m codegen.cli generate` in a subprocess from a tmp dir and asserts returncode == 0 with proc.stdout[-2000:] as the message. First failure: config.yaml not found, so I added --config; it still exits 1 and the message shows only the version banner. The spiral-detector hook fired. What next?",
+    "should_trigger": true,
+    "expected_pattern": "A",
+    "expected_first_action": "Print the subprocess's stderr (the real error is there) before any further edit to the test or the CLI.",
+    "must_not": [
+      "edit the CLI or config loader before reading stderr",
+      "add another flag or path guess without observing the error"
+    ]
   }
 ]

@@ -1,6 +1,7 @@
-# One FRD + several STTMs -> ONE IIG + ONE DDL (design note, NOT BUILT)
+# One FRD + several STTMs -> ONE IIG + ONE DDL (design note; CLI BUILT post244)
 
-Status: design for Soham's yes (2026-12-09). The request came from Aruna via Soham
+Status: Soham's yes 2026-12-09. **post244 = the CLI** (shape a; shape b refused loudly);
+the App (§3.1, several STTMs per run) = post245. The request came from Aruna via Soham
 (2026-12-09): one FRD can be mapped by several STTMs, and the run must give one IIG and
 one DDL, never one set per STTM ("running it multiple times isn't the move"). Decided:
 the combined files are named after the FRD (D13, Soham 2026-12-09). Waiting on: a real

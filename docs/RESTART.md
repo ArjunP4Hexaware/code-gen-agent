@@ -11,8 +11,8 @@ being current, move it to `docs/CLAUDE_HISTORY.md` (rules still in force go to
 **First check:** after a reset: `~/bootstrap` (clones `feature/multi-table`), then the
 OAuth login (recipe below: Claude starts it IN THE BACKGROUND, Soham pastes back the
 `localhost:8020` URL at once). A restored checkout comes back on `main`: read RESTART AFTER
-the bootstrap. `git fetch` - `origin/feature/multi-table` = post243 + docs (2026-12-09);
-no wip branches.
+the bootstrap. `git fetch` - `origin/feature/multi-table` = **post244** + docs (2026-12-09; post244 =
+the multi-STTM CLI, NOT deployed); no wip branches.
 - **staging `codegen-agent-staging` = post243** (main 8e19990, 2026-12-09, the identical-tree
   merge; health 0.5.8.post243, smoke green). **dev `codegen-agent` = post243**, STOPPED at
   the close (Soham's word; starting it bills compute - right after `apps start` the API
@@ -75,14 +75,14 @@ each Friday).** Each: what - my recommendation - age. Older than two weeks: re-a
    pair_20's documents there to confirm the crash is gone (Soham asks; text drafted
    2026-12-09; both reports were Aruna's). The crashed tree 84adb718ffcb matches no commit (also not with the module
    missing / extensionless) - cause not fully confirmed (BUG_FIX_LOG post243).
--15. **One FRD + several STTMs -> ONE IIG + ONE DDL (Aruna via Soham, 2026-12-09) - NOT
-   BUILT.** Proposal: the run takes several STTMs, each resolved against the FRD; post160's
-   set-aside checks the FRD's tables against their UNION; one combined set named from the
-   FRD (D13); a table two STTMs define differently -> `-- CONFLICT` (never a pick); run-level
-   IIG rows once. Waits on: a REAL example pair from Aruna (Workspace `frd_sttm_pairs`; none
-   of the 20 pairs has the shape - pair_20's "3 STTMs" were one STTM uploaded 3 times) + D13.
-   Design note: `docs/acfc/MULTI_STTM_DESIGN.md` (2026-12-09) - Soham's yes before code
-   (a REQUEST). Aruna asked for her real FRD + STTMs set 2026-12-09.
+-15. **One FRD + several STTMs -> ONE IIG + ONE DDL (Aruna via Soham, 2026-12-09) - CLI
+   BUILT (post244, not deployed), App NEXT (post245).** `docs/acfc/MULTI_STTM_DESIGN.md`
+   (Soham's yes 2026-12-09; D13 = the FRD's name). post244: `generate --sttm` repeats, one
+   FRD-named combined set, a feed no STTM maps = one FAIL line, a feed two STTMs map
+   (shape b) refused. App: several STTMs per run - the layout dialog per STTM
+   (`demo._resolve_layout` loops one pair; answers keyed per STTM), the picker, pairing,
+   `test_remote_run_e2e.py`. Still wanted: Aruna's real FRD + STTMs set (asked 2026-12-09)
+   -> Workspace `frd_sttm_pairs/pair_21`.
 -14. **Tell the clustering submitter (staging Feedback fb_20261208_212829) it is built
    (post241)** - Soham, by message (text drafted 2026-12-09); the page has no reply field.
 -12. **DAB for Workflow runs (Nikshit's request, 2026-12-02) - ASSESSED, NOT BUILT** (build on

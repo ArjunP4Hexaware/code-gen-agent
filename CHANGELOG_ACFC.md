@@ -4,6 +4,25 @@ What each version marker changes for a run inside ACFC. Newest first. Values tha
 must not enter git (storage account, containers, notebook names, status sets) are
 named by field only — see `docs/acfc/OVERLAY_FIELDS.md`.
 
+## 0.5.8.post244 — 2026-12-09 (one FRD + several STTMs -> ONE IIG + DDL, CLI)
+
+Aruna's request via Soham (2026-12-09), built on his yes to `docs/acfc/MULTI_STTM_DESIGN.md`;
+D13: the combined set is named after the FRD. `generate --sttm` now repeats (`--frd` once,
+or once per STTM in order): each pair is extracted and resolved as before, but skips the
+FRD feeds ANOTHER STTM of the run maps (`resolver.resolve_feeds(skip_feeds=...)`,
+`resolver.feed_coverage`); an FRD feed NO STTM maps is one FAIL line (the other feeds
+still run, exit 1); a feed two STTMs map (the design's shape b, one feed's tables across
+STTMs) is refused loudly - not generated, never a pick - until a real example shows it.
+`GenerateRun.combined_name` = `run_artefacts.frd_name(<FRD contract>)` (`generated_from_frd`,
+an `FRD` token dropped): ONE `<out>/combined/<FRD>_{IIG, IIG_REVIEW, DDL, ...}` set over
+every STTM's feeds (the existing `merge_payloads` / `merge_ddl`: run-level rows once, a
+differing table definition `-- CONFLICT`); its provenance lists every STTM contract.
+One STTM = today's run, byte for byte. Not yet in the App (post245). Tests:
+`tests/test_multi_sttm_post244.py` (11; 10 fail with only `src/` reverted). Suites
+`.venv` 3007 / `.venv-d1` 2628 passed, 15 min; 20-pair check vs post243: same outcomes,
+463 / 463 files, no artefact moved (the 19 report .md lines are the check's "Produced
+by" path). Deployed: not yet.
+
 ## 0.5.8.post243 — 2026-12-09 (D4(c) public names, D5 tracker #12 / #9 / #10, D3 corpus, the notebook-header fix)
 
 - **D4(c):** no src module imports another module's private name (60 names made public,

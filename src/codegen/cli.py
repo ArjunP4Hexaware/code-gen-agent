@@ -2274,6 +2274,12 @@ def _parser() -> argparse.ArgumentParser:
                                "names PL_..., the default) or workflow (a Databricks "
                                "Workflow: WF_...); config engineering_standards."
                                "pipeline_orchestrator")
+    generate.add_argument("--cluster-by", dest="cluster_by", action="append", default=None,
+                          metavar="'[TABLE:] COL, COL'",
+                          help="post241: liquid-clustering columns in place of the "
+                               "profile's CLUSTER BY AUTO - 'TABLE: A, B' for one table, "
+                               "'A, B' for every table that has them (repeatable; at most "
+                               "conventions.cluster_columns_max columns each)")
     generate.add_argument("--iig-template", dest="iig_template", default=None,
                           help="IIG workbook template version (iig_v1 = demo.metadata_sheet, "
                                "or a key of config metadata.templates)")
@@ -2780,6 +2786,14 @@ def _main(argv: list[str] | None = None) -> int:
     except ValueError as exc:
         _fail(args.command, f"orchestrator — {exc}", "usage", Coord("config"),
               exc=exc)
+        return 1
+    # post241: the data engineer's liquid-clustering columns (codegen.clustering)
+    from codegen.clustering import with_clustering
+
+    try:
+        config = with_clustering(config, getattr(args, "cluster_by", None))
+    except ValueError as exc:
+        _fail(args.command, f"cluster-by — {exc}", "usage", Coord("config"), exc=exc)
         return 1
     # M9: `generate` parsed --vdd / --profile / --iig-template /
     # --playbook-template and then dropped them (the notebook run inside ACFC

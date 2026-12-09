@@ -140,9 +140,35 @@ def test_a_remote_run_whose_every_feed_is_held_back_asks_then_completes(remote_p
     """v0.5.6 / v0.5.7 were App-only: the held-back path is driven here under
     remote roles too — documents downloaded from a workspace pair folder, the
     run's working copy outside the checkout, outputs pushed to the volume."""
+    _held_back_run(remote_pairs)
+
+
+def test_the_apps_clustering_choice_reaches_the_pushed_ddl(remote_pairs):
+    """post241: the Advanced options' liquid-clustering lines travel the App's run
+    path (DemoRunner._generate -> GenerationStore._generate_feed) into the DDL the run
+    pushes: the chosen columns on stage + standard, AUTO kept nowhere they apply."""
+    fake, _bands = remote_pairs
+
+    def choose(runner):
+        runner.select_generation_options(conventions_profile="acfc_prx",
+                                         iig_template="iig_v2",
+                                         cluster_columns=["member_id, risk_score"])
+
+    _held_back_run(remote_pairs, before_start=choose)
+    ddls = [fake.vol.files[p].decode("utf-8") if isinstance(fake.vol.files[p], bytes)
+            else fake.vol.files[p] for p in fake.vol.files
+            if p.startswith(VOLUME) and p.endswith("_DDL.txt") and "/combined/" not in p]
+    assert ddls, "no DDL was pushed"
+    for text in ddls:
+        assert text.count("CLUSTER BY (member_id, risk_score)") >= 2, text[:400]
+
+
+def _held_back_run(remote_pairs, before_start=None):
     fake, bands = remote_pairs
     store = GenerationStore(str(REPO / "config" / "config.yaml"))
     runner = DemoRunner(store, index_warmup=False)
+    if before_start is not None:
+        before_start(runner)
     sttm = f"STTM_{bands.FEED}.xlsx"
     runner.select_workbook(sttm)                          # download + classify + pair
     if runner.selected_frd is None:                       # paired by content, else chosen

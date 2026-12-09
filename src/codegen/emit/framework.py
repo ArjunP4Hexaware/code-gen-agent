@@ -548,6 +548,17 @@ def _combined_ddl_text(spec: ResolvedFeedSpec, profile, flags: list[str] | None 
             tags = (_sql_comment(spec.domain), _sql_comment(spec.sub_domain))
         elif flags is not None:
             flags.append(_tags_blank_flag(spec))
+    from codegen import clustering
+
+    # post241: the data engineer's chosen clustering columns (a run choice)
+    rules = clustering.rules_of(config)
+    stats = config.conventions.cluster_stats_columns if config is not None else None
+
+    def cluster(layer: str, qualified: str, columns) -> str | None:
+        return clustering.clause(qualified, [c for c, *_rest in columns],
+                                 (profile.cluster_by or {}).get(layer), profile, rules,
+                                 flags, stats)
+
     blocks = []
     for layer, banner in (("stage", profile.stage_banner),
                           ("standard", profile.standard_banner)):
@@ -563,11 +574,11 @@ def _combined_ddl_text(spec: ResolvedFeedSpec, profile, flags: list[str] | None 
                 "using_prefix": profile.block_using_prefix.get(layer, ""),
                 "table_comment": (_sql_comment(block.table_comment) if block.table_comment
                                   else None),
-                "cluster_by": (profile.cluster_by or {}).get(layer),
+                "cluster_by": cluster(layer, block.qualified, block.columns),
                 "tblproperties": list(((profile.standard_tblproperties if layer == "standard"
                                         else profile.stage_tblproperties) or {}).items()),
                 "tags": tags})
-    blocks += _standard_reject_blocks(definitions, profile, tags, flags)
+    blocks += _standard_reject_blocks(definitions, profile, tags, flags, cluster)
     if not blocks:
         return None
     template = _environment().get_template("framework/combined_ddl.txt.j2")
@@ -575,7 +586,7 @@ def _combined_ddl_text(spec: ResolvedFeedSpec, profile, flags: list[str] | None 
 
 
 def _standard_reject_blocks(definitions: list[TableDefinition], profile, tags,
-                            flags: list[str] | None) -> list[dict]:
+                            flags: list[str] | None, cluster=None) -> list[dict]:
     """post212 (tracker #18): one CREATE per standard table for its reject table
     (``profile.standard_reject_table``), after every standard block: named as the IIG's
     STGDELTA TGT_RJT_TABLE_NAME (stage table + suffix) under the standard table's catalog
@@ -601,7 +612,8 @@ def _standard_reject_blocks(definitions: list[TableDefinition], profile, tags,
             "using_prefix": profile.block_using_prefix.get("standard", ""),
             "table_comment": (_sql_comment(rule.comment.format(table=standard.qualified))
                               if rule.comment else None),
-            "cluster_by": (profile.cluster_by or {}).get("standard"),
+            "cluster_by": (cluster("standard", qualified, columns) if cluster is not None
+                           else (profile.cluster_by or {}).get("standard")),
             "tblproperties": list((profile.standard_tblproperties or {}).items()),
             "tags": tags})
         if flags is not None:
@@ -1106,6 +1118,13 @@ def emit_framework(
             ddl_names = []
     else:
         ddl_names = []
+        from codegen import clustering
+
+        if clustering.rules_of(config):
+            # post241: the separate layout writes CLUSTER BY AUTO from its templates
+            flags.append(f"{clustering.REFUSED}:{spec.feed_slug} — the run's clustering "
+                         "choice is not written: this conventions profile's DDL layout "
+                         f"({profile.ddl_layout}) takes no chosen columns")
         for layer, entries in (("stage", stage_entries), ("standard", standard_entries)):
             txt_path = framework_dir / f"{spec.feed_slug}_{layer}_table_creation.txt"
             text = _table_creation_text(layer, entries, spec, config, banner,

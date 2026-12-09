@@ -659,6 +659,25 @@ def test_the_pipeline_orchestrator_is_an_advanced_option(client):
     assert r.json()["pipeline_orchestrator"]["selected"] is None
 
 
+def test_liquid_clustering_columns_are_an_advanced_option(client):
+    """post241: the chosen clustering lines - none by default (CLUSTER BY AUTO), the
+    limit from config, a bad line a 400 naming the reason that changes nothing, an
+    empty list back to AUTO."""
+    group = client.get("/api/demo/generation-options").json()["cluster_columns"]
+    assert group == {"selected": None, "max_columns": 4}
+    r = client.post("/api/demo/generation-options",
+                    json={"cluster_columns": [" member_id ,  service_date ", ""]})
+    assert r.status_code == 200
+    assert r.json()["cluster_columns"]["selected"] == ["member_id , service_date"]
+    r = client.post("/api/demo/generation-options",
+                    json={"cluster_columns": ["SYN_T: A, B, C, D, E"]})
+    assert r.status_code == 400 and "at most 4" in r.json()["detail"]
+    body = client.get("/api/demo/generation-options").json()
+    assert body["cluster_columns"]["selected"] == ["member_id , service_date"]
+    r = client.post("/api/demo/generation-options", json={"cluster_columns": []})
+    assert r.json()["cluster_columns"]["selected"] is None
+
+
 def test_vdd_endpoints_select_and_clear(client):
     """M3/M6: the VDD chooser — any listed .xlsx becomes the third input;
     DELETE clears it; a path escape is refused."""

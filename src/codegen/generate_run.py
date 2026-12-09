@@ -56,6 +56,7 @@ class GenerateRun:
         self._fail = fail
         self._report = report
         self.open_items: list[dict] = []        # the manifest's questions
+        self.cluster_flags: list[str] = []      # post241: the feeds' clustering flags
         # post80: each open landing asked ({key, reason, proposal, feed}) — the App
         # lists it as a typed answer (the resolver takes it as a gaps: value)
         self.landing_asked: list[dict] = []
@@ -184,6 +185,8 @@ class GenerateRun:
         try:
             result = produce(faq_answers)
             gate = getattr(result, "gate", result)
+            self.cluster_flags += [f for f in (getattr(gate, "flags", None) or [])
+                                   if f.startswith("ddl_cluster_by_")]
             # post155: a table-sourced feed holds its IIG - no IIG input is owed;
             # one NOTE + one non-blocking open line say so instead
             from codegen.emit.framework import is_table_source
@@ -345,6 +348,25 @@ class GenerateRun:
 
         return "framework" in output_parts(self.output_mode or self.config.output.mode)
 
+    def _clustering_unmatched(self) -> None:
+        """post241: a clustering rule (the run's choice) that reached no table of the
+        run - a table name no feed defines, columns no table has: a NOTE line and one
+        non-blocking open item each, so a typo never passes as AUTO unseen."""
+        from codegen import clustering
+        from codegen.cli import answer_line
+
+        if not self.matched_feed or self.crashed:
+            return
+        rules = clustering.rules_of(self.config)
+        lines = list(self.config.conventions.cluster_columns or [])
+        for rule in clustering.unmatched(rules, self.cluster_flags):
+            key = f"run.cluster_by[{lines.index(rule.line) if rule.line in lines else 0}]"
+            what = (f"no table of this run is named {rule.table}" if rule.table
+                    else "no table of this run has all of " + ", ".join(rule.columns))
+            self.say(answer_line("NOTE", key, f"the clustering choice '{rule.line}' "
+                                 f"reached no table: {what} - check the line"))
+            self.open_items.append(run_stages.open_item("INPUT_NEEDED", key))
+
     def _table_source_note(self, spec, index=None) -> None:
         """post155: the feed's source is a database table and table ingestion (the
         RDMS sheet) is not built: its IIG is held. Said once - a NOTE line and one
@@ -482,6 +504,7 @@ class GenerateRun:
             from codegen.cli import _write_template
 
             _write_template(template_path, self.template_items, "generate", merge=True)
+        self._clustering_unmatched()
         outcome = run_stages.generate_outcome(
             crashed=self.crashed, hard_failed=self.hard_failed, gate_failed=self.gate_failed,
             open_items=self.open_items)

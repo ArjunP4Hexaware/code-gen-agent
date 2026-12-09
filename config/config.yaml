@@ -1181,6 +1181,14 @@ conventions:
   # -> FRD 'Target Catalog and Schema' -> here (provenance config_default);
   # none of the three states one = extract-sttm's hard stop. Empty = none.
   default_schema: {}
+  # post241: one clustering rule names at most this many columns, each among the
+  # table's first cluster_stats_columns columns (the CREATE writes no
+  # delta.dataSkipping* property) - Databricks, "Use liquid clustering for tables":
+  # "You can specify up to four clustering keys." / "Clustering keys must be columns
+  # that have statistics collected. By default, Delta Lake tables collect statistics
+  # for the first 32 columns."
+  cluster_columns_max: 4
+  cluster_stats_columns: 32
   profiles:
     edo_sfmc:
       ddl_layout: two_files
@@ -1276,6 +1284,10 @@ conventions:
       # stage TBLPROPERTIES in order, and the DOMAIN / SUBDOMAIN tags from the
       # FRD (either blank: no tag statement + a ddl_tags_blank flag).
       cluster_by: {stage: "CLUSTER BY AUTO", standard: "CLUSTER BY AUTO"}
+      # post241: the data engineer's chosen clustering columns (a run choice: App
+      # Advanced options / generate --cluster-by; codegen.clustering) replace AUTO on
+      # the tables they name - Databricks liquid clustering syntax.
+      cluster_by_columns: "CLUSTER BY ({columns})"
       stage_tblproperties:
         delta.autoOptimize.autoCompact: "true"
         delta.autoOptimize.optimizeWrite: "true"

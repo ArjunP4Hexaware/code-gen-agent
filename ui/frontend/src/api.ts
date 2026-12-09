@@ -103,6 +103,8 @@ export interface GenerationOptions {
   playbook_template: GenerationOptionGroup;
   // post187: ADF (PL_ pipeline names) or a Databricks Workflow (WF_)
   pipeline_orchestrator?: GenerationOptionGroup;
+  // post241: the chosen liquid-clustering lines (null = CLUSTER BY AUTO everywhere)
+  cluster_columns?: { selected: string[] | null; max_columns: number | null };
 }
 
 // The run's environment (2026-10-14, GET/POST /api/demo/environment): the
@@ -1119,6 +1121,7 @@ export const api = {
     iig_template: string | null;
     playbook_template: string | null;
     pipeline_orchestrator?: string | null;
+    cluster_columns?: string[] | null;
   }) =>
     request<GenerationOptions>("/api/demo/generation-options", {
       method: "POST",

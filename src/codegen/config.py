@@ -1582,6 +1582,10 @@ class ConventionsProfileConfig(BaseModel):
     # the clause after the table COMMENT, per layer (e.g. CLUSTER BY AUTO; a
     # layer absent gets none; None = none at all);
     cluster_by: dict[str, str] | None = None
+    # post241: the clause for the data engineer's chosen clustering columns (a run
+    # choice, codegen.clustering), a template over {columns}; None = this profile
+    # refuses a choice (flagged) and keeps cluster_by;
+    cluster_by_columns: str | None = None
     # the stage tables' TBLPROPERTIES, in order (None = none);
     stage_tblproperties: dict[str, str] | None = None
     # an ALTER TABLE ... SET TAGS ('DOMAIN', 'SUBDOMAIN') after each CREATE, from
@@ -1768,6 +1772,15 @@ class ConventionsConfig(BaseModel):
     # columns): a plan id that is a token of the file name gives its LOB. A
     # CLIENT value — set it in an overlay, never here. Empty = no reference.
     lob_reference: dict[str, str] = Field(default_factory=dict)
+    # post241: the run's liquid-clustering choice (codegen.clustering: "TABLE: A, B" or
+    # "A, B" lines) - set by the App's Advanced options / generate --cluster-by, never
+    # here; None = every table keeps its profile's cluster_by.
+    cluster_columns: list[str] | None = None
+    # the most columns one rule may name (None = no limit)
+    cluster_columns_max: int | None = None
+    # a chosen column must be among the table's first N columns (Delta collects
+    # statistics on those only; None = no check)
+    cluster_stats_columns: int | None = None
 
     @model_validator(mode="after")
     def _profile_exists(self) -> ConventionsConfig:

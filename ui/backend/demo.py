@@ -515,6 +515,8 @@ class DemoRunner:
         self.iig_template: str | None = None
         # post187: the pipelines' orchestrator (adf -> PL_, workflow -> WF_); None = config
         self.pipeline_orchestrator: str | None = None
+        # post241: the data engineer's liquid-clustering lines (codegen.clustering); None = AUTO
+        self.cluster_columns: list[str] | None = None
         # 2026-10-14: the run's environment — None = the default; else
         # {"name": <a choice>} or {"custom": {...}, "custom_name": <name>}
         self.environment_choice: dict | None = None
@@ -1274,7 +1276,8 @@ class DemoRunner:
     def select_generation_options(self, *, conventions_profile: str | None = None,
                                   iig_template: str | None = None,
                                   playbook_template: str | None = None,
-                                  pipeline_orchestrator: str | None = None) -> None:
+                                  pipeline_orchestrator: str | None = None,
+                                  cluster_columns: list[str] | None = None) -> None:
         """Validate against the config and record the choice (None = default)."""
         with self._lock:
             if self.state == "running":
@@ -1287,6 +1290,11 @@ class DemoRunner:
         from codegen.orchestrator import with_orchestrator
 
         with_orchestrator(config, pipeline_orchestrator)  # raises ValueError when unknown
+        from codegen.clustering import with_clustering
+
+        chosen = with_clustering(config, cluster_columns)  # raises ValueError on a bad line
+        self.cluster_columns = (list(chosen.conventions.cluster_columns or []) or None
+                                if chosen is not config else None)
         self.pipeline_orchestrator = pipeline_orchestrator
         self.conventions_profile = conventions_profile
         self.iig_template = iig_template
@@ -1405,6 +1413,11 @@ class DemoRunner:
                 "default": config.engineering_standards.pipeline_orchestrator or "",
                 "selected": self.pipeline_orchestrator,
                 "labels": dict(config.engineering_standards.pipeline_orchestrator_labels),
+            },
+            # post241: chosen liquid-clustering columns ("TABLE: A, B" / "A, B" lines)
+            "cluster_columns": {
+                "selected": self.cluster_columns,
+                "max_columns": config.conventions.cluster_columns_max,
             },
         }
 
@@ -2575,8 +2588,11 @@ class DemoRunner:
         from codegen.generate_run import GenerateRun, run_level_lines
         from codegen.orchestrator import with_orchestrator
 
-        run_config = with_orchestrator(with_environment(config, run_env),
-                                       self.pipeline_orchestrator)
+        from codegen.clustering import with_clustering
+
+        run_config = with_clustering(with_orchestrator(with_environment(config, run_env),
+                                                       self.pipeline_orchestrator),
+                                     self.cluster_columns)
         parts = self.effective_output_parts()
         gen = GenerateRun(run_config, out_root=run_root, command="generate", output_mode=parts,
                           iig_template=self.iig_template,
@@ -2606,7 +2622,8 @@ class DemoRunner:
                     conventions_profile=self.conventions_profile,
                     iig_template=self.iig_template, playbook_template=self.playbook_template,
                     layout_usage=layout_usage, environment=run_env,
-                    orchestrator=self.pipeline_orchestrator, faq_answers=faq_answers,
+                    orchestrator=self.pipeline_orchestrator,
+                    cluster_columns=self.cluster_columns, faq_answers=faq_answers,
                     frd_path=frd_path, sttm_path=sttm_path, layer2="later",
                     layer2_jobs=jobs, framework_out=gen.framework))
             if result is None:

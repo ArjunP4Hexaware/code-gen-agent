@@ -294,6 +294,7 @@ class GenerationStore:
         layout_usage=None,
         environment=None,
         orchestrator: str | None = None,
+        cluster_columns: list[str] | None = None,
         faq_answers: dict | None = None,
         frd_path: Path | None = None,
         sttm_path: Path | None = None,
@@ -312,11 +313,14 @@ class GenerationStore:
         from codegen.cli import generate_feed_result
         from codegen.environments import with_environment
         from codegen.metadata_template import EMPTY_BY_RULE_LABELS
+        from codegen.clustering import with_clustering
         from codegen.orchestrator import with_orchestrator
 
-        # post187: ``orchestrator`` = the run's pipeline orchestrator (None = config)
+        # post187: ``orchestrator`` = the run's pipeline orchestrator (None = config);
+        # post241: ``cluster_columns`` = the run's liquid-clustering choice
         result = generate_feed_result(
-            spec, with_orchestrator(with_environment(self.config, environment), orchestrator),
+            spec, with_clustering(with_orchestrator(with_environment(self.config, environment),
+                                                    orchestrator), cluster_columns),
             dry_run=dry_run,
             skip_tests=skip_tests, output_mode=output_mode, extra_flags=extra_flags,
             conventions_profile=conventions_profile, iig_template=iig_template,

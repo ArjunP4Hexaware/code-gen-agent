@@ -4,29 +4,26 @@ Where the work is now. Update this file at the end of a session; when a block st
 being current, move it to `docs/CLAUDE_HISTORY.md` (rules still in force go to
 `AGENTS.md`, the rules file - `CLAUDE.md` until 2026-11-03). What each version did: `CHANGELOG_ACFC.md`.
 
-## Start here (2026-12-09 close - staging + feature = post243; dev STOPPED on post243)
+## Start here (2026-12-09 evening close - dev + staging + feature = post247; dev RUNNING)
 
 **Who uses the agent: a data engineer, not a BSA** (AGENTS.md "Purpose").
 
 **First check:** after a reset: `~/bootstrap` (clones `feature/multi-table`), then the
 OAuth login (recipe below: Claude starts it IN THE BACKGROUND, Soham pastes back the
 `localhost:8020` URL at once). A restored checkout comes back on `main`: read RESTART AFTER
-the bootstrap. `git fetch` - `origin/feature/multi-table` = **post247** + docs (2026-12-09; post244 / 245 =
-the multi-STTM CLI / App, 246 = the 390 px fix, 247 = the unified agent's demo-contract crash;
-dev + staging run post246, post247 NOT deployed); no wip branches.
-- **staging `codegen-agent-staging` = post243** (main 8e19990, 2026-12-09, the identical-tree
-  merge; health 0.5.8.post243, smoke green). **dev `codegen-agent` = post243**, STOPPED at
-  the close (Soham's word; starting it bills compute - right after `apps start` the API
-  needs ~1 min before `ship.sh` sees it). post240's "Open in Databricks" was clicked on a
-  real dev run 2026-12-09 (2 buttons, new tab, 0 console errors).
-- **What 2026-12-09 shipped (CLAUDE_HISTORY §[H42]):** post241 liquid clustering on chosen
-  columns (Advanced options / `--cluster-by`); post242 D4(d); post243 D4(c) + D5 (#12, #9,
-  #10) + D3 Phase 0 + the notebook-header fix for the unified agent's crash. Checks:
-  suites 2996 / 2617; pair check (then 18 pairs) framework + notebook: same outcomes.
+the bootstrap. `git fetch` - `origin/feature/multi-table` = **post247** + docs (2026-12-09);
+no wip branches.
+- **staging `codegen-agent-staging` = post247** (main 2119149, 2026-12-09, the identical-tree
+  merge; health 0.5.8.post247, smoke green). **dev `codegen-agent` = post247** (deaa710),
+  started 2026-12-09 for the ship and LEFT RUNNING at the close (bills compute: stop it on
+  Soham's word, `databricks apps stop codegen-agent`).
+- **What the 2026-12-09 evening shipped (CLAUDE_HISTORY §[H43]):** post244 / 245 = one FRD +
+  several STTMs -> ONE IIG + DDL named after the FRD (CLI / App "More STTMs for this FRD");
+  post246 = the Generate page fits 390 px; post247 = a run no longer needs the demo FRD
+  contract (the unified agent's second crash). Checks: suites 3017 / 2637, 20-pair check
+  vs the previous version each time: same outcomes, no artefact moved.
 - **Pair check = pairs 1-20** since 2026-12-09 (pair_19 / pair_20 = the unified agent's two
-  Feedback pairs, Workspace `frd_sttm_pairs/` + READMEs). The first 20-pair run still to
-  come - it sets 19 / 20's baseline (post243 mock: both NEEDS_ANSWERS). Pairs 1-18:
-  8 PASS_WITH_OPEN_INPUTS, 6 NEEDS_ANSWERS, 2 GATE_FAIL, 2 FAIL.
+  Feedback pairs, Workspace `frd_sttm_pairs/` + READMEs). The 20-pair check (post244+): 8 PASS_WITH_OPEN_INPUTS, 8 NEEDS_ANSWERS, 2 GATE_FAIL, 2 FAIL.
 - **The unified agent `acfc-unified-agent`** (Arjun's): Soham has Can Manage on its Workspace
   folder (`/Workspace/Users/<arjun>/acfc-unified-agent`, 2026-12-09) - its CodeGen Feedback is
   under `acfc_unified_agent_data/codegen/outputs/app_feedback/` (client text: chat + /tmp).
@@ -77,12 +74,11 @@ each Friday).** Each: what - my recommendation - age. Older than two weeks: re-a
    no `fixtures/contracts/`; fixed in post247 (BUG_FIX_LOG). Next: Arjun refreshes its
    CodeGen copy (`refresh.py codegen`) to post247, then the tester reruns pair_20's
    documents. The post243 tree 84adb718ffcb is still unexplained (BUG_FIX_LOG post243).
--15. **One FRD + several STTMs -> ONE IIG + ONE DDL (Aruna via Soham, 2026-12-09) - BUILT,
-   NOT DEPLOYED (post244 CLI, post245 App).** `docs/acfc/MULTI_STTM_DESIGN.md`. App: "More
-   STTMs for this FRD" on the Documents card; CLI: `extract-sttm --frd-feeds-elsewhere` per
-   STTM, then `generate --sttm A --sttm B`. A feed two STTMs map (shape b) is refused until
-   a real example shows it. Next: ship to dev / staging (Soham's word), then Aruna's real
-   FRD + STTMs set (asked 2026-12-09) -> Workspace `frd_sttm_pairs/pair_21` and a run.
+-15. **One FRD + several STTMs -> ONE IIG + ONE DDL (Aruna via Soham, 2026-12-09) - ON
+   STAGING (post245+).** `docs/acfc/MULTI_STTM_DESIGN.md`. App: "More STTMs for this FRD";
+   CLI: `extract-sttm --frd-feeds-elsewhere` per STTM, then `generate --sttm A --sttm B`. A
+   feed two STTMs map (shape b) is refused until a real example shows it. Next: Aruna's
+   real FRD + STTMs set (Soham asks) -> Workspace `frd_sttm_pairs/pair_21` and a run.
 -14. **Tell the clustering submitter (staging Feedback fb_20261208_212829) it is built
    (post241)** - Soham, by message (text drafted 2026-12-09); the page has no reply field.
 -12. **DAB for Workflow runs (Nikshit's request, 2026-12-02) - ASSESSED, NOT BUILT** (build on

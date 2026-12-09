@@ -61,7 +61,8 @@ number.
 - **Verified:** suites `.venv` 3017 / `.venv-d1` 2637; the 20-pair check; the tester's
   pair as above.
 - **Revert:** `git revert` the post247 code commit.
-- **Deployed:** not yet. The unified agent gets it only through its own refresh (Arjun).
+- **Deployed:** dev deaa710 2026-12-09; staging 2119149 (`main`) 2026-12-09 - health post247,
+  smoke green. The unified agent gets it only through its own refresh (Arjun).
 
 ## 0.5.8.post246 — found in post245's Playwright check: the Generate page scrolled sideways at 390 px
 
@@ -86,7 +87,7 @@ number.
 - **Verified:** frontend 307 / tsc 0; suites `.venv` 3013 / `.venv-d1` 2633; no pair
   check (no generated output can move).
 - **Revert:** `git revert` the post246 code commit (classes + dist).
-- **Deployed:** not yet.
+- **Deployed:** dev c5fc246 2026-12-09; staging 2f4c3e5 (`main`) 2026-12-09 - health post246, smoke green.
 
 ## 0.5.8.post243 — tester report (unified agent Feedback): every run CRASHED on an ImportError
 

@@ -65,8 +65,7 @@ each Friday).** Each: what - my recommendation - age. Older than two weeks: re-a
 - D10 PY-006 on pair_12 (item 8), NO_OF_CYCLE_PER_DAY "1" on pairs 11 / 12 (item 11) -
   recommend LEAVE AS IS until a tester reports it - 3+ weeks.
 - D12 `codingapp` deploy (item 12) - recommend at the next quiet session end.
-- D13 (NEW 2026-12-09) the multi-STTM output name (item -15): `<FRD>_IIG.xlsx` vs the first
-  STTM's - recommend the FRD's.
+- D13 DECIDED 2026-12-09: the multi-STTM combined set is named after the FRD.
 - DONE 2026-12-09: D2 (post240), D3 Phase 0 / D4(c)(d) / D5 (post242 / 243), D11 (dev stopped).
 - Not Soham's: the DAB files (Rama, item -12); the unified agent's refresh (Arjun, item -16).
 
@@ -82,7 +81,8 @@ each Friday).** Each: what - my recommendation - age. Older than two weeks: re-a
    FRD (D13); a table two STTMs define differently -> `-- CONFLICT` (never a pick); run-level
    IIG rows once. Waits on: a REAL example pair from Aruna (Workspace `frd_sttm_pairs`; none
    of the 20 pairs has the shape - pair_20's "3 STTMs" were one STTM uploaded 3 times) + D13.
-   Then a design note + Soham's yes before code (a REQUEST).
+   Design note: `docs/acfc/MULTI_STTM_DESIGN.md` (2026-12-09) - Soham's yes before code
+   (a REQUEST). Aruna asked for her real FRD + STTMs set 2026-12-09.
 -14. **Tell the clustering submitter (staging Feedback fb_20261208_212829) it is built
    (post241)** - Soham, by message (text drafted 2026-12-09); the page has no reply field.
 -12. **DAB for Workflow runs (Nikshit's request, 2026-12-02) - ASSESSED, NOT BUILT** (build on

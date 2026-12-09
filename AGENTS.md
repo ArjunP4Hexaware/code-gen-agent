@@ -159,7 +159,7 @@ as the Databricks App `codegen-agent` and through the container harness (`docs/R
   tests/` stays clean; generated code must be ruff-clean too. Frontend: `cd ui/frontend
   && npx vitest run` (or `node node_modules/vitest/vitest.mjs run` where `npx` is
   missing).
-- **Check gotchas (2026-11-17):** the pair check (pairs 1-18 by default: 1-17 since 2026-11-23, 18 since 2026-12-07:
+- **Check gotchas (2026-11-17):** the pair check (pairs 1-20 by default: 1-17 since 2026-11-23, 18 since 2026-12-07, 19-20 since 2026-12-09:
   the 12 + the tester pairs 13-17; still called "the 12-pair check") runs ALONE (beside the suites it timed
   a pair out - post195), old side `HEAD~<n>`, never `HEAD~0`. A test of App timing
   waits on an event, never a wall-clock bound (the two `test_m93_chooser` timing tests

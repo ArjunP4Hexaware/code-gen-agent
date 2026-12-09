@@ -19,7 +19,7 @@ REPO="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 RP="${PAIR_CHECK_DIR:-/tmp/t/pairs}"
 PY="$REPO/.venv-d1/bin/python"
 TOOLS="$REPO/tools/check"
-PAIRS="${PAIR_CHECK_PAIRS:-1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18}"   # 13-18: tester pairs (2026-11-23; 18 = 2026-12-07)
+PAIRS="${PAIR_CHECK_PAIRS:-1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20}"   # 13-20: tester pairs (2026-11-23; 18 = 2026-12-07; 19-20 = 2026-12-09)
 MODE="${PAIR_CHECK_MODE:-framework}"           # framework | notebook (one --output-mode)
 PROFILE="${DATABRICKS_PROFILE_ARG:-}"         # e.g. "--profile DEFAULT"; empty = the default
 
@@ -35,6 +35,14 @@ prepare() {
     me=$(databricks current-user me $PROFILE -o json | python3 -c "import sys,json;print(json.load(sys.stdin)['userName'])")
     databricks workspace export-dir "/Workspace/Users/$me/frd_sttm_pairs" "$RP/pairs" $PROFILE >/dev/null
   fi
+  # a pair added to the default set after the copy was made (19-20, 2026-12-09)
+  for n in ${PAIRS//,/ }; do
+    if [ ! -d "$RP/pairs/pair_$n" ]; then
+      me=${me:-$(databricks current-user me $PROFILE -o json | python3 -c "import sys,json;print(json.load(sys.stdin)['userName'])")}
+      databricks workspace export-dir "/Workspace/Users/$me/frd_sttm_pairs/pair_$n" "$RP/pairs/pair_$n" $PROFILE >/dev/null
+      echo "fetched pair_$n"
+    fi
+  done
   if [ ! -d "$RP/state_src" ]; then
     mkdir -p "$RP/state_src"
     for sub in environments overlays leakgate answers; do

@@ -57,6 +57,9 @@ class GenerateRun:
         self._report = report
         self.open_items: list[dict] = []        # the manifest's questions
         self.cluster_flags: list[str] = []      # post241: the feeds' clustering flags
+        # post244: one FRD + several STTMs = ONE combined set, named after the FRD
+        # (docs/acfc/MULTI_STTM_DESIGN.md, D13); None = one set per STTM (today's)
+        self.combined_name: str | None = None
         # post80: each open landing asked ({key, reason, proposal, feed}) — the App
         # lists it as a typed answer (the resolver takes it as a gaps: value)
         self.landing_asked: list[dict] = []
@@ -125,7 +128,7 @@ class GenerateRun:
         self.open_items += [run_stages.open_item(pending_label(p), pending_key(p),
                                                  feed=pending_feed(p, self.config))
                             for p in pending]
-        sttm = sttm_name(sttm_path)
+        sttm = self.combined_name or sttm_name(sttm_path)
         for feed in dict.fromkeys(pending_feed(p, self.config) for p in pending):
             if feed:
                 self.excluded.append((sttm, feed, "held back: a blocking question is open"))
@@ -276,14 +279,15 @@ class GenerateRun:
         if artefacts is not None:
             from codegen.run_artefacts import KeptFeed, sttm_name
 
-            self.kept_feeds.append((sttm_name(sttm_path), spec,
+            self.kept_feeds.append((self.combined_name or sttm_name(sttm_path), spec,
                                     KeptFeed(spec.feed_slug, gate.verdict, artefacts)))
         return result
 
     def _exclude(self, sttm_path: Path | None, spec, reason: str) -> None:
         from codegen.run_artefacts import sttm_name
 
-        self.excluded.append((sttm_name(sttm_path), spec.feed_slug, reason))
+        self.excluded.append((self.combined_name or sttm_name(sttm_path), spec.feed_slug,
+                              reason))
 
     def write_combined(self) -> list[dict]:
         """post91: the combined set of each STTM with a kept feed (none for a
@@ -301,9 +305,11 @@ class GenerateRun:
             feeds = [(spec, k) for s, spec, k in self.kept_feeds if s == sttm]
             first = feeds[0][0]
             provenance = [("FRD contract", f"{first.frd_contract_name} "
-                                           f"(sha256 {first.frd_contract_sha256})"),
-                          ("STTM contract", f"{first.sttm_contract_name} "
-                                            f"(sha256 {first.sttm_contract_sha256})")]
+                                           f"(sha256 {first.frd_contract_sha256})")]
+            # post244: a multi-STTM set names every STTM it merges (one = today's line)
+            provenance += [("STTM contract", line) for line in dict.fromkeys(
+                f"{spec.sttm_contract_name} (sha256 {spec.sttm_contract_sha256})"
+                for spec, _k in feeds)]
             blocks.append(write_combined(
                 self.out_root, sttm, [k for _spec, k in feeds],
                 [(slug, reason) for s, slug, reason in self.excluded if s == sttm],

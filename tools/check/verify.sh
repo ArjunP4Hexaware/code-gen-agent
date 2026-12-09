@@ -10,7 +10,7 @@
 #   3. ui/frontend/src changed vs <old>: vitest + tsc, and dist must be rebuilt (tracked)
 #   4. both venvs' full suites (SUITES_MODE: serial = one after the other, each -n 4 -
 #      measured faster on this 4-CPU container, 2026-12-04; parallel = both at once)
-#   5. the 17-pair check, alone: tools/check/pair_check.sh run <old>   (--no-pairs skips it -
+#   5. the pair check (pairs 1-20), alone: tools/check/pair_check.sh run <old>   (--no-pairs skips it -
 #      only for a change that cannot move output: tools / docs / UI copy)
 #   6. --rob: the robustness check - base + each named edit set on this tree, then compare
 #      (tools/check/robustness/run.sh; prepare exports the pairs once)

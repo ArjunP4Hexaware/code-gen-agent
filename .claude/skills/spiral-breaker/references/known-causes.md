@@ -181,3 +181,13 @@ Entry format:
 - Pattern: none (not a spiral), or B for the renamer
 - Seen: 2026-12-04 (D4(c), 60 private names made public)
 - Permanent fix: `tools/check/private_imports.py`; candidate hook refinement for /spiral-retro.
+
+## A subprocess CLI test whose assertion shows stdout only
+- Signature: a pytest that runs `python -m codegen.cli ...` exits 1 and the assertion message
+  holds only the banner line; fixes change the args and it still exits 1.
+- Usual cause: the traceback is on stderr - a cwd-relative path (the default config, the
+  `iig_v1` demo FRD fallback), or a common option placed before the subcommand.
+- Check: print `proc.stderr`; run from `cwd=REPO` with outputs in tmp via an overlay.
+- Pattern: A
+- Seen: 2026-12-09 (post244 tests)
+- Permanent fix: put stderr in a subprocess test's assertion message.

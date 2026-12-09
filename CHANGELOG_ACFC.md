@@ -4,6 +4,61 @@ What each version marker changes for a run inside ACFC. Newest first. Values tha
 must not enter git (storage account, containers, notebook names, status sets) are
 named by field only — see `docs/acfc/OVERLAY_FIELDS.md`.
 
+## 0.5.8.post246 — 2026-12-09 (the Generate page fits a 390 px screen)
+
+Settings > Advanced > Environment values pushed the Generate page to 486 px on a 390 px
+screen (since post98): the key column's inline 190 px + nowrap, and the "Where these
+values come from" paths. Now classes in `styles.css` (`.env-key`, `.env-table`,
+`.env-values`): below 760 px a key sits above its field and paths wrap; desktop
+unchanged. New `tools/check/ui_overflow.cjs`: every page at 390 px, as opened and with
+every fold open (post245 dist 486 px, exit 1; post246 390 px on /, /results, /feedback).
+UI only, no `src/` change: suites `.venv` 3013 / `.venv-d1` 2633, frontend 307, tsc 0; no
+pair check (no generated output can move). Deployed: not yet.
+
+## 0.5.8.post245 — 2026-12-09 (one FRD + several STTMs in the App)
+
+The App side of post244 (`docs/acfc/MULTI_STTM_DESIGN.md`). The Documents card has **More
+STTMs for this FRD** (`components/MoreSttms.tsx`; `POST` / `DELETE /api/demo/workbook/more`):
+add an STTM from the input folders (never the chosen one, never twice), remove one; the
+selection records them as `sttm_more` only when set, and restores them after a restart; a
+new first STTM or Clear drops them. The run (`DemoRunner._execute`): `_prepare_sttm` (the
+old per-STTM text, unchanged, once per STTM: its layout dialog, its FRD contract
+`frd_<k>.contract.json`, its STTM contract `extracted_sttm_<k>.contract.json`) and
+`_generate_one` (the old resolve + generate text) for one STTM; for several,
+`_generate_multi`: each STTM's specs resolved with ITS layout's answers (its own
+before-generate dialog), skipping the FRD feeds another STTM maps (`codegen.multi_sttm`,
+now shared with the CLI), one `GenerateRun` named after the FRD; a feed no STTM or two
+STTMs map is a failed feed with its reason, never a pick. `run_meta.json` lists
+`sttm_workbooks`. A gap post244 missed (its tests started from split contracts): the
+MAPPING- extractor refused an STTM that lacks an FRD feed's sheet; under
+`frd_feeds_elsewhere` (the App with several STTMs; CLI `extract-sttm --frd-feeds-elsewhere`)
+that feed is left to the run's check. One STTM = the run as before. Tests:
+`tests/test_multi_sttm_app_post245.py` (5; 4 fail with `src/` + `ui/` reverted - the
+one-STTM test passes either way), `test_remote_run_e2e.py` (a multi-STTM run under remote
+roles), `MoreSttms.test.tsx` (3); the App's merged IIG = the one-STTM run's, cell for cell;
+Playwright at 1280 / 390 px, no console errors. Suites `.venv` 3013 / `.venv-d1` 2633,
+frontend 307; 20-pair check vs post244: same outcomes, 463 / 463 files, no change.
+Deployed: not yet.
+
+## 0.5.8.post244 — 2026-12-09 (one FRD + several STTMs -> ONE IIG + DDL, CLI)
+
+Aruna's request via Soham (2026-12-09), built on his yes to `docs/acfc/MULTI_STTM_DESIGN.md`;
+D13: the combined set is named after the FRD. `generate --sttm` now repeats (`--frd` once,
+or once per STTM in order): each pair is extracted and resolved as before, but skips the
+FRD feeds ANOTHER STTM of the run maps (`resolver.resolve_feeds(skip_feeds=...)`,
+`resolver.feed_coverage`); an FRD feed NO STTM maps is one FAIL line (the other feeds
+still run, exit 1); a feed two STTMs map (the design's shape b, one feed's tables across
+STTMs) is refused loudly - not generated, never a pick - until a real example shows it.
+`GenerateRun.combined_name` = `run_artefacts.frd_name(<FRD contract>)` (`generated_from_frd`,
+an `FRD` token dropped): ONE `<out>/combined/<FRD>_{IIG, IIG_REVIEW, DDL, ...}` set over
+every STTM's feeds (the existing `merge_payloads` / `merge_ddl`: run-level rows once, a
+differing table definition `-- CONFLICT`); its provenance lists every STTM contract.
+One STTM = today's run, byte for byte. Not yet in the App (post245). Tests:
+`tests/test_multi_sttm_post244.py` (11; 10 fail with only `src/` reverted). Suites
+`.venv` 3007 / `.venv-d1` 2628 passed, 15 min; 20-pair check vs post243: same outcomes,
+463 / 463 files, no artefact moved (the 19 report .md lines are the check's "Produced
+by" path). Deployed: not yet.
+
 ## 0.5.8.post243 — 2026-12-09 (D4(c) public names, D5 tracker #12 / #9 / #10, D3 corpus, the notebook-header fix)
 
 - **D4(c):** no src module imports another module's private name (60 names made public,
@@ -16,11 +71,11 @@ named by field only — see `docs/acfc/OVERLAY_FIELDS.md`.
   stated delimiter is never replaced.
 - **D3 Phase 0 (tests only):** `tests/shape_corpus.py` + `tests/test_shape_corpus.py`.
 - **The unified agent's crash:** no tracked .py holds the notebook header line literally
-  (a Databricks Git folder stored `emit/notebook_files.py` as a notebook); BUG_FIX_LOG.
+  (a Databricks Git folder stored `emit/notebook_files.py` as a notebook - the likely, not fully confirmed, cause); BUG_FIX_LOG.
 18-pair check vs post241: same outcomes; 59 workbooks / 20 reports / 3 manifests moved
 (STGDELTA types, fixed-width format + delimiter), no DDL. Notebook mode: same outcomes, 10
 notebooks moved the same way. Suites: `.venv` 2996 passed, `.venv-d1` 2617, 15 min.
-Deployed: not yet.
+Deployed: dev 06b32b9 + staging 8e19990 (`main`) 2026-12-09, health post243, smoke green (with post241 / 242).
 
 ## 0.5.8.post242 — 2026-12-09 (D4(d): the dead RFC emitter and the retired dml config removed)
 
@@ -59,7 +114,7 @@ testers need Can Read on the App's outputs folder (staging: the 26 App users gra
 2026-12-08). 18-pair check: same outcomes; +18 `.sql` files, each combined LOG.md +1 row,
 CODEGEN_STAGES.json +2 kinds; no DDL / workbook change (the 19 report .md diffs are the
 check's "Produced by" path). Suites: `.venv` 2950 passed, `.venv-d1` 2573, 15 min.
-Deployed: not yet.
+Deployed: dev a5d1365 + staging 66c3920 (`main`) 2026-12-09, health post240, smoke green.
 
 ## 0.5.8.post239 — 2026-12-07 (a sheet's dead rows cut from its XML before the load)
 

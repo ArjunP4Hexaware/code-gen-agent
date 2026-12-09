@@ -91,6 +91,51 @@ def test_a_live_run_with_remote_roles_produces_feeds_and_pushes_them(remote_run)
 
 # ---------------------------------------------- the held-back path (Chunk C)
 
+def test_a_multi_sttm_run_with_remote_roles_pushes_one_frd_named_set(remote_run, tmp_path):
+    """post245: one FRD + two STTMs on the App's run path under remote roles - every
+    STTM's contract and ONE combined set named after the FRD reach the outputs role."""
+    import json
+    import time
+
+    import openpyxl
+
+    store = GenerationStore(str(REPO / "config" / "config.yaml"))
+    workbook = REPO / store.config.demo.workbook
+    frd = REPO / store.config.contracts.dir / store.config.demo.frd
+    if not (workbook.is_file() and frd.is_file()):
+        pytest.skip("demo fixture pair not restored (removed 2026-08-22)")
+    names = openpyxl.load_workbook(workbook, read_only=True).sheetnames
+    maps = [s for s in names if s.startswith("MAPPING-")]
+    parts = []
+    for name, keep in (("STTM_part_a.xlsx", maps[:1]), ("STTM_part_b.xlsx", maps[1:])):
+        wb = openpyxl.load_workbook(workbook)
+        for sheet in maps:
+            if sheet not in keep:
+                del wb[sheet]
+        wb.save(tmp_path / name)
+        parts.append(tmp_path / name)
+
+    runner = DemoRunner(store)                       # the REAL _execute
+    runner.selected_workbook, runner.more_workbooks = parts[0], parts[1:]
+    runner.selected_frd, runner.selected_frd_label = frd, frd.name
+    runner.start_live()
+    deadline = time.monotonic() + 600
+    while runner.state in ("running", "needs_layout"):
+        assert time.monotonic() < deadline, "the live run did not finish"
+        if runner.state == "needs_layout":
+            runner.answer_layout({}, proceed=True)
+        time.sleep(0.5)
+
+    assert runner.state == "done", f"{runner.error}\n{runner.stages}"
+    pushed = [p for p in remote_run.vol.files if p.startswith(VOLUME)]
+    combined = sorted(p.rsplit("/", 1)[1] for p in pushed if "/combined/" in p)
+    assert "demo_IIG.xlsx" in combined and "demo_LOG.md" in combined, combined
+    assert any(p.endswith("/extracted_sttm_2.contract.json") for p in pushed)
+    (meta_path,) = [p for p in pushed if p.endswith("/run_meta.json")]
+    meta = json.loads(remote_run.vol.files[meta_path])
+    assert meta["sttm_workbooks"] == ["STTM_part_a.xlsx", "STTM_part_b.xlsx"]
+
+
 PAIRS = f"{SHARED}/pairs"
 
 

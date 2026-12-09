@@ -233,7 +233,7 @@ export function EnvironmentSelector({
     );
   };
   const renderRows = (rows: Row[]) => (
-    <table style={{ borderCollapse: "collapse" }}>
+    <table className="env-table">
       <tbody>
         {rows.map((row) => {
           if (row.kind === "catalog") {
@@ -241,7 +241,7 @@ export function EnvironmentSelector({
             const layer = row.layer === "stage" ? "Stage" : "Standard";
             return (
               <tr key={dk}>
-                <td style={{ paddingRight: 6, verticalAlign: "top", whiteSpace: "nowrap", minWidth: 190 }}>{layer} catalog</td>
+                <td className="env-key">{layer} catalog</td>
                 <td>
                   <input
                     aria-label={`environment ${layer.toLowerCase()} catalog`}
@@ -268,7 +268,7 @@ export function EnvironmentSelector({
           const missing = missingKeys.includes(key);
           return (
             <tr key={key}>
-              <td style={{ paddingRight: 6, verticalAlign: "top", whiteSpace: "nowrap", minWidth: 190 }}>
+              <td className="env-key">
                 <code>{key}</code>
                 {required.has(key) ? " *" : ""}
               </td>
@@ -325,6 +325,7 @@ export function EnvironmentSelector({
       {!other && keys.length ? (
         <details
           aria-label="environment values"
+          className="env-values"
           style={{ marginTop: 4, border: "1px solid var(--border)", borderRadius: "var(--radius)", padding: "4px 8px" }}
           open={open || missingKeys.length > 0}
           onToggle={(e) => setOpen((e.currentTarget as HTMLDetailsElement).open)}

@@ -3,6 +3,7 @@ import { useNavigate } from "react-router-dom";
 import { ErrorBoundary } from "../components/ErrorBoundary";
 import { ErrorCard } from "../components/ErrorCard";
 import { Icon } from "../components/Icons";
+import { MoreSttms } from "../components/MoreSttms";
 import { StepStrip } from "../components/StepStrip";
 import { ProgressBar } from "../components/ProgressBar";
 import { runProgress } from "../runProgress";
@@ -756,6 +757,9 @@ export function ModesPage({
               </button>
             </span>
           </li>
+          <MoreSttms sttm={chosen.sttm} more={chosen.sttm_more ?? []}
+                     disabled={running || selecting}
+                     onChanged={() => { api.demoStatus().then(setStatus).catch(setError); }} />
           <li className={`doc-row${status?.frd_name ? " chosen" : " empty-doc"}`}>
             <span className="doc-row-icon"><Icon name="doc" size={26} /></span>
             <span className="doc-row-main">

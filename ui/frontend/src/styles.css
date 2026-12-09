@@ -1718,6 +1718,19 @@ input[type="checkbox"], input[type="radio"] { width: 18px; height: 18px; margin:
   .kv dd { margin-bottom: 6px; }
 }
 
+/* The Environment values table (Settings > Advanced): key | field. Narrow screens stack
+   the key above its field; paths wrap (no sideways scroll at 390 px, post157). */
+.env-values { min-width: 0; overflow-wrap: anywhere; }  /* long paths, sources */
+.env-table { border-collapse: collapse; }
+.env-table td { vertical-align: top; }
+.env-key { padding-right: 6px; white-space: nowrap; min-width: 190px; }
+.env-table input { max-width: 100%; }
+@media (max-width: 760px) {
+  .env-table, .env-table tbody, .env-table tr, .env-table td { display: block; }
+  .env-table tr { margin-bottom: 8px; }
+  .env-key { min-width: 0; white-space: normal; overflow-wrap: anywhere; padding-right: 0; }
+}
+
 /* post162: the light / dark toggle (header, every page). 32 px target (WCAG 2.2 2.5.8). */
 .theme-toggle {
   display: inline-flex;

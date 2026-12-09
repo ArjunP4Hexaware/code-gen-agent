@@ -19,6 +19,7 @@ import threading
 import time
 from datetime import datetime
 from pathlib import Path
+from types import SimpleNamespace
 
 from codegen.extract import extract_to_file
 from codegen.output_modes import OUTPUT_OPTIONS, output_parts
@@ -492,6 +493,9 @@ class DemoRunner:
         # The operator's chosen STTM workbook. None = the config default.
         # In-memory only: a restart returns to config.demo.workbook.
         self.selected_workbook: Path | None = None
+        # post245: more STTMs the chosen FRD maps (one FRD + several STTMs -> ONE combined
+        # set, docs/acfc/MULTI_STTM_DESIGN.md). [] = today's one-STTM run.
+        self.more_workbooks: list[Path] = []
         # Output selection (parts, see OUTPUT_PARTS). None = the config
         # default; [] = nothing selected (Generate refused); in-memory only.
         self.output_parts: list[str] | None = None
@@ -1556,9 +1560,12 @@ class DemoRunner:
         ``selected`` flag and ``selection.json`` all read it (on site the list
         and the chooser disagreed: two derivations of one fact). Names, or None
         = not chosen."""
-        return {"sttm": self.selected_workbook.name if self.selected_workbook else None,
-                "frd": self.selected_frd_label if self.selected_frd else None,
-                "vdd": self.selected_vdd.name if self.selected_vdd else None}
+        record = {"sttm": self.selected_workbook.name if self.selected_workbook else None,
+                  "frd": self.selected_frd_label if self.selected_frd else None,
+                  "vdd": self.selected_vdd.name if self.selected_vdd else None}
+        if self.more_workbooks:                 # post245: only when set
+            record["sttm_more"] = [w.name for w in self.more_workbooks]
+        return record
 
     def _persist_selection(self, payload: dict | None = None) -> None:
         """Record the chosen documents in the state role (a REMOTE one only: an
@@ -1852,6 +1859,7 @@ class DemoRunner:
                     raise LiveRunInProgress("a live run started while the STTM was being "
                                             "selected — the selection was not applied")
                 self.selected_workbook = local
+                self.more_workbooks = [w for w in self.more_workbooks if w != local]
                 self.last_pairing = {}
                 self.pair_decisions = {}
                 # M15.3: the PREVIOUS STTM's automatic pairs go the moment the
@@ -1994,6 +2002,26 @@ class DemoRunner:
                     self.selected_frd, self.selected_frd_label = local, name
                 else:
                     self.selected_vdd = local
+        # post245: the further STTMs of a multi-STTM selection (one missing = dropped,
+        # named like any other restore failure)
+        for name in recorded.get("sttm_more") or []:
+            def find_more(_deadline, name=name):
+                doc = self._workbook_catalog().find(name, (".xlsx",))
+                if doc is None:
+                    raise FileNotFoundError(f"{name!r} is no longer in the input folders")
+                return self._fetch(doc, timeout)
+
+            try:
+                local = self._step(job, "restore sttm", find_more, timeout)
+            except Exception as exc:  # noqa: BLE001 — surfaced; the rest still restores
+                if self.selection_job is job:
+                    self._fail_selection("sttm", name, exc, "restoring the recorded selection")
+                continue
+            with self._lock:
+                if self.selection_job is not job:
+                    return
+                if local != self.selected_workbook and local not in self.more_workbooks:
+                    self.more_workbooks = [*self.more_workbooks, local]
 
     def select_workbook(self, name: str) -> Path:
         """``start_selection`` and WAIT for the job — for callers that are not a
@@ -2013,6 +2041,44 @@ class DemoRunner:
             raise SelectionFailed(job["error"]["message"])
         assert self.selected_workbook is not None
         return self.selected_workbook
+
+    def add_more_workbook(self, name: str) -> Path:
+        """post245: one more STTM the chosen FRD maps (a multi-STTM run: ONE combined
+        IIG + DDL named after the FRD). Fetched like a VDD pick; never the chosen STTM
+        itself, never twice. Refused while a run is in progress."""
+        from codegen.storage import StorageError
+
+        with self._lock:
+            if self.state in ("running", "needs_layout"):
+                raise LiveRunInProgress("cannot change the documents while a live run is "
+                                        "in progress")
+            if self.selected_workbook is None:
+                raise ValueError("choose the first STTM before adding another")
+        doc = self._workbook_catalog().find(name, (".xlsx",))
+        if doc is None:
+            raise FileNotFoundError(f"no workbook named {name!r} in the input folders")
+        try:
+            local = self._fetch(doc)
+        except (StorageError, OSError) as exc:
+            raise self._fail_selection("sttm", name, exc, f"downloading {doc.uri}") from exc
+        with self._lock:
+            if local == self.selected_workbook or local in self.more_workbooks:
+                raise ValueError(f"{name!r} is already one of this run's STTMs")
+            self.more_workbooks = [*self.more_workbooks, local]
+        self._record_later()
+        return local
+
+    def remove_more_workbook(self, name: str) -> None:
+        """post245: drop one of the further STTMs (by file name)."""
+        with self._lock:
+            if self.state in ("running", "needs_layout"):
+                raise LiveRunInProgress("cannot change the documents while a live run is "
+                                        "in progress")
+            kept = [w for w in self.more_workbooks if w.name != name]
+            if len(kept) == len(self.more_workbooks):
+                raise FileNotFoundError(f"{name!r} is not one of this run's further STTMs")
+            self.more_workbooks = kept
+        self._record_later()
 
     def select_vdd_by_name(self, name: str) -> Path:
         """M9.3: a VDD from ANY input root (the route used to look in the local
@@ -2036,7 +2102,8 @@ class DemoRunner:
     # pick applies at once (download, classify, pair), so Cancel restores the
     # selection as it was when the dialog opened - every field a pick or its
     # pairing sets - and Done keeps the new one.
-    _SELECTION_FIELDS = ("selected_workbook", "selected_frd", "selected_frd_label",
+    _SELECTION_FIELDS = ("selected_workbook", "more_workbooks", "selected_frd",
+                         "selected_frd_label",
                          "frd_auto_paired", "selected_vdd", "vdd_auto_paired", "pair_decisions",
                          "selection_error", "last_pairing", "_vdd_watch", "_deferred_vdd_plan",
                          "selection_job")
@@ -2093,6 +2160,7 @@ class DemoRunner:
             if job is not None and job["state"] == "running":
                 self._supersede(job, "cleared while it was running")
         self.selected_workbook = None
+        self.more_workbooks = []
         self.pair_decisions = {}
         self.selection_error = None
         self.last_pairing = {}
@@ -2210,8 +2278,10 @@ class DemoRunner:
 
     def _current_inputs(self) -> tuple:
         """(STTM, FRD) — what the held-back keys name. The VDD is left out: a
-        dictionary paired after the run (the index reaching it) changes no key."""
-        return (str(self.effective_workbook()), str(self.effective_frd() or ""))
+        dictionary paired after the run (the index reaching it) changes no key.
+        post245: + every further STTM of a multi-STTM run (none = the pair as before)."""
+        return (str(self.effective_workbook()), str(self.effective_frd() or ""),
+                *(str(w) for w in self.more_workbooks))
 
     def rerun_with_answers(self, answers: dict | None) -> None:
         """Start a run of the SAME documents with the answers the last run's
@@ -2330,7 +2400,7 @@ class DemoRunner:
                 if _owed_key(q.document, q.key, q.kind, result.frd_contract)]
 
     def _resolve_specs(self, frd_path, contract_path, config, vdd_contract_path, gaps,
-                       label: str = "the FRD"):
+                       label: str = "the FRD", skip_feeds: frozenset[str] = frozenset()):
         """The contract resolver with the gaps answers: (specs, unstated values) —
         post57: a value no document states is a question; the feeds that
         resolved still run."""
@@ -2339,7 +2409,7 @@ class DemoRunner:
         self._stage("resolving contracts", f"{label} ⋈ extracted contract")
         try:
             return resolve_pair(frd_path, contract_path, config, vdd_path=vdd_contract_path,
-                                gaps=gaps or None), []
+                                gaps=gaps or None, skip_feeds=skip_feeds), []
         except ContractUnstatedError as exc:
             return exc.specs, list(exc.questions)
 
@@ -2576,7 +2646,9 @@ class DemoRunner:
     def _generate_specs(self, specs, config, *, run_env, frd_path: Path, run_root: Path,
                         reports_root: Path, held: list, unstated: list,
                         extra_flags: list[str], layout_usage=None,
-                        sttm_path: Path | None = None):
+                        sttm_path: Path | None = None, sttm_of: dict | None = None,
+                        held_by: list | None = None, combined_name: str | None = None,
+                        hard_failed: bool = False):
         """post60: the App's generate — the CLI's entry point
         (codegen.generate_run.GenerateRun over cli.generate_feed_result): the
         data engineer's confirmed choices, the owed inputs, CRASHED / GATE_FAIL /
@@ -2602,7 +2674,13 @@ class DemoRunner:
             run_config, {}, output_mode=parts, iig_template=self.iig_template,
             choices={k: c for k, c in self.input_choices.items() if k.startswith("run.")}))
         gen.unstated(unstated)          # the CLI's order: unstated, then held back
-        gen.held_back(held, sttm_path)
+        # post245: a multi-STTM run - each STTM's held-back feeds, each feed's own STTM
+        # contract, ONE combined set named after the FRD, a refused feed fails the run
+        gen.combined_name = combined_name
+        for held_list, held_path in held_by or [(held, sttm_path)]:
+            gen.held_back(held_list, held_path)
+        if hard_failed:
+            gen.hard_fail()
         runs: dict[str, FeedRun] = {}
         failures: list[FailedRun] = []
         jobs: dict = {}                    # post76: each feed's Layer-2 work
@@ -2611,7 +2689,7 @@ class DemoRunner:
             which = {"n": feed_no, "of": len(specs)}     # post146: the progress bar
             result = gen.feed(
                 spec, feed_no, len(specs), frd_path=frd_path, reraise=False,
-                sttm_path=sttm_path,
+                sttm_path=(sttm_of or {}).get(spec.feed_id, sttm_path),
                 produce=lambda faq_answers, spec=spec, slug=slug, which=which:
                 self._store._generate_feed(  # noqa: SLF001
                     spec, dry_run=False, skip_tests=True, out_root=run_root,
@@ -2624,7 +2702,8 @@ class DemoRunner:
                     layout_usage=layout_usage, environment=run_env,
                     orchestrator=self.pipeline_orchestrator,
                     cluster_columns=self.cluster_columns, faq_answers=faq_answers,
-                    frd_path=frd_path, sttm_path=sttm_path, layer2="later",
+                    frd_path=frd_path,
+                    sttm_path=(sttm_of or {}).get(spec.feed_id, sttm_path), layer2="later",
                     layer2_jobs=jobs, framework_out=gen.framework))
             if result is None:
                 failures.append(FailedRun(label=slug, error=gen.errors.get(spec.feed_id, "")))
@@ -3055,49 +3134,21 @@ class DemoRunner:
         self.stages.append({"stage": name, "detail": detail, "at": time.time(),
                             **({"feed": feed} if feed else {})})
 
-    def _execute(self) -> None:
-        config = self._store.config
-        # post47b: under provider=live a named environment with a key unset fails
-        # HERE, naming the keys — before anything is written (mock: INPUT_NEEDED)
-        self.run_environment(config)
-        label = f"demo_{datetime.now().strftime('%Y%m%d_%H%M%S')}"
-        self._run_label = label
-        from ui.backend import stores as ui_stores
-
-        # Generated into the outputs role's local directory (./out by default;
-        # a remote role's working copy otherwise) and pushed up once complete.
-        run_root = ui_stores.outputs_root(config) / label
-        reports_root = run_root / "reports"
-        run_root.mkdir(parents=True, exist_ok=True)
-
-        workbook_path = self.effective_workbook()
-        contract_path = run_root / "extracted_sttm.contract.json"
-
-        self.error_hint = None
-        self._ask_pairing()
-        frd_path = self.effective_frd()
-        if frd_path is None:
-            raise RuntimeError(self._no_frd_message())
-        frd_label = self.selected_frd_label or frd_path.name
-        # The documents this run reads: a re-run with answers must read the same.
-        self._run_inputs = self._current_inputs()
-        # Self-contained run directory: copy the FRD the run actually used
-        # (content-identical => provenance hashes unchanged) and record run
-        # metadata, so a past run reloads with ITS pair — never the pinned
-        # demo golden (the View-results bug of 2026-08-27).
-        import json as json_module
+    def _prepare_sttm(self, config, *, workbook_path: Path, frd_path: Path, frd_label: str,
+                      run_root: Path, run_frd: Path, contract_path: Path, label: str,
+                      first: bool = True, multi: bool = False) -> SimpleNamespace:
+        """One STTM of the run: its layout (the dialog), the FRD contract it fills, the
+        STTM contract, the feeds it holds back. post245: run once per STTM of a
+        multi-STTM run (``first`` = the run's first STTM: the run's metadata, the
+        vocabulary proposal and the VDD are read once). Raises RunNeedsAnswers when
+        every feed of this STTM is held back (``self.set_aside`` lists them)."""
         import shutil
 
-        run_frd = run_root / "frd.contract.json"
         frd_is_docx = frd_path.suffix.lower() == ".docx"
-        # Layout first: the resolved layout also produces the FRD contract
-        # (a .docx read through its profile, with any FRD gaps filled from the
-        # STTM / VDD / FAQ or the person's choice — resolve/gapfill.py).
         self._stage("resolving layout", f"{workbook_path.name} (+ {frd_label})")
         resolution = self._resolve_layout(workbook_path, frd_path, config,
                                           vdd_path=self.selected_vdd)
         from codegen.reasoning.usage import layout_usage as _layout_usage
-        from codegen.reasoning.usage import run_usage
 
         layout_usage = _layout_usage(*self._layout_providers)
         self.model_usage = [layout_usage.as_dict()]
@@ -3150,28 +3201,15 @@ class DemoRunner:
                                newline="\n")
         else:
             shutil.copyfile(frd_path, run_frd)  # content-identical: hashes unchanged
-        (run_root / "run_meta.json").write_text(
-            json_module.dumps({
-                "frd_label": frd_label,
-                "sttm_workbook": workbook_path.name,
-                "output_mode": self.effective_output_parts(),
-                "conventions_profile": self.conventions_profile or config.conventions.profile,
-                "iig_template": self.iig_template or config.metadata.template,
-                "playbook_template": self.playbook_template or config.playbook.template,
-                "vdd": self.selected_vdd.name if self.selected_vdd else None,
-                # M15e: "VDD not decided at run start"; 2026-10-13: the pairing NOTEs
-                "notes": [*self.run_notes, *self.run_pairing_notes],
-                "codegen": _codegen_source_line(),      # which code produced this run
-                # 2026-10-12: + the commit (tools/iig_diff.py reads it)
-                "build": _build_identity(),
-            }, indent=2) + "\n",
-            encoding="utf-8", newline="\n",
-        )
+        if first:
+            self._write_run_meta(
+                run_root, config, frd_label, [workbook_path])
         frd_path = run_frd
-        self._propose_vocabulary(run_frd, label, config)
+        if first:
+            self._propose_vocabulary(run_frd, label, config)
         layout_flags = list(resolution.flags)
         vdd_contract_path: Path | None = None
-        if self.selected_vdd is not None and resolution.vdd is not None:
+        if first and self.selected_vdd is not None and resolution.vdd is not None:
             from codegen.extract.vdd import contract_to_json as vdd_to_json
             from codegen.extract.vdd import extract_vdd_contract
 
@@ -3226,7 +3264,8 @@ class DemoRunner:
                 width_answers=width_answers or None,
                 audit_answers=audit_answers or None,
                 gaps=blank_gaps(self.last_answers.get("gaps"), config, run_feeds,
-                                layout_feeds) or None)
+                                layout_feeds) or None,
+                frd_feeds_elsewhere=multi)
         except NeedsAnswersError as exc:
             # EVERY sheet is held back: the run ends as needs-answers with the
             # list — never "live run produced no feeds".
@@ -3247,7 +3286,41 @@ class DemoRunner:
             self._stage("feeds set aside",
                         f"{len(contract.needs_answers)} answer(s) needed: "
                         + ", ".join(p.key for p in contract.needs_answers))
+        return SimpleNamespace(
+            workbook=workbook_path, frd_path=run_frd, contract_path=contract_path,
+            held=held, pre_failures=pre_failures, layout_flags=layout_flags,
+            layout_usage=layout_usage, vdd_contract_path=vdd_contract_path,
+            last_answers=self.last_answers)
 
+    def _write_run_meta(self, run_root: Path, config, frd_label: str,
+                        workbooks: list[Path]) -> None:
+        """``<run>/run_meta.json``: what a past run reloads with (post245: every STTM)."""
+        (run_root / "run_meta.json").write_text(
+            json.dumps({
+                "frd_label": frd_label,
+                "sttm_workbook": workbooks[0].name,
+                # post245: every STTM of a multi-STTM run
+                **({"sttm_workbooks": [w.name for w in workbooks]}
+                   if len(workbooks) > 1 else {}),
+                "output_mode": self.effective_output_parts(),
+                "conventions_profile": self.conventions_profile or config.conventions.profile,
+                "iig_template": self.iig_template or config.metadata.template,
+                "playbook_template": self.playbook_template or config.playbook.template,
+                "vdd": self.selected_vdd.name if self.selected_vdd else None,
+                # M15e: "VDD not decided at run start"; 2026-10-13: the pairing NOTEs
+                "notes": [*self.run_notes, *self.run_pairing_notes],
+                "codegen": _codegen_source_line(),      # which code produced this run
+                # 2026-10-12: + the commit (tools/iig_diff.py reads it)
+                "build": _build_identity(),
+            }, indent=2) + "\n",
+            encoding="utf-8", newline="\n",
+        )
+
+    def _generate_one(self, config, *, frd_path: Path, contract_path: Path,
+                      vdd_contract_path: Path | None, frd_label: str, run_root: Path,
+                      reports_root: Path, held: list, layout_flags: list[str], layout_usage):
+        """One STTM's resolve (the before-generate dialog) and generate - the run as it
+        was before post245. Returns (runs, failures, manifest)."""
         # 2026-10-14: the run's environment (the run form's choice, else the
         # default — then a non-blocking "inputs needed" item names it). post47:
         # chosen BEFORE resolving — the catalogs are the environment's — and the
@@ -3293,7 +3366,7 @@ class DemoRunner:
         # and flagged (lob_unkeyed, iig_lob) and the run is not held for it, so
         # it is never re-listed here (this list reads as blocking on the page).
 
-        runs, failures, manifest = self._generate_specs(
+        return self._generate_specs(
             specs, config, run_env=run_env, frd_path=frd_path, run_root=run_root,
             reports_root=reports_root, held=held, unstated=unstated_values,
             # M15e: "VDD not decided at run start" is a flag on every feed — the
@@ -3302,6 +3375,149 @@ class DemoRunner:
                          *(f"vdd_not_decided_at_run_start: {n}" for n in self.run_notes),
                          *(f"pairing_note: {n}" for n in self.run_pairing_notes)],
             layout_usage=layout_usage, sttm_path=contract_path)
+
+    def _generate_multi(self, config, preps: list, *, frd_label: str, run_root: Path,
+                        reports_root: Path):
+        """post245 (docs/acfc/MULTI_STTM_DESIGN.md): one FRD + several STTMs -> ONE
+        combined set named after the FRD. Each STTM's specs are resolved with ITS
+        layout's answers (its before-generate dialog in turn) and skip the FRD feeds
+        another STTM maps (``codegen.multi_sttm``); a feed no STTM maps / two STTMs
+        map is a failed feed with its reason, never a pick. Returns (runs, failures,
+        manifest, refused)."""
+        from codegen import multi_sttm
+        from codegen.environments import with_environment
+        from codegen.layout.answers_template import write_applied_answers
+        from codegen.run_artefacts import frd_name
+
+        live = [p for p in preps if p is not None]
+        plan = multi_sttm.plan([(p.frd_path, p.contract_path) for p in live], config)
+        refused = [FailedRun(label="FRD", error=line) for line in
+                   [plan.uncovered_line(), *(text for _i, text in plan.doubled_lines())]
+                   if line]
+        specs: list = []
+        unstated_all: list = []
+        sttm_of: dict = {}
+        applied: dict = {}
+        run_env = self.run_environment(config)
+        for k, prep in enumerate(live):
+            self.last_answers = prep.last_answers
+            asked_before = False
+            while True:
+                run_env = self.run_environment(config)
+                gaps = {key: str(value.get("value") or "")
+                        for key, value in ((self.last_answers or {}).get("gaps") or {}).items()
+                        if isinstance(value, dict) and str(value.get("value") or "").strip()}
+                gaps.update(self._landing_choices())
+                found, unstated = self._resolve_specs(
+                    prep.frd_path, prep.contract_path, with_environment(config, run_env),
+                    prep.vdd_contract_path, gaps, f"{frd_label} + STTM {k + 1} of {len(live)}",
+                    skip_feeds=plan.skips[k])
+                questions = self._before_generate_questions(
+                    found, unstated, with_environment(config, run_env), prep.frd_path)
+                if not questions or asked_before:
+                    break
+                asked_before = True
+                if not self._ask_before_generate(questions):
+                    break
+            applied.update(gaps)
+            prep.last_answers = self.last_answers
+            specs += found
+            unstated_all += unstated
+            sttm_of.update({spec.feed_id: prep.contract_path for spec in found})
+        self.inputs_needed += self._run_level_inputs(with_environment(config, run_env))
+        if applied:
+            write_applied_answers(run_root / "answers.yaml", applied, stage="this App run")
+        for unstated in unstated_all:
+            self._run_items.append(needs_answer_item(
+                _unstated_question(unstated, config), feed_name=unstated.feed_id,
+                reason=unstated.reason))
+        layout_flags = list(dict.fromkeys(f for p in live for f in p.layout_flags))
+        runs, failures, manifest = self._generate_specs(
+            specs, config, run_env=run_env, frd_path=live[0].frd_path, run_root=run_root,
+            reports_root=reports_root, held=[], unstated=unstated_all,
+            extra_flags=[*layout_flags,
+                         *(f"vdd_not_decided_at_run_start: {n}" for n in self.run_notes),
+                         *(f"pairing_note: {n}" for n in self.run_pairing_notes)],
+            layout_usage=live[-1].layout_usage, sttm_path=live[0].contract_path,
+            sttm_of=sttm_of, held_by=[(p.held, p.contract_path) for p in live],
+            combined_name=frd_name(live[0].frd_path), hard_failed=bool(refused))
+        return runs, failures, manifest, refused
+
+    def _execute(self) -> None:
+        config = self._store.config
+        # post47b: under provider=live a named environment with a key unset fails
+        # HERE, naming the keys — before anything is written (mock: INPUT_NEEDED)
+        self.run_environment(config)
+        label = f"demo_{datetime.now().strftime('%Y%m%d_%H%M%S')}"
+        self._run_label = label
+        from ui.backend import stores as ui_stores
+
+        # Generated into the outputs role's local directory (./out by default;
+        # a remote role's working copy otherwise) and pushed up once complete.
+        run_root = ui_stores.outputs_root(config) / label
+        reports_root = run_root / "reports"
+        run_root.mkdir(parents=True, exist_ok=True)
+
+        workbook_path = self.effective_workbook()
+        contract_path = run_root / "extracted_sttm.contract.json"
+
+        self.error_hint = None
+        self._ask_pairing()
+        frd_path = self.effective_frd()
+        if frd_path is None:
+            raise RuntimeError(self._no_frd_message())
+        frd_label = self.selected_frd_label or frd_path.name
+        # The documents this run reads: a re-run with answers must read the same.
+        self._run_inputs = self._current_inputs()
+        # Self-contained run directory: copy the FRD the run actually used
+        # (content-identical => provenance hashes unchanged) and record run
+        # metadata, so a past run reloads with ITS pair — never the pinned
+        # demo golden (the View-results bug of 2026-08-27).
+        run_frd = run_root / "frd.contract.json"
+        # Layout first: the resolved layout also produces the FRD contract
+        # (a .docx read through its profile, with any FRD gaps filled from the
+        # STTM / VDD / FAQ or the person's choice — resolve/gapfill.py).
+        workbooks = [workbook_path, *self.more_workbooks]
+        multi = len(workbooks) > 1          # post245: one FRD + several STTMs
+        preps: list = []
+        held_all: list = []
+        for k, workbook in enumerate(workbooks):
+            try:
+                preps.append(self._prepare_sttm(
+                    config, workbook_path=workbook, frd_path=frd_path, frd_label=frd_label,
+                    run_root=run_root,
+                    run_frd=run_frd if k == 0 else run_root / f"frd_{k + 1}.contract.json",
+                    contract_path=(contract_path if k == 0 else
+                                   run_root / f"extracted_sttm_{k + 1}.contract.json"),
+                    label=label, first=k == 0, multi=multi))
+            except RunNeedsAnswers:
+                if not multi:
+                    raise
+                held_all += list(self.set_aside or [])   # this STTM's feeds all wait
+                preps.append(None)
+        if multi:
+            self._write_run_meta(run_root, config, frd_label, workbooks)
+            if not any(preps):
+                self.set_aside = held_all
+                raise RunNeedsAnswers("every STTM's feeds are held back")
+        from codegen.reasoning.usage import run_usage
+
+        first = next(p for p in preps if p is not None)
+        layout_usage = preps[-1].layout_usage if preps[-1] is not None else first.layout_usage
+        if multi:
+            runs, failures, manifest, refused = self._generate_multi(
+                config, preps, frd_label=frd_label, run_root=run_root,
+                reports_root=reports_root)
+            pre_failures = [*(FailedRun.model_validate(f) for f in held_all), *refused,
+                            *(f for p in preps if p is not None for f in p.pre_failures)]
+        else:
+            pre_failures = first.pre_failures
+            runs, failures, manifest = self._generate_one(
+                config, frd_path=first.frd_path, contract_path=first.contract_path,
+                vdd_contract_path=first.vdd_contract_path, frd_label=frd_label,
+                run_root=run_root, reports_root=reports_root, held=first.held,
+                layout_flags=first.layout_flags, layout_usage=layout_usage)
+
         failures = [*pre_failures, *failures]
         # post60: the run state from the manifest — its outcome and each feed's
         # ``written`` — never inferred from which feeds returned

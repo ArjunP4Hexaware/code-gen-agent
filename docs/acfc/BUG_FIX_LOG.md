@@ -29,6 +29,31 @@ number.
 
 ---
 
+## 0.5.8.post246 — found in post245's Playwright check: the Generate page scrolled sideways at 390 px
+
+- **Symptom:** on a 390 px screen the Generate page was 486 px wide (474 px with every
+  fold open after the first cause is fixed) - against the UI rule (`ui/AGENTS.md`, post157).
+- **Reproduced:** local mock App (`tools/check/serve_local.sh`), Playwright 390 px, the
+  post245 dist; `/results` and `/feedback` were already 390.
+- **Root cause:** `ui/frontend/src/components/EnvironmentSelector.tsx :: renderRows` - the
+  key cell's inline `minWidth: 190` + `nowrap` (since post98) left each field 96 px past
+  the screen; and the "Where these values come from" fold prints source paths that have
+  no break point.
+- **Change:** the inline style became classes in `styles.css`: `.env-key` keeps 190 px
+  on a wide screen; below 760 px `.env-table` stacks (key above its field) and
+  `.env-values` (the whole Environment values fold) wraps anywhere.
+- **Reach:** UI only; no artefact can move (no `src/` change). Desktop layout unchanged
+  (screenshot at 1280 px).
+- **Side effects:** none.
+- **Unchanged:** the table's content, labels and aria names (the vitest suite reads them).
+- **Tests:** `tools/check/ui_overflow.cjs` (every page at 390 px, as opened and with every
+  fold open): the post245 dist 486 px, exit 1; the post246 dist 390 px on all three pages,
+  exit 0. jsdom has no layout, so there is no vitest for it.
+- **Verified:** frontend 307 / tsc 0; suites `.venv` 3013 / `.venv-d1` 2633; no pair
+  check (no generated output can move).
+- **Revert:** `git revert` the post246 code commit (classes + dist).
+- **Deployed:** not yet.
+
 ## 0.5.8.post243 — tester report (unified agent Feedback): every run CRASHED on an ImportError
 
 - **Symptom:** "The run didn't finish - ImportError: cannot import name 'notebook_files'
@@ -38,7 +63,11 @@ number.
   store it as a file.
 - **Root cause:** `emit/notebook_files.py`'s docstring held the notebook header line near
   the top; a Databricks Git folder reads that and stores the .py as a notebook, which
-  Python cannot import.
+  Python cannot import. **Not fully confirmed (2026-12-09, Arjun):** the folder the App
+  deploys from already held the module as a FILE, and the crashed run's health tree
+  (`84adb718ffcb`) matches no commit - nor any of the last 120 `src` commits with the
+  module missing or stored without `.py` (`build_info.src_tree_hash`). The fix removes the
+  one trigger we found; the tester's rerun on the same documents (pair_20) confirms it.
 - **Change:** `emit/notebook_files.py :: DATABRICKS_HEADER` and `emit/notebook.py ::
   _DATABRICKS_HEADER` built from two parts, the docstring names the constant; two tests
   likewise. The value is unchanged.
@@ -50,7 +79,7 @@ number.
 - **Verified:** both suites (2996 / 2617), the 18-pair check (framework + notebook).
   The unified agent picks it up at its next `refresh.py codegen` (its owner).
 - **Revert:** the two constants back to the literal line.
-- **Deployed:** not yet.
+- **Deployed:** dev 06b32b9 2026-12-09 (then stopped); staging 8e19990 (`main`) 2026-12-09 - health post243, smoke green.
 
 ## 0.5.8.post243 — tracker #12, #9, #10: STGDELTA precision; fixed-width as CSV + `|`
 
@@ -71,7 +100,7 @@ number.
   reverted).
 - **Verified:** both suites, the 18-pair check (framework + notebook).
 - **Revert:** delete the three knobs' lines in `config/overlays/acfc_env.yaml`.
-- **Deployed:** not yet.
+- **Deployed:** dev 06b32b9 2026-12-09 (then stopped); staging 8e19990 (`main`) 2026-12-09 - health post243, smoke green.
 
 ## 0.5.8.post239 — profiling: the slowest pair still spent ~27 s per load building rows the trim deletes
 

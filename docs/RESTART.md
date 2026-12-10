@@ -104,10 +104,11 @@ each Friday).** Each: what - my recommendation - age. Older than two weeks: re-a
 1. **The health review (2026-11-18):** (a) (c) (d) DONE; (e) merging `discover.header_key`
    and `frd_docx.label_key` CHANGES what FRD labels match - a pair-checked version, LATER.
 2. **READER_GENERALIZATION (`docs/acfc/READER_GENERALIZATION.md`):** Phase 0 started
-   (post243: `tests/shape_corpus.py`, 9 replicas + the catalogue check). Next: an
-   STTM-contract reader kind and a pair reader kind, then the 14 MISSING shapes (post156
-   160 161 180 183 189 209 225 228 229 118 57 84 176); then Phase 1 (the statement
-   extractor + dump tool, coverage per field). Phases 0-1 change no output.
+   (post243: `tests/shape_corpus.py`, 9 replicas + the catalogue check; 2026-12-10: + the
+   `pair` and `chain` reader kinds and 6 replicas - post156 180 183 189x2 209, 15 in all,
+   tests only). Next, the 10 MISSING: post160 (chain + a generate), post161 (the HEDIS
+   gold reader - its own kind), post225 228 229 118 57 84 176 227; then Phase 1 (the
+   statement extractor + dump tool, coverage per field). Phases 0-1 change no output.
 3. **Tracker:** #12 / #9 / #10 BUILT (post243 - tell the tracker); #14 (a DataTypeCastRule -
    reverses post171), #16 (no grand master for a Workflow run - changes post166), #3 (stage
    TBLPROPERTIES - Lokesh), #2 external tables (item 7) wait on ACFC.

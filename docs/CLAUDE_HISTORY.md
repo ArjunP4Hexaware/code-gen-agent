@@ -6555,3 +6555,36 @@ XML cut, so D4(d) lands as **post240** (re-bump after the rebase) and D5 as **po
   columns (Advanced options / `--cluster-by`); post242 D4(d); post243 D4(c) + D5 (#12, #9,
   #10) + D3 Phase 0 + the notebook-header fix for the unified agent's crash. Checks:
   suites 2996 / 2617; pair check (then 18 pairs) framework + notebook: same outcomes.
+
+## §[H44] Session 2026-12-10: the unified agent on post247, the shape corpus's pair / chain readers, post248 (CLI --config default)
+
+- **The unified agent:** Arjun refreshed and deployed its CodeGen copy to post247 (health
+  `0.5.8.post247 · src_tree ad44723a2ea8`); checked: that is exactly post247's / main's
+  `src` tree. He asked whether the three remaining "demo FRD contract not found" strings
+  can still fire: only `metadata_sheet.metadata_sheet_payload` is on the run path (a run
+  passes its specs, so the post247 fallback applies; it still raises for the preview and a
+  named missing contract, by design); `demo_sources.source_files_payload` is reached only by
+  `codegen demo-source-files`; `input_requirements_payload` returns a reason, never raises.
+  Reply drafted for Soham; a rerun message for Aruna drafted and sent by Soham.
+- **READER_GENERALIZATION Phase 0 continued (tests only):** `tests/shape_corpus.py` gains
+  reader kinds `pair` (`layout.resolve.resolve_pair`) and `chain` (the harness's `layout
+  --frd-contract-out` + `extract-sttm`, mock, env restored after), `[*]` / `|set` paths,
+  and replicas post189 x2, post209, post183, post156, post180 (15; MISSING 14 -> 10).
+  Values printed per replica before commit (non-empty, real).
+- **post248 (bug found by the corpus):** the CLI's `--config` default was cwd-relative -
+  every command outside the checkout root raised FileNotFoundError at startup.
+  `cli.config_argument` falls back to the checkout's config; explicit paths unchanged.
+  Reach 0, no pair check (path resolution only). Soham: "yes, fix the CLI config path too";
+  "ship it to dev once the suites pass"; "stop dev after the ship". Suites 3027 / 2647;
+  dev dafbdc5, health post248, smoke green; dev stopped. Staging stays post247.
+- **Process slip:** the first `ship.sh dev` was piped through `tools/check/mask.py` and
+  printed nothing, deploying nothing (checked via `apps get` + `/api/health` before
+  claiming anything). The ship log carries no client text: run `ship.sh` unfiltered, into a
+  log file, and read its last lines.
+- **Retired RESTART.md block (2026-12-10):** "What the 2026-12-09 evening shipped (§[H43]):
+  post244 / 245 = one FRD + several STTMs -> ONE IIG + DDL named after the FRD (CLI / App
+  "More STTMs for this FRD"); post246 = the Generate page fits 390 px; post247 = a run no
+  longer needs the demo FRD contract (the unified agent's second crash). Checks: suites
+  3017 / 2637, 20-pair check vs the previous version each time: same outcomes, no artefact
+  moved." Item -16 before 2026-12-10: "Next: Arjun refreshes its CodeGen copy
+  (`refresh.py codegen`) to post247, then the tester reruns pair_20's documents."

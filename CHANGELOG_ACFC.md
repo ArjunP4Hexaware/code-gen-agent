@@ -13,7 +13,7 @@ its own config are unchanged. No run path moves (reach 0). Also on the branch si
 post247 (tests only): the shape corpus's `pair` / `chain` reader kinds + 6 replicas
 (READER_GENERALIZATION Phase 0, 15 replicas). `tests/test_cli_config_default_post248.py`
 (4; fails with `src/` reverted). Suites `.venv` 3027 / `.venv-d1` 2647.
-Deployed: not yet.
+Deployed: dev 2026-12-10 (dafbdc5); staging not yet.
 
 ## 0.5.8.post247 — 2026-12-09 (a run no longer needs the demo FRD contract on disk)
 

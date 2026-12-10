@@ -53,7 +53,7 @@ number.
   reverted (FileNotFoundError at `load_config`).
 - **Verified:** suites `.venv` 3027 / `.venv-d1` 2647.
 - **Revert:** `git revert` the post248 code commit (cli.py + the version files).
-- **Deployed:** not yet.
+- **Deployed:** dev dafbdc5 2026-12-10 (then stopped); staging not yet.
 
 ## 0.5.8.post247 — tester report (unified agent, 2026-12-09, after post243): every run CRASHED "demo FRD contract not found"
 

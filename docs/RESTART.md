@@ -4,25 +4,23 @@ Where the work is now. Update this file at the end of a session; when a block st
 being current, move it to `docs/CLAUDE_HISTORY.md` (rules still in force go to
 `AGENTS.md`, the rules file - `CLAUDE.md` until 2026-11-03). What each version did: `CHANGELOG_ACFC.md`.
 
-## Start here (2026-12-09 evening close - dev + staging + feature = post247; dev STOPPED)
+## Start here (2026-12-10 close - dev + feature = post248, staging = post247; dev STOPPED)
 
 **Who uses the agent: a data engineer, not a BSA** (AGENTS.md "Purpose").
 
 **First check:** after a reset: `~/bootstrap` (clones `feature/multi-table`), then the
 OAuth login (recipe below: Claude starts it IN THE BACKGROUND, Soham pastes back the
 `localhost:8020` URL at once). A restored checkout comes back on `main`: read RESTART AFTER
-the bootstrap. `git fetch` - `origin/feature/multi-table` = **post248** (2026-12-10: the CLI's --config default
-works outside the checkout root; deployed: not yet) + docs;
+the bootstrap. `git fetch` - `origin/feature/multi-table` = **post248** + docs (2026-12-10);
 no wip branches.
 - **staging `codegen-agent-staging` = post247** (main 2119149, 2026-12-09, the identical-tree
-  merge; health 0.5.8.post247, smoke green). **dev `codegen-agent` = post247** (deaa710),
-  started 2026-12-09 for the ship, STOPPED at the close (Soham's word; starting it bills
-  compute - right after `apps start` the API needs ~1 min before `ship.sh` sees it).
-- **What the 2026-12-09 evening shipped (CLAUDE_HISTORY §[H43]):** post244 / 245 = one FRD +
-  several STTMs -> ONE IIG + DDL named after the FRD (CLI / App "More STTMs for this FRD");
-  post246 = the Generate page fits 390 px; post247 = a run no longer needs the demo FRD
-  contract (the unified agent's second crash). Checks: suites 3017 / 2637, 20-pair check
-  vs the previous version each time: same outcomes, no artefact moved.
+  merge; health 0.5.8.post247, smoke green) - post248 is CLI-only, no staging rush.
+  **dev `codegen-agent` = post248** (dafbdc5, 2026-12-10, health 0.5.8.post248, smoke
+  green), STOPPED after the ship (Soham's word; starting it bills compute - right after
+  `apps start` the API needs ~1 min before `ship.sh` sees it).
+- **What 2026-12-10 shipped (CLAUDE_HISTORY §[H44]):** post248 = the CLI's `--config`
+  default works outside the checkout root (reach 0); tests only: the shape corpus's `pair`
+  / `chain` reader kinds + 6 replicas (15 in all). Suites 3027 / 2647.
 - **Pair check = pairs 1-20** since 2026-12-09 (pair_19 / pair_20 = the unified agent's two
   Feedback pairs, Workspace `frd_sttm_pairs/` + READMEs). The 20-pair check (post244+): 8 PASS_WITH_OPEN_INPUTS, 8 NEEDS_ANSWERS, 2 GATE_FAIL, 2 FAIL.
 - **The unified agent `acfc-unified-agent`** (Arjun's): Soham has Can Manage on its Workspace
@@ -70,11 +68,14 @@ each Friday).** Each: what - my recommendation - age. Older than two weeks: re-a
 - Not Soham's: the DAB files (Rama, item -12); the unified agent's refresh (Arjun, item -16).
 
 **Open, in order:**
--16. **The unified agent runs post243 (Arjun's).** The tester's rerun (2026-12-09): the
-   ImportError is gone, but every run CRASHED "demo FRD contract not found" - its copy has
-   no `fixtures/contracts/`; fixed in post247 (BUG_FIX_LOG). Next: Arjun refreshes its
-   CodeGen copy (`refresh.py codegen`) to post247, then the tester reruns pair_20's
-   documents. The post243 tree 84adb718ffcb is still unexplained (BUG_FIX_LOG post243).
+-16. **The unified agent runs post247 (Arjun deployed it 2026-12-10;** health src_tree
+   ad44723a2ea8 = post247's / main's `src` tree exactly). Aruna asked to rerun pair_20's
+   documents (Soham, 2026-12-10) - WAITING; on a failure: the run card's error line + time,
+   reproduce on her documents (mock, /tmp) first. Arjun's three "demo FRD contract not
+   found" strings: only `metadata_sheet.py`'s is on the run path (post247's fix); the
+   `demo_sources.py` one is the offline `demo-source-files` CLI, the `input_requirements.py`
+   one a non-raising info-endpoint reason. The post243 tree 84adb718ffcb is still
+   unexplained (BUG_FIX_LOG post243).
 -15. **One FRD + several STTMs -> ONE IIG + ONE DDL (Aruna via Soham, 2026-12-09) - ON
    STAGING (post245+).** `docs/acfc/MULTI_STTM_DESIGN.md`. App: "More STTMs for this FRD";
    CLI: `extract-sttm --frd-feeds-elsewhere` per STTM, then `generate --sttm A --sttm B`. A

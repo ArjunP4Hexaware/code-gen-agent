@@ -68,6 +68,14 @@ each Friday).** Each: what - my recommendation - age. Older than two weeks: re-a
 - Not Soham's: the DAB files (Rama, item -12); the unified agent's refresh (Arjun, item -16).
 
 **Open, in order:**
+-17. **A staging GATE_FAIL, 2026-12-10 13:40 UTC (live, `demo_20261210_133935`; the run
+   was cleared after, no Feedback filed).** Reproduced mock on the uploads (the 13:39 FRD +
+   STTM, feed 3's file format answered csv): GATE_FAIL, feed 3 of 3, `ddl_identifiers` 60
+   + `ddl_parses`. Cause: the STTM's third mapping sheet states 30 of 35 ColumnName cells
+   WITH SPACES in both layers (the layout is right: every role on a `ColumnName` header;
+   all 30 are identifiers once spaces -> `_`). By design (the agent never rewrites a name):
+   back to the BSA. Soham's call: tell the tester (text drafted 2026-12-10), and whether
+   a REQUEST to catch it before generating (a question naming the sheet + count) is wanted.
 -16. **The unified agent runs post247 (Arjun deployed it 2026-12-10;** health src_tree
    ad44723a2ea8 = post247's / main's `src` tree exactly). Aruna asked to rerun pair_20's
    documents (Soham, 2026-12-10) - WAITING; on a failure: the run card's error line + time,

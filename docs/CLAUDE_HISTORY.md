@@ -6577,10 +6577,16 @@ XML cut, so D4(d) lands as **post240** (re-bump after the rebase) and D5 as **po
   Reach 0, no pair check (path resolution only). Soham: "yes, fix the CLI config path too";
   "ship it to dev once the suites pass"; "stop dev after the ship". Suites 3027 / 2647;
   dev dafbdc5, health post248, smoke green; dev stopped. Staging stays post247.
-- **Process slip:** the first `ship.sh dev` was piped through `tools/check/mask.py` and
-  printed nothing, deploying nothing (checked via `apps get` + `/api/health` before
-  claiming anything). The ship log carries no client text: run `ship.sh` unfiltered, into a
-  log file, and read its last lines.
+- **Process slip:** the first `ship.sh dev` was piped into `tools/check/mask.py` run as a
+  program - it is mode 644 with no shebang ("Permission denied", hidden by `2>/dev/null`),
+  so the pipe broke and nothing deployed (caught via `apps get` + `/api/health` before
+  claiming anything). Run it as `.venv/bin/python -I tools/check/mask.py`; run `ship.sh`
+  unfiltered (no client text), into a log file, and read its last lines.
+- **Full analysis (evening):** Feedback - staging 1 item (the clustering one, built), the
+  unified agent 2 (answered 12-09): nothing new. Stored runs - staging's run record: 21
+  runs (10 PASS_WITH_OPEN_INPUTS, 10 NEEDS_ANSWERS, 1 GATE_FAIL - today's, item -17); no
+  run folders kept (cleared). The unified agent: no sign of the rerun since Arjun's deploy
+  (its `selection.json` last 12-09 23:05). Client copies in /tmp deleted after.
 - **Retired RESTART.md block (2026-12-10):** "What the 2026-12-09 evening shipped (§[H43]):
   post244 / 245 = one FRD + several STTMs -> ONE IIG + DDL named after the FRD (CLI / App
   "More STTMs for this FRD"); post246 = the Generate page fits 390 px; post247 = a run no

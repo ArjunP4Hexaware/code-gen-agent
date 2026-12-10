@@ -4,7 +4,7 @@ Where the work is now. Update this file at the end of a session; when a block st
 being current, move it to `docs/CLAUDE_HISTORY.md` (rules still in force go to
 `AGENTS.md`, the rules file - `CLAUDE.md` until 2026-11-03). What each version did: `CHANGELOG_ACFC.md`.
 
-## Start here (2026-12-09 evening close - dev + staging + feature = post247; dev RUNNING)
+## Start here (2026-12-09 evening close - dev + staging + feature = post247; dev STOPPED)
 
 **Who uses the agent: a data engineer, not a BSA** (AGENTS.md "Purpose").
 
@@ -15,8 +15,8 @@ the bootstrap. `git fetch` - `origin/feature/multi-table` = **post247** + docs (
 no wip branches.
 - **staging `codegen-agent-staging` = post247** (main 2119149, 2026-12-09, the identical-tree
   merge; health 0.5.8.post247, smoke green). **dev `codegen-agent` = post247** (deaa710),
-  started 2026-12-09 for the ship and LEFT RUNNING at the close (bills compute: stop it on
-  Soham's word, `databricks apps stop codegen-agent`).
+  started 2026-12-09 for the ship, STOPPED at the close (Soham's word; starting it bills
+  compute - right after `apps start` the API needs ~1 min before `ship.sh` sees it).
 - **What the 2026-12-09 evening shipped (CLAUDE_HISTORY §[H43]):** post244 / 245 = one FRD +
   several STTMs -> ONE IIG + DDL named after the FRD (CLI / App "More STTMs for this FRD");
   post246 = the Generate page fits 390 px; post247 = a run no longer needs the demo FRD

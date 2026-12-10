@@ -38,7 +38,10 @@ no wip branches.
   (`CODEGEN_BEARER` + the Chromium env from "Browser checks" below; pipe through `mask.py`).
   Local mock App: `tools/check/serve_local.sh` (stop: kill its server.pid); the 390 px
   no-sideways-scroll check on it: `tools/check/ui_overflow.cjs` (folds closed and open).
-- **The tools:** `tools/check/mask.py` for EVERY diagnostic over client files;
+- **The tools:** `tools/check/mask.py` for EVERY diagnostic over client files (run it with
+  `.venv/bin/python -I` - mode 644, no shebang); `tools/check/msttm_shape.py` (one FRD +
+  several STTMs, counts / hashes only - pair_21); `tools/check/tree_variants.py` (which
+  tree a deployed copy's `src_tree` is: `--scan`, or a ref's copy-step variants);
   `tools/check/robustness/run.sh`; `tools/check/reach/`; a check script used twice goes
   into `tools/check/` (AGENTS.md).
 - **The efficiency sheet** = Workspace `STTM_to_Artefacts_Agent_Delegation (1).xlsx`; the
@@ -83,7 +86,7 @@ each Friday).** Each: what - my recommendation - age. Older than two weeks: re-a
    found" strings: only `metadata_sheet.py`'s is on the run path (post247's fix); the
    `demo_sources.py` one is the offline `demo-source-files` CLI, the `input_requirements.py`
    one a non-raising info-endpoint reason. The post243 tree 84adb718ffcb is still
-   unexplained (BUG_FIX_LOG post243).
+   unexplained (BUG_FIX_LOG post243; `tools/check/tree_variants.py 84adb718ffcb <ref>`).
 -15. **One FRD + several STTMs -> ONE IIG + ONE DDL (Aruna via Soham, 2026-12-09) - ON
    STAGING (post245+).** `docs/acfc/MULTI_STTM_DESIGN.md`. App: "More STTMs for this FRD";
    CLI: `extract-sttm --frd-feeds-elsewhere` per STTM, then `generate --sttm A --sttm B`. A

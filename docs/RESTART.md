@@ -11,7 +11,8 @@ being current, move it to `docs/CLAUDE_HISTORY.md` (rules still in force go to
 **First check:** after a reset: `~/bootstrap` (clones `feature/multi-table`), then the
 OAuth login (recipe below: Claude starts it IN THE BACKGROUND, Soham pastes back the
 `localhost:8020` URL at once). A restored checkout comes back on `main`: read RESTART AFTER
-the bootstrap. `git fetch` - `origin/feature/multi-table` = **post248** + docs (2026-12-10);
+the bootstrap. `git fetch` - `origin/feature/multi-table` = **post250** + docs (2026-12-10: post249 the
+column-name choice, post250 App cell answers; deployed: not yet);
 no wip branches.
 - **staging `codegen-agent-staging` = post247** (main 2119149, 2026-12-09, the identical-tree
   merge; health 0.5.8.post247, smoke green) - post248 is CLI-only, no staging rush.
@@ -77,8 +78,9 @@ each Friday).** Each: what - my recommendation - age. Older than two weeks: re-a
    + `ddl_parses`. Cause: the STTM's third mapping sheet states 30 of 35 ColumnName cells
    WITH SPACES in both layers (the layout is right: every role on a `ColumnName` header;
    all 30 are identifiers once spaces -> `_`). By design (the agent never rewrites a name):
-   back to the BSA. Soham's call: tell the tester (text drafted 2026-12-10), and whether
-   a REQUEST to catch it before generating (a question naming the sheet + count) is wanted.
+   back to the BSA. BUILT as post249 (Soham's yes: one choice per feed, "(use
+   underscores)"); post250 fixed the App dropping inline cell answers (found building it).
+   Next: ship (dev, then staging on Soham's word); tell the tester (text drafted).
 -16. **The unified agent runs post247 (Arjun deployed it 2026-12-10;** health src_tree
    ad44723a2ea8 = post247's / main's `src` tree exactly). Aruna asked to rerun pair_20's
    documents (Soham, 2026-12-10) - WAITING; on a failure: the run card's error line + time,

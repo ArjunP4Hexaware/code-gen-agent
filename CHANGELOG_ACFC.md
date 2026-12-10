@@ -4,6 +4,22 @@ What each version marker changes for a run inside ACFC. Newest first. Values tha
 must not enter git (storage account, containers, notebook names, status sets) are
 named by field only — see `docs/acfc/OVERLAY_FIELDS.md`.
 
+## 0.5.8.post250 — 2026-12-10 (an App inline cell answer reaches the extractor)
+
+In the App, an answer to one STTM row's cell question (post74's blank stage type,
+post213's standard type note) was dropped on the re-run - the question came back every
+time. `ui/backend/demo.py :: extractor_gaps` passes every answer the extractor reads.
+CLI unchanged (reach 0). `tests/test_app_cell_answers_post250.py` (3; fail with `demo.py`
+reverted). Suites (with post249) `.venv` 3038 / `.venv-d1` 2654. Deployed: not yet.
+
+## 0.5.8.post249 — 2026-12-10 (STTM column names with spaces: one choice before generating)
+
+A staging run ended GATE_FAIL on 60 column names stated with spaces. Such names now hold
+their feed back BEFORE generating with one `feeds[i].column_names` choice - "(use
+underscores)" writes each run of spaces as '_' and flags every renamed cell (old -> new),
+or the STTM is fixed; the gate is unchanged. 20-pair check: pair_03 / pair_11 GATE_FAIL ->
+NEEDS_ANSWERS (their spaced names), nothing else moved. Deployed: not yet.
+
 ## 0.5.8.post248 — 2026-12-10 (the CLI runs outside the checkout root)
 
 The `--config` default was cwd-relative, so every `codegen` command run outside the

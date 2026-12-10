@@ -2254,7 +2254,7 @@ def _parser() -> argparse.ArgumentParser:
     subparsers = parser.add_subparsers(dest="command", required=True)
 
     common = argparse.ArgumentParser(add_help=False)
-    common.add_argument("--config", default="config/config.yaml")
+    common.add_argument("--config", default=DEFAULT_CONFIG)
     common.add_argument(
         "--dry-run",
         action="store_true",
@@ -2342,7 +2342,7 @@ def _parser() -> argparse.ArgumentParser:
         "extract-sttm",
         help="extract an STTM mapping contract from a workbook + FRD contract pair",
     )
-    extract.add_argument("--config", default="config/config.yaml")
+    extract.add_argument("--config", default=DEFAULT_CONFIG)
     extract.add_argument("--workbook", required=True, help="client STTM workbook (.xlsx)")
     extract.add_argument("--frd-contract", required=True)
     extract.add_argument("--out", required=True, help="path for the emitted contract JSON")
@@ -2373,7 +2373,7 @@ def _parser() -> argparse.ArgumentParser:
         help="resolve a workbook's (and optionally its FRD's) layout: cache -> synonyms "
              "-> model -> validate -> user",
     )
-    layout.add_argument("--config", default="config/config.yaml")
+    layout.add_argument("--config", default=DEFAULT_CONFIG)
     layout.add_argument("--workbook", required=True, help="STTM workbook (.xlsx)")
     layout.add_argument("--frd", help="FRD document (.docx) or contract JSON of the pair")
     layout.add_argument("--vdd", help="vendor data dictionary (.xlsx) for the cross-checks")
@@ -2411,7 +2411,7 @@ def _parser() -> argparse.ArgumentParser:
         help="pair an STTM with its FRD / VDD among a folder's documents by CONTENT (feed "
              "name, target tables, file patterns; the ticket number is one weak signal)",
     )
-    pair.add_argument("--config", default="config/config.yaml")
+    pair.add_argument("--config", default=DEFAULT_CONFIG)
     pair.add_argument("--sttm", required=True, help="STTM workbook (.xlsx)")
     pair.add_argument("--candidates", action="append",
                       help="folder of candidate documents (repeatable; default: the STTM's)")
@@ -2426,7 +2426,7 @@ def _parser() -> argparse.ArgumentParser:
         help="read an EDH E2E gold-mapping extraction (manifest + table JSON) into a gold "
              "contract",
     )
-    read_edh.add_argument("--config", default="config/config.yaml")
+    read_edh.add_argument("--config", default=DEFAULT_CONFIG)
     read_edh.add_argument("--input", required=True,
                           help="the extraction folder (_manifest.json + one JSON per table)")
     read_edh.add_argument("--out", required=True, help="path for the emitted contract JSON")
@@ -2445,7 +2445,7 @@ def _parser() -> argparse.ArgumentParser:
         help="read a HEDIS Stage -> Consumption STTM workbook (family H4: CONTENTS + one "
              "sheet per table) into a gold contract",
     )
-    read_hedis.add_argument("--config", default="config/config.yaml")
+    read_hedis.add_argument("--config", default=DEFAULT_CONFIG)
     read_hedis.add_argument("--workbook", required=True, help="the STTM workbook (.xlsx)")
     read_hedis.add_argument("--out", required=True, help="path for the emitted contract JSON")
     read_hedis.add_argument("--answers", help="answers.yaml (gaps: {<key>: {value: ...}})")
@@ -2454,7 +2454,7 @@ def _parser() -> argparse.ArgumentParser:
         "extract-vdd",
         help="extract a Vendor Data Dictionary contract from a VDD workbook (patterns V1/V2/V3)",
     )
-    extract_vdd.add_argument("--config", default="config/config.yaml")
+    extract_vdd.add_argument("--config", default=DEFAULT_CONFIG)
     extract_vdd.add_argument("--vdd", required=True, help="vendor data dictionary (.xlsx)")
     extract_vdd.add_argument("--out", required=True, help="path for the emitted contract JSON")
     extract_vdd.add_argument("--sttm-contract", help="STTM contract JSON whose table names "
@@ -2469,7 +2469,7 @@ def _parser() -> argparse.ArgumentParser:
         "extract-frd",
         help="extract an FRD feed contract from a client FRD .docx (families F1/F2)",
     )
-    extract_frd.add_argument("--config", default="config/config.yaml")
+    extract_frd.add_argument("--config", default=DEFAULT_CONFIG)
     extract_frd.add_argument("--docx", required=True, help="client FRD document (.docx)")
     extract_frd.add_argument("--out", required=True, help="path for the emitted contract JSON")
     extract_frd.add_argument("--profile", help="also write the resolved FRD layout profile "
@@ -2485,7 +2485,7 @@ def _parser() -> argparse.ArgumentParser:
         "sharepoint-fetch",
         help="download STTM workbooks / FRD contracts from the SharePoint library",
     )
-    fetch.add_argument("--config", default="config/config.yaml")
+    fetch.add_argument("--config", default=DEFAULT_CONFIG)
     fetch.add_argument(
         "--dest", required=True, help="local directory the documents land in"
     )
@@ -2494,14 +2494,14 @@ def _parser() -> argparse.ArgumentParser:
         "demo-source-files",
         help="print the demo UI's source-files JSON (pure read, no network)",
     )
-    demo_sources.add_argument("--config", default="config/config.yaml")
+    demo_sources.add_argument("--config", default=DEFAULT_CONFIG)
 
     seed = subparsers.add_parser(
         "databricks-seed-landing",
         help="seed the landing volume with SYNTHETIC files from the demo spec "
         "(dry-run by default; the ONLY writable location is guarded in code)",
     )
-    seed.add_argument("--config", default="config/config.yaml")
+    seed.add_argument("--config", default=DEFAULT_CONFIG)
     seed.add_argument("--apply", action="store_true",
                       help="actually create the volume and upload (typed 'yes' "
                       "confirmation required); default is a dry-run print")
@@ -2515,7 +2515,7 @@ def _parser() -> argparse.ArgumentParser:
         help="print the metadata-sheet preview JSON, or write it as .xlsx "
         "(display only; pure read, no network)",
     )
-    demo_metadata.add_argument("--config", default="config/config.yaml")
+    demo_metadata.add_argument("--config", default=DEFAULT_CONFIG)
     demo_metadata.add_argument("--xlsx", help="write the workbook here instead of printing JSON")
 
     db_fetch = subparsers.add_parser(
@@ -2523,7 +2523,7 @@ def _parser() -> argparse.ArgumentParser:
         help="download raw FRD/STTM documents from the Unity Catalog volumes "
         "(read-only; requires the [databricks] extra)",
     )
-    db_fetch.add_argument("--config", default="config/config.yaml")
+    db_fetch.add_argument("--config", default=DEFAULT_CONFIG)
     db_fetch.add_argument(
         "--dest", default="inputs/databricks",
         help="local directory the documents land in (default: inputs/databricks)",
@@ -2533,7 +2533,7 @@ def _parser() -> argparse.ArgumentParser:
         "sharepoint-publish",
         help="publish one feed's generated artifacts to the SharePoint library",
     )
-    publish.add_argument("--config", default="config/config.yaml")
+    publish.add_argument("--config", default=DEFAULT_CONFIG)
     publish.add_argument("--feed", required=True, help="feed_slug to publish")
     publish.add_argument(
         "--path",
@@ -2546,7 +2546,7 @@ def _parser() -> argparse.ArgumentParser:
         help="publish one feed's generated artifacts to a Unity Catalog "
         "volume (human-gated write; targets outside WRITABLE_PREFIX refused)",
     )
-    db_publish.add_argument("--config", default="config/config.yaml")
+    db_publish.add_argument("--config", default=DEFAULT_CONFIG)
     db_publish.add_argument("--feed", required=True, help="feed_slug to publish")
     db_publish.add_argument(
         "--path",
@@ -2565,7 +2565,7 @@ def _parser() -> argparse.ArgumentParser:
         "layer2", help="post76: ask the model about the feeds a `generate --layer2 defer` "
                        "left pending (one request per feed; candidates.json, the report and "
                        "CODEGEN_STAGES.json's layer2 block are updated)")
-    layer2.add_argument("--config", default="config/config.yaml")
+    layer2.add_argument("--config", default=DEFAULT_CONFIG)
     layer2.add_argument("--output", default=None,
                         help="the generate run's output root (default output.dir)")
     layer2.add_argument("--reports", default=None,
@@ -2576,7 +2576,7 @@ def _parser() -> argparse.ArgumentParser:
     shapes = subparsers.add_parser(
         "shapes-report", help="post173: the shapes the readers could not place, added up "
                               "across runs (coordinates and vocabulary only)")
-    shapes.add_argument("--config", default="config/config.yaml")
+    shapes.add_argument("--config", default=DEFAULT_CONFIG)
     shapes.add_argument("--runs", required=True,
                         help="the run folders' root: a directory or a storage URI "
                              "(local: / workspace: / volume:) - e.g. the App's outputs role")
@@ -2584,8 +2584,26 @@ def _parser() -> argparse.ArgumentParser:
     doctor = subparsers.add_parser(
         "doctor", help="print which codegen runs (version, location, overlays, python, "
                        "sys.path) and whether it knows the config's sections")
-    doctor.add_argument("--config", default="config/config.yaml")
+    doctor.add_argument("--config", default=DEFAULT_CONFIG)
     return parser
+
+
+DEFAULT_CONFIG = "config/config.yaml"
+
+
+def config_argument(value: str) -> str:
+    """``--config`` as given, except the cwd-relative default when the current
+    directory has no such file (post248): then the config of the checkout this
+    ``codegen`` was imported from, when it has one. An explicit path that exists,
+    or any other path, is never changed - a missing one still fails in load_config."""
+    if value != DEFAULT_CONFIG or Path(value).is_file():
+        return value
+    from codegen.build_info import tree_root
+
+    root = tree_root()
+    if root is not None and (root / DEFAULT_CONFIG).is_file():
+        return str(root / DEFAULT_CONFIG)
+    return value
 
 
 def _main(argv: list[str] | None = None) -> int:
@@ -2601,6 +2619,8 @@ def _main(argv: list[str] | None = None) -> int:
         parser.error(f"--provider {provider_flag!r}: expected mock | live")
     set_flag(provider_flag)
     args = parser.parse_args(argv)
+    if getattr(args, "config", None) is not None:
+        args.config = config_argument(args.config)
     load_dotenv()
     # First line of EVERY command: which code runs, with which overlays —
     # printed before load_config, which is what fails on a stale install.

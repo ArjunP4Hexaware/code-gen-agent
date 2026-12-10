@@ -19,8 +19,19 @@ any document), and its `expect` is copied from that test's assertions:
 - reader "chain"     : the harness chain on (STTM workbook, FRD .docx), mock, offline:
                        `codegen layout --frd-contract-out` then `codegen extract-sttm`;
                        keys "frd:<path>" / "sttm:<path>" on the two contracts
-A path step `name[*]` maps the rest of the path over a list; a key ending "|set" compares
-the sorted distinct values (flattened one level).
+- reader "workbook"  : extract.workbook.parse_workbook (the MAPPING- workbook's flat IR);
+                       keys are paths on the IR, e.g. "file_details[*].frequency"
+- reader "sttm_ir"   : layout.discover.discover + extract.generic.read_workbook; keys are
+                       paths on the generic reader's IR, e.g. "auxiliary[kind=dq_rules].rows"
+- reader "sttm_contract": extract.extract_contract on (STTM workbook, FRD contract JSON);
+                       keys are paths on the STTM contract
+- reader "stated"    : resolve.stated.strip_labels on each feed of an FRD contract JSON;
+                       keys are paths on the contract with the labels stripped
+- reader "frd_content": extract.frd_docx on an in-memory DocxContent (the build returns
+                       it); the one key "requirement_landings" = [(path, table), ...]
+A path step `name[*]` maps the rest of the path over a list, `name[attr=value]` picks the
+one item whose `attr` reads `value`; a key ending "|set" compares the sorted distinct
+values (flattened one level).
 
 MISSING lists catalogue shapes with no replica yet, each with its reason. A new reader
 shape (a BUG_FIX_LOG entry that adds parser code) adds a replica here.
@@ -42,8 +53,8 @@ class Replica:
     id: str
     version: str                 # the version that taught the reader this shape
     shape: str                   # generic words only
-    reader: str                  # frd | frd_direct | sttm
-    build: Callable[[Path], Any]  # a path; for readers "pair" / "chain" (sttm, frd)
+    reader: str                  # see the module docstring
+    build: Callable[[Path], Any]  # a path; (sttm, frd) for "pair" / "chain" / "sttm_contract"
     expect: dict[str, Any]
     source_test: str             # tests/<file>::<test> the expectation is copied from
     tags: tuple[str, ...] = field(default=())
@@ -199,6 +210,64 @@ def _post180(tmp: Path) -> tuple[Path, Path]:
     return sttm, frd
 
 
+def _post225(tmp: Path) -> Path:
+    """File Details under a title row, every header upper-cased with a colon."""
+    from test_helper_sheets_post225 import _workbook
+
+    return _workbook(tmp / "sttm.xlsx", details_above=[["File Details"]],
+                     details_header=["VENDOR:", "FILE_NAME", "File Description", "Location",
+                                     " Frequency "],
+                     history_header=["DATE:", "VERSION:", "Author(s)", "Change"])
+
+
+def _post228(tmp: Path) -> Path:
+    """Family E's workbook with an empty column A in its DQ and File Details sheets."""
+    from acfc_shapes import sttm as sttm_fixtures
+    from acfc_shapes.common import xlsx_bytes
+
+    wb = sttm_fixtures.build_pair5()
+    for name in ("Sheet1", "File Details"):
+        wb[name].insert_cols(1)
+    path = tmp / "STTM_aux.xlsx"
+    path.write_bytes(xlsx_bytes(wb))
+    return path
+
+
+def _post229(tmp: Path) -> tuple[Path, Path]:
+    """The segmented golden with an empty column A on every sheet."""
+    import json
+
+    from segmented_fixture import build_workbook, frd_contract_dict
+
+    wb = build_workbook()
+    for ws in wb.worksheets:
+        ws.insert_cols(1)
+    sttm, frd = tmp / "segmented.xlsx", tmp / "frd.contract.json"
+    wb.save(sttm)
+    frd.write_text(json.dumps(frd_contract_dict()), encoding="utf-8")
+    return sttm, frd
+
+
+def _post118(tmp: Path) -> Path:
+    from test_frd_multi_object import _f1_pair2_with_target_schema
+
+    return _f1_pair2_with_target_schema(tmp, "stg_vendor_b")
+
+
+def _post57(landing: str) -> Callable[[Path], Path]:
+    def build(tmp: Path) -> Path:
+        from test_stated_landing import _frd
+
+        return _frd(tmp / "frd.json", landing)
+    return build
+
+
+def _post84(_tmp: Path):
+    from test_requirement_landing import _content
+
+    return _content()
+
+
 def _files_post196() -> list[str]:
     from test_frd_requirement_blocks_post196 import FILES
 
@@ -302,6 +371,63 @@ REPLICAS: list[Replica] = [
             "tests/test_list_cell_split.py::"
             "test_a_record_type_column_makes_the_sheet_segmented_and_it_still_splits",
             ("segmented", "list_cell")),
+    Replica("helper_sheet_headers_by_content", "post225",
+            "File Details below a title row; helper headers upper-cased with a colon",
+            "workbook", _post225,
+            {"file_details[*].frequency": ["Monthly", "Weekly"],
+             "file_details[*].file_name": ["acme_YYYYMMDD.csv", "acme_extra_YYYYMMDD.csv"],
+             "version": "1.1"},
+            "tests/test_helper_sheets_post225.py::"
+            "test_the_file_details_header_is_found_below_rows_above_it",
+            ("header_by_content",)),
+    Replica("side_sheet_rows_at_their_headers", "post228",
+            "side sheets (DQ rules, File Details) starting after an empty column A",
+            "sttm_ir", _post228,
+            {"auxiliary[kind=dq_rules].rows": [["Claim Number", "Not null", "varchar"],
+                                               ["Service Date", "Valid date yyyyMMdd", "varchar"],
+                                               ["Paid Amount", ">= 0", "decimal"]],
+             "auxiliary[kind=file_details].rows[0][1]": "FEED_5_*.txt"},
+            "tests/test_robustness_aux_columns.py::test_rows_are_read_at_their_headers_columns",
+            ("header_by_content",)),
+    Replica("segmented_block_any_start_column", "post229",
+            "a segmented sheet whose metadata block starts after an empty column A",
+            "sttm_contract", _post229,
+            {"feeds[0].load_rules.recycle.applies_to": "Member ID",
+             "feeds[0].load_rules.recycle.recycle_window_days": 15,
+             "feeds[0].audit_columns[*].column": ["LOB", "FILE_TYPE", "SRC_FILE_NAME",
+                                                  "REC_CREATION_TIME", "REC_UPDATED_TIME"],
+             "feeds[0].fields[*].record_segment|set": ["Detail", "Header", "Trailer"]},
+            "tests/test_robustness_segmented_offset.py::"
+            "test_an_empty_leading_column_keeps_the_segmented_reader",
+            ("segmented",)),
+    Replica("stated_std_strategy_two_layer", "post118",
+            "a Target Schema naming the stage schema only, STD Load Strategy stated",
+            "frd", _post118,
+            {"feeds[*].standard_target.load_strategy": ["Upsert", "Upsert"],
+             "feeds[*].standard_target.tables": [["feed_2_claims"], ["feed_2_members"]]},
+            "tests/test_frd_multi_object.py::"
+            "test_a_stated_std_load_strategy_makes_the_feed_two_layer",
+            ("scope_layer",)),
+    Replica("landing_label_names_the_field", "post57",
+            "a landing cell 'ADLS Location: <path>' (its label a synonym of the field)",
+            "stated", _post57("ADLS Location: mftlanding/inbound/x/"),
+            {"feeds[0].landing_location": "mftlanding/inbound/x/"},
+            "tests/test_stated_landing.py::test_a_label_is_stripped_only_when_it_names_the_field",
+            ("label_value_line",)),
+    Replica("landing_label_of_another_field_kept", "post57",
+            "a landing cell 'Frequency : Daily' (a label of another field) kept as stated",
+            "stated", _post57("Frequency : Daily"),
+            {"feeds[0].landing_location": "Frequency : Daily"},
+            "tests/test_stated_landing.py::test_a_label_is_stripped_only_when_it_names_the_field",
+            ("label_value_line",)),
+    Replica("requirement_landing_label_lines", "post84",
+            "per-requirement 'Raw ADLS Location :' lines, the path on that line or the next",
+            "frd_content", _post84,
+            {"requirement_landings": [("synland/inbound/syn_dom/sub_a/syn_vendor", 0),
+                                      ("synland/inbound/syn_dom/sub_b/syn_vendor", 1)]},
+            "tests/test_requirement_landing.py::"
+            "test_each_requirement_is_keyed_by_its_name_and_its_own_identifiers",
+            ("heading_block", "label_value_line")),
 ]
 
 # catalogue shapes with no replica yet: version -> why
@@ -311,22 +437,17 @@ MISSING: dict[str, str] = {
     # to add with an STTM-contract / pair reader (Phase 0 continued):
     "post160": "FRD-only stage tables set aside (reader: pair)",
     "post161": "a mapping sheet per feed (reader: sttm contract)",
-    "post225": "helper-sheet headers found by content (reader: parse_workbook)",
-    "post228": "side-sheet rows at their headers' columns (reader: auxiliary sheet)",
-    "post229": "the segmented block at any start column (reader: sttm contract, vs base)",
-    "post118": "a stated STD load strategy makes the feed two-layer (reader: discover_frd)",
-    "post57": "a landing label stripped only when it names the field (strip_labels)",
-    "post84": "a label line and the next line state the landing (in-memory content)",
     "post176": "the layout model points at a refused cell's line (reader: pair, mock model)",
 }
 
 
 # ---------------------------------------------------------------- reading
 
-_STEP = re.compile(r"([A-Za-z_]\w*)(?:\[(\d+)\])?")
+_STEP = re.compile(r"([A-Za-z_]\w*)((?:\[\d+\])*)")
 
 
 _STAR = re.compile(r"([A-Za-z_]\w*)\[\*\]")
+_PICK = re.compile(r"([A-Za-z_]\w*)\[([A-Za-z_]\w*)=([^\]]+)\]((?:\[\d+\])*)")
 
 
 def contract_value(obj: Any, path: str) -> Any:
@@ -344,12 +465,19 @@ def contract_value(obj: Any, path: str) -> Any:
             rest = ".".join(parts[n + 1:])
             items = getattr(obj, star.group(1))
             return [contract_value(i, rest) if rest else i for i in items]
+        pick = _PICK.fullmatch(part)
+        if pick is not None:
+            (obj,) = [i for i in getattr(obj, pick.group(1))
+                      if str(getattr(i, pick.group(2))) == pick.group(3)]
+            for index in re.findall(r"\[(\d+)\]", pick.group(4)):
+                obj = obj[int(index)]
+            continue
         m = _STEP.fullmatch(part)
         if m is None:
             raise KeyError(path)
         obj = getattr(obj, m.group(1))
-        if m.group(2) is not None:
-            obj = obj[int(m.group(2))]
+        for index in re.findall(r"\[(\d+)\]", m.group(2)):
+            obj = obj[int(index)]
     return obj
 
 
@@ -425,7 +553,39 @@ def read(replica: Replica, tmp: Path, config) -> Callable[[str], Any]:
                             cache_dirs=[], runtime_cache_dir=tmp / "rt",
                             generated_date="2026-12-04")
         return lambda key: contract_value(pair.frd_contract, key)
+    if replica.reader == "sttm_contract":
+        from codegen.extract import extract_contract
+
+        sttm, frd = replica.build(tmp)
+        sttm_contract = extract_contract(sttm, frd, config, generated_date="2026-12-04")
+        return lambda key: contract_value(sttm_contract, key)
+    if replica.reader == "frd_content":
+        from codegen.extract.frd_docx import requirement_landings
+
+        found = requirement_landings(replica.build(tmp), config.extractor.frd)
+        landings = [(path, table) for _key, path, table, _row in found]
+        return lambda key: {"requirement_landings": landings}[key]
     path = replica.build(tmp)
+    if replica.reader == "workbook":
+        from codegen.extract.workbook import parse_workbook
+
+        ir = parse_workbook(path, config.extractor)
+        return lambda key: contract_value(ir, key)
+    if replica.reader == "sttm_ir":
+        from codegen.extract.generic import read_workbook
+        from codegen.layout.discover import discover
+
+        ir = read_workbook(discover(path, config.extractor), path.name, config)
+        return lambda key: contract_value(ir, key)
+    if replica.reader == "stated":
+        from codegen.contracts.frd import FrdContract
+        from codegen.resolve.stated import strip_labels
+
+        frd = FrdContract.model_validate_json(path.read_text(encoding="utf-8"))
+        profile = config.conventions.get(None)
+        feeds = [strip_labels(f, i, frd, profile, []) for i, f in enumerate(frd.feeds)]
+        stripped = frd.model_copy(update={"feeds": feeds})
+        return lambda key: contract_value(stripped, key)
     if replica.reader == "sttm":
         from codegen.layout.discover import discover
 

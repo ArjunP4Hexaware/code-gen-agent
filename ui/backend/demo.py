@@ -362,14 +362,19 @@ def run_feed_answers(answers: dict, run_feeds: list, layout_feeds: list) -> dict
 def blank_gaps(gaps: dict | None, config, run_feeds: list, layout_feeds: list) -> dict:
     """post170: the gaps answers that leave a value blank on purpose, keyed by the RUN
     FRD contract's feed index (the extractor's). The layout stage never writes them into
-    the FRD feed (the token is no value), so the extractor reads them itself."""
+    the FRD feed (the token is no value), so the extractor reads them itself. post249:
+    the column-name choice (``feeds[i].column_names`` = ``answers.underscore_spaces``)
+    is a reserved token the extractor reads the same way."""
     from codegen.layout.answers import blank_answer
 
+    underscore = getattr(getattr(config, "answers", None), "underscore_spaces", None)
     by_feed: dict[int, dict[str, dict]] = {}
     for key, choice in (gaps or {}).items():
         match = re.match(r"^feeds\[(\d+)\]\.(.+)$", key)
         value = choice.get("value") if isinstance(choice, dict) else choice
-        if match and blank_answer(key, value, config):
+        if match and (blank_answer(key, value, config) or (
+                match.group(2) == "column_names" and underscore
+                and str(value or "").strip() == underscore)):
             by_feed.setdefault(int(match.group(1)), {})[match.group(2)] = {"value": value}
     return {f"feeds[{j}].{field}": choice
             for j, fields in run_feed_answers(by_feed, run_feeds, layout_feeds).items()

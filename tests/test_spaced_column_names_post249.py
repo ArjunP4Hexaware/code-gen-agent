@@ -104,3 +104,43 @@ def test_the_app_asks_it_as_a_one_option_choice(config):
     assert [c["value"] for c in question["candidates"]] == [config.answers.underscore_spaces]
     item = needs_answer_item(question)
     assert (item["section"], item["answer_as"], item["label"]) == ("gaps", "gap", "QUESTION")
+
+
+def test_the_app_inline_choice_reaches_the_extractor(monkeypatch, tmp_path, config):
+    """The App's re-run passes the extractor only the reserved-token gaps
+    (``demo.blank_gaps``) - the choice must be one of them, or the feed stays held back."""
+    pytest.importorskip("fastapi")
+    import json
+    import time
+
+    from ui.backend.demo import DemoRunner
+    from ui.backend.service import GenerationStore
+
+    monkeypatch.setenv("CODEGEN_FORCE_MOCK_PROVIDER", "1")
+    monkeypatch.setenv("CODEGEN_FORCE_MOCK_LAYOUT", "1")
+    for role in ("state", "outputs"):
+        (tmp_path / role).mkdir()
+        monkeypatch.setenv(f"CODEGEN_STORAGE_{role.upper()}",
+                           f"local:{(tmp_path / role).as_posix()}")
+
+    def wait(runner):
+        deadline = time.monotonic() + 300
+        while runner.state not in ("needs_layout", "needs_answers", "failed", "done"):
+            assert time.monotonic() < deadline, runner.stages[-3:]
+            time.sleep(0.05)
+        return runner.state
+
+    runner = DemoRunner(GenerationStore(str(REPO / "config" / "config.yaml")), index_warmup=False)
+    runner.selected_workbook = mapping_workbook(tmp_path / "STTM_feed5.xlsx", SPACED)
+    runner.select_frd(frd(tmp_path / "frd.contract.json"), "frd.contract.json")
+    runner.start_live()
+    assert wait(runner) == "needs_answers", (runner.error, runner.stages[-3:])
+    assert [i["key"] for i in runner.status()["needs_answers"]] == [KEY]
+
+    runner.rerun_with_answers({"gaps": {KEY: {"value": config.answers.underscore_spaces}}})
+    assert wait(runner) == "done", (runner.error, runner.stages[-3:])
+    assert runner.status()["needs_answers"] == []
+    [path] = (tmp_path / "outputs" / runner.last_run_label).glob("extracted_sttm.contract.json")
+    feed = json.loads(path.read_text(encoding="utf-8"))["feeds"][0]
+    assert "MEMBER_ID" in [f["stage_column"] for f in feed["fields"]]
+    assert any(f.startswith("sttm_column_name_underscored:") for f in feed["extraction_flags"])

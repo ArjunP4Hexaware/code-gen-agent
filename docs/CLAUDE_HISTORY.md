@@ -6507,3 +6507,98 @@ XML cut, so D4(d) lands as **post240** (re-bump after the rebase) and D5 as **po
    checked.
 - Spiral check 2026-12-04 (hook (a) on ruff during the D4(c) rename): a false trigger,
   logged (`docs/spiral-log.md`, a known cause, a replay scenario).
+
+## §[H43] Session 2026-12-09 (evening): the multi-STTM build (post244 / 245), the 390 px fix (post246), the unified agent's second crash (post247), the incident tracker scripts
+
+- **Soham's calls (2026-12-09):** "yes FRD name, go ahead with the design note" (D13);
+  "sure go for it" (build multi-STTM); "push it when green, then start the App side";
+  "push it when green, then fix the 390px overflow"; "ship it to dev when it's pushed"
+  (dev was STOPPED - "start dev and ship it"); "ship it to staging" (post246, then post247);
+  "do the handoff too". Tester = Aruna Evoori (the user list's "ae").
+- **post244 (CLI) / post245 (App): one FRD + several STTMs -> ONE combined IIG + DDL named
+  after the FRD** (`codegen.multi_sttm.plan`, shared): each pair skips the FRD feeds another
+  STTM maps; a feed no STTM maps is reported once; a feed two STTMs map is refused (shape b,
+  not built). N = 1 is byte-identical. The App's first end-to-end run found a gap post244's
+  tests missed (they started from split contracts): the MAPPING- extractor refused an STTM
+  lacking an FRD feed's sheet - `frd_feeds_elsewhere`. Lesson: a multi-input feature is
+  tested from the raw documents, not from contracts the test split by hand.
+- **post246:** the Generate page was 486 px at 390 px since post98 (the Environment values
+  table's inline 190 px + nowrap; then unbreakable source paths inside a fold). post157's
+  390 px rule was checked with folds CLOSED - `tools/check/ui_overflow.cjs` now checks both.
+- **post247: the unified agent's second crash.** After post243 the tester's rerun CRASHED
+  "demo FRD contract not found": every App run's IIG payload fell back to
+  `fixtures/contracts`' demo contract (the run's own contract is not in `contracts.dir`),
+  which covers none of a real run's feeds - harmless where the file exists, a crash in the
+  unified agent's copy (no `fixtures/contracts/`). Reproduced on pair_20 on the App path
+  (DemoRunner + inline answers: `rerun_with_answers({"gaps": {<key>: {"value": ...}}})`,
+  key = the item's `key`, `answer_as` is only its kind) in a checkout without the folder.
+  Lesson: a fixture read on the RUN path is a deployment dependency - an install that
+  copies only part of the repo breaks on it.
+- **Spiral (logged):** the post244 subprocess CLI test exited 1 with stderr hidden; the
+  causes were `--config` before the subcommand and cwd-relative defaults. Lesson in
+  `docs/spiral-log.md` (print stderr in the assertion first).
+- **The incident tracker:** an Office Script exporting the sheet to JSON and one updating it
+  from the export (+ the post-Nov-19 feedback rows, provenance from Soham's notes) - /tmp
+  only (client text), Soham ran both.
+- **Process notes:** Playwright needs `PLAYWRIGHT_BROWSERS_PATH=/tmp/pw` + the
+  `/tmp/pwlibs` `LD_LIBRARY_PATH` (RESTART "Browser checks"); a patch script's markers must
+  be unique (a duplicate marker failed its assertion, nothing written - as designed).
+
+### Retired RESTART.md block (2026-12-09 close, before the evening)
+
+- **staging `codegen-agent-staging` = post243** (main 8e19990, 2026-12-09, the identical-tree
+  merge; health 0.5.8.post243, smoke green). **dev `codegen-agent` = post243**, STOPPED at
+  the close (Soham's word; starting it bills compute - right after `apps start` the API
+  needs ~1 min before `ship.sh` sees it). post240's "Open in Databricks" was clicked on a
+  real dev run 2026-12-09 (2 buttons, new tab, 0 console errors).
+- **What 2026-12-09 shipped (CLAUDE_HISTORY §[H42]):** post241 liquid clustering on chosen
+  columns (Advanced options / `--cluster-by`); post242 D4(d); post243 D4(c) + D5 (#12, #9,
+  #10) + D3 Phase 0 + the notebook-header fix for the unified agent's crash. Checks:
+  suites 2996 / 2617; pair check (then 18 pairs) framework + notebook: same outcomes.
+
+## §[H44] Session 2026-12-10: the unified agent on post247, the shape corpus's pair / chain readers, post248 (CLI --config default)
+
+- **The unified agent:** Arjun refreshed and deployed its CodeGen copy to post247 (health
+  `0.5.8.post247 · src_tree ad44723a2ea8`); checked: that is exactly post247's / main's
+  `src` tree. He asked whether the three remaining "demo FRD contract not found" strings
+  can still fire: only `metadata_sheet.metadata_sheet_payload` is on the run path (a run
+  passes its specs, so the post247 fallback applies; it still raises for the preview and a
+  named missing contract, by design); `demo_sources.source_files_payload` is reached only by
+  `codegen demo-source-files`; `input_requirements_payload` returns a reason, never raises.
+  Reply drafted for Soham; a rerun message for Aruna drafted and sent by Soham.
+- **READER_GENERALIZATION Phase 0 continued (tests only):** `tests/shape_corpus.py` gains
+  reader kinds `pair` (`layout.resolve.resolve_pair`) and `chain` (the harness's `layout
+  --frd-contract-out` + `extract-sttm`, mock, env restored after), `[*]` / `|set` paths,
+  and replicas post189 x2, post209, post183, post156, post180 (15; MISSING 14 -> 10).
+  Values printed per replica before commit (non-empty, real).
+- **post248 (bug found by the corpus):** the CLI's `--config` default was cwd-relative -
+  every command outside the checkout root raised FileNotFoundError at startup.
+  `cli.config_argument` falls back to the checkout's config; explicit paths unchanged.
+  Reach 0, no pair check (path resolution only). Soham: "yes, fix the CLI config path too";
+  "ship it to dev once the suites pass"; "stop dev after the ship". Suites 3027 / 2647;
+  dev dafbdc5, health post248, smoke green; dev stopped. Staging stays post247.
+- **Process slip:** the first `ship.sh dev` was piped into `tools/check/mask.py` run as a
+  program - it is mode 644 with no shebang ("Permission denied", hidden by `2>/dev/null`),
+  so the pipe broke and nothing deployed (caught via `apps get` + `/api/health` before
+  claiming anything). Run it as `.venv/bin/python -I tools/check/mask.py`; run `ship.sh`
+  unfiltered (no client text), into a log file, and read its last lines.
+- **Full analysis (evening):** Feedback - staging 1 item (the clustering one, built), the
+  unified agent 2 (answered 12-09): nothing new. Stored runs - staging's run record: 21
+  runs (10 PASS_WITH_OPEN_INPUTS, 10 NEEDS_ANSWERS, 1 GATE_FAIL - today's, item -17); no
+  run folders kept (cleared). The unified agent: no sign of the rerun since Arjun's deploy
+  (its `selection.json` last 12-09 23:05). Client copies in /tmp deleted after.
+- **Retired RESTART.md block (2026-12-10):** "What the 2026-12-09 evening shipped (§[H43]):
+  post244 / 245 = one FRD + several STTMs -> ONE IIG + DDL named after the FRD (CLI / App
+  "More STTMs for this FRD"); post246 = the Generate page fits 390 px; post247 = a run no
+  longer needs the demo FRD contract (the unified agent's second crash). Checks: suites
+  3017 / 2637, 20-pair check vs the previous version each time: same outcomes, no artefact
+  moved." Item -16 before 2026-12-10: "Next: Arjun refreshes its CodeGen copy
+  (`refresh.py codegen`) to post247, then the tester reruns pair_20's documents."
+- **Process slip (late):** 6ff1b33 (tools/check/tree_variants.py) was PUSHED with the
+  suites' one failure unread - the push was chained to the result read
+  (`tail ...; git push`), against AGENTS.md "never chain the push". The failure was real:
+  the script held the notebook header line literally (post243's guard,
+  `tests/test_no_notebook_marker_post243.py`); fixed by importing
+  `notebook_files.DATABRICKS_HEADER`. No App deploys from that commit (dev = dafbdc5,
+  staging / the unified agent = main). Next time: read the suites in one call, push in
+  the next - never in the same command.

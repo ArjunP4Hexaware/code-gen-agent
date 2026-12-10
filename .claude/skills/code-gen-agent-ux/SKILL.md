@@ -485,7 +485,13 @@ tables bordered, code inline chips). "Loading report…" while pending.
 > agent did" folded once done, "View results →"); **1. Documents** ("n of 2
 > required chosen", the drop zone while STTM or FRD is missing, one row each
 > for STTM / FRD / VDD with Clear, the pairing and folder notes,
-> "Choose documents…"); **2. Settings** (the output badge, "A run will use",
+> "Choose documents…"; **post245:** between the STTM and FRD rows, "MORE STTMS FOR THIS
+> FRD · OPTIONAL" - "When one FRD is mapped by several STTMs, add them here: the run reads
+> each and writes one IIG and one DDL, named after the FRD." - one row per further STTM
+> with "Remove", and "Add an STTM…" opening a select (label "Another STTM for this FRD",
+> first option "Choose an STTM…", only STTM-kind workbooks not already chosen);
+> selection field `sttm_more`, present only when non-empty; a new first STTM or Clear
+> drops them); **2. Settings** (the output badge, "A run will use",
 > output toggles when more than one, "Advanced" folded: the environment
 > (post147; named on the summary, open when a required value is missing),
 > conventions / IIG / playbook selects and Re-resolve layout); the action bar;
@@ -996,6 +1002,7 @@ feed-match failure has a known companion FRD.
 |---|---|---|
 | `GET /api/demo/workbooks` | `{workbooks: [{name, source, selected}]}` — fixtures dir + `inputs/sharepoint` + `inputs/databricks` + `inputs/uploads` | — |
 | `POST /api/demo/workbook` `{name}` / `DELETE` | Select / clear the STTM | 404 unknown; 409 running |
+| `POST /api/demo/workbook/more` `{name}` / `DELETE …/more?name=` (post245) | Add / remove a further STTM for the same FRD (never the chosen one, never twice) → `{added|removed, more[]}` | 400 bad name / duplicate; 404 unknown; 409 running; 424 fetch failed |
 | `GET /api/demo/frd-choices` | `{sttm, current{label,chosen}, upstream[{doc_id,status,n_feeds,audited_at,paired,suggested}], upstream_error, local[] (contract JSONs AND FRD .docx), no_contract[] (always empty since 2026-09-18)}` | — (upstream failure is reported inline, not as an error) |
 | `POST /api/demo/frd` `{kind: upstream|local, id}` / `DELETE` | Select (materialising an upstream contract) / reset to the demo golden | 400 bad kind/name; 404 no local; 409 running; 502 upstream refused |
 | `POST /api/demo/upload` multipart `kind=sttm|frd`, `file` | Store in `inputs/uploads/` and select. FRD: a JSON must parse as an FRD contract (name normalised to `.contract.json`) or a `.docx` must be an F1/F2 FRD the extractor recognises | 201 ok; 400 wrong type / invalid contract / unrecognised docx / empty; 409 running; 413 over 25 MiB |

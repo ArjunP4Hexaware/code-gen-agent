@@ -161,7 +161,7 @@ Five stages, all triggered per invocation against one resolved feed (there is no
 
 #### 2.1 Stage 1 — Contract Resolution
 
-**Purpose.** Join one FRD feed contract with one STTM mapping contract into a single flattened `ResolvedFeedSpec` — the only object every downstream template reads. Nothing downstream ever touches the raw contracts again.
+**Purpose.** Join one FRD feed contract with one STTM mapping contract into a single flattened `ResolvedFeedSpec` — the only object every downstream template reads. Nothing downstream ever touches the raw contracts again. **Several STTMs for one FRD (post244 / 245, `codegen.multi_sttm`):** each STTM is resolved against the FRD skipping the FRD feeds another STTM maps; a feed no STTM maps is reported once, a feed two STTMs map is refused (not built); one combined set named after the FRD (`docs/acfc/MULTI_STTM_DESIGN.md`).
 
 **Conceptual input.** Two contract JSON files (paths, or a `config.contracts.pairs` entry).
 

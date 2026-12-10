@@ -723,6 +723,10 @@ def _role_col(sp: SheetProfile, key: str) -> int | None:
 
 CELL_KEY_RE = re.compile(r"^feeds\[(\d+)\]\.columns\[(\d+)\]\.([a-z_]+)$")
 VALUE_KEY_RE = re.compile(r"^feeds\[(\d+)\]\.(file_format|source_system|recycle\.applies_to)$")
+# post249: the feed's one column-name choice (ColumnName cells stated WITH SPACES)
+COLUMN_NAMES_KEY_RE = re.compile(r"^feeds\[(\d+)\]\.column_names$")
+_COLUMN_ROLES = ("stage.column", "standard.column")
+_IDENTIFIER_RE = re.compile(r"^[A-Za-z_][A-Za-z0-9_]*$")
 
 
 def parse_cell_answers(gaps: dict | None) -> dict[str, str]:
@@ -732,11 +736,34 @@ def parse_cell_answers(gaps: dict | None) -> dict[str, str]:
     ``.source_system``), by key."""
     out: dict[str, str] = {}
     for key, answer in (gaps or {}).items():
-        if CELL_KEY_RE.match(str(key)) or VALUE_KEY_RE.match(str(key)):
+        if (CELL_KEY_RE.match(str(key)) or VALUE_KEY_RE.match(str(key))
+                or COLUMN_NAMES_KEY_RE.match(str(key))):
             value = answer.get("value") if isinstance(answer, dict) else answer
             if str(value or "").strip():
                 out[str(key)] = str(value).strip()
     return out
+
+
+def spaced_column_names(rows: list[FieldRow], roles: tuple[str, ...]
+                        ) -> list[tuple[FieldRow, str, str]]:
+    """post249: the ColumnName cells (``roles``) stated WITH SPACES that are identifiers
+    once each run of spaces is one ``_`` - (row, role, cell text), in row order. A name
+    no identifier for another reason (a hyphen, a bracket) is not one: the gate's
+    ``ddl_identifiers`` still fails it, as before."""
+    found = []
+    for row in rows:
+        for role in roles:
+            text = row.values.get(role)
+            if text is None or _IDENTIFIER_RE.match(text.strip()):
+                continue
+            if re.search(r"\s", text.strip()) and _IDENTIFIER_RE.match(underscored(text)):
+                found.append((row, role, text))
+    return found
+
+
+def underscored(text: str) -> str:
+    """post249: the name with each run of spaces as one ``_`` (ends trimmed)."""
+    return re.sub(r"\s+", "_", text.strip())
 
 
 def _cell_ref(sp: SheetProfile, row: int, key: str) -> str:
@@ -1393,6 +1420,40 @@ def _build_feed(sheet: SheetData, ir: GenericIR, frd: FrdContract, config: Confi
             need("standard_target.schema",
                  f"{schema_provenance}; the FRD 'Target Catalog and Schema' is blank and "
                  "conventions.default_schema.standard is unset")
+    # post249 (a staging GATE_FAIL, 2026-12-10; Soham: "build the pre-generate check"):
+    # ColumnName cells stated WITH SPACES hold THIS feed back with ONE choice before
+    # anything is generated (never a GATE_FAIL at the end): the person picks
+    # answers.underscore_spaces (each run of spaces -> '_', every name flagged with its
+    # cell) or fixes the STTM. Never applied unasked; any other answer keeps the question.
+    spaced = spaced_column_names(
+        [r for r in sheet.fields if r.row not in skip],
+        _COLUMN_ROLES if has_standard else _COLUMN_ROLES[:1])
+    if spaced:
+        token = getattr(getattr(config, "answers", None), "underscore_spaces", None)
+        key = prefix + "column_names"
+        if token and (cell_answers or {}).get(key) == token:
+            by_row: dict[int, dict[str, str]] = {}
+            for row, role, text in spaced:
+                by_row.setdefault(row.row, {})[role] = underscored(text)
+            sheet = replace(sheet, fields=[
+                replace(r, values={**r.values, **by_row[r.row]}) if r.row in by_row else r
+                for r in sheet.fields])
+            for layer in ("stage", "standard"):
+                cells = [f"{_cell_ref(sp, row.row, role)} {text!r} -> {underscored(text)!r}"
+                         for row, role, text in spaced if role.startswith(layer + ".")]
+                if cells:
+                    flags.append(f"sttm_column_name_underscored:{layer} — {len(cells)} STTM "
+                                 f"ColumnName cell(s) stated with spaces, written with '_' "
+                                 f"by your answer ({key}): " + "; ".join(cells))
+        else:
+            counts = {layer: sum(role.startswith(layer + ".") for _r, role, _t in spaced)
+                      for layer in ("stage", "standard")}
+            first = _cell_ref(sp, spaced[0][0].row, spaced[0][1])
+            need("column_names",
+                 f"sheet {name!r}: {len(spaced)} ColumnName cell(s) are stated with spaces "
+                 f"({counts['stage']} stage, {counts['standard']} standard; first {first}) "
+                 "- a Databricks column name cannot hold a space. Choose to write each space "
+                 f"as '_' ({token!r}), or fix the STTM and upload it again")
     if pending:
         raise NeedsAnswers(pending)
 

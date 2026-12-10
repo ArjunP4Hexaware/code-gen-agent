@@ -29,6 +29,101 @@ number.
 
 ---
 
+## 0.5.8.post250 — found 2026-12-10 (building post249): an App inline answer to an STTM cell question never reached the extractor
+
+- **Symptom:** in the App, answering one STTM row's cell question (post74's blank stage
+  type, post213's standard type that reads a note) and re-running asked the SAME question
+  again; the feed never completed. No tester report yet - found reading the App path.
+- **Reproduced:** the App's DemoRunner, mock, synthetic Family E workbooks: a standard
+  type "Derived" answered "String", and a blank stage type answered "String" - after the
+  re-run both questions were still listed, the re-run's STTM contract unchanged (no
+  `answered_cell:` flag). The CLI (`generate --answers`) applies the same answers.
+- **Root cause:** `ui/backend/demo.py :: blank_gaps` (post170) - the App's re-run passed
+  the extractor only the deliberate-blank tokens; every `feeds[i].columns[j].<role>` answer
+  (and post117's `recycle.applies_to`) was dropped. The layout stage never carries them.
+- **Change:** `ui/backend/demo.py :: extractor_gaps` (replaces `blank_gaps`): every key
+  `extract.generic.parse_cell_answers` takes plus the blanks, renumbered to the run FRD
+  (`run_feed_answers`); post249's column-name choice is one of them (its special case goes).
+- **Reach:** 0 on the pair check (CLI / harness untouched). App runs: every inline cell
+  answer now applies - a feed held on one cell completes after the answer.
+- **Side effects:** none known; a validation value (file format / source system) answered
+  inline also reaches the extractor - `answered()` keeps a stated value first, as on the CLI.
+- **Unchanged:** the CLI path; what each answer does in the extractor; the layout answers.
+- **Tests:** `tests/test_app_cell_answers_post250.py` (3: two DemoRunner cases + the key
+  filter) - all 3 fail with ONLY `demo.py` reverted (the question asked again).
+- **Verified:** suites `.venv` 3038 / `.venv-d1` 2654 (both versions together).
+- **Revert:** revert the post250 commit (`blank_gaps` returns; post249's choice then
+  needs its special case back - revert post249 (2) with it).
+- **Deployed:** not yet.
+
+## 0.5.8.post249 — a staging GATE_FAIL (2026-12-10): STTM column names stated with spaces
+
+- **Symptom:** a staging live run (2026-12-10 13:40 UTC) ended GATE_FAIL: feed 3 of 3,
+  `ddl_identifiers` (60) + `ddl_parses`.
+- **Reproduced:** the tester's uploads (mock, /tmp, staging state, feed 3's file format
+  answered csv): post248 GATE_FAIL; the STTM's third mapping sheet states 30 of 35
+  ColumnName cells WITH SPACES in both layers (the layout correct - every role on a
+  `ColumnName` header; all 30 identifiers once spaces -> `_`). Not a reader bug: by design
+  the agent never rewrites a stated name. Sorted as a REQUEST (Soham, 2026-12-10: "build the
+  pre-generate check for column names", answer = "use underscores").
+- **Root cause:** n/a - the gate was right; the input was caught only at the end.
+- **Change:** `extract/generic.py :: _build_feed` - ColumnName cells (stage, and standard
+  when the sheet has one) stated with spaces that are identifiers once each run of spaces
+  is '_' (`spaced_column_names`, `underscored`) hold THAT feed back with ONE
+  `feeds[i].column_names` question (sheet, counts per layer, first cell); the answer
+  `answers.underscore_spaces` (config, "(use underscores)") writes them with '_' and adds
+  `sttm_column_name_underscored:<layer>` flags, each cell cited old -> new; any other answer
+  keeps the question. `COLUMN_NAMES_KEY_RE` in `parse_cell_answers`.
+  `ui/backend/demo.py :: pending_question` asks it as a one-option choice (kind "choice" -
+  the existing control, no frontend change); post250 passes the inline answer through.
+  Why a pass: none - a question on the extractor's own column cells.
+- **Reach:** 20-pair check (post248 de6b15f vs post249, mock, framework, 2026-12-10):
+  outcomes 8 / 8 / 2 / 2 -> 8 PASS_WITH_OPEN_INPUTS / 10 NEEDS_ANSWERS / 2 FAIL: pair_03
+  (8 cells: 4 stage, 4 standard) and pair_11 (1 standard cell - post122's stray space)
+  GATE_FAIL -> NEEDS_ANSWERS on `feeds[n].column_names`; pair_03 is single-feed (held at
+  extraction - its old artefacts are the "only in OLD" files). Every other difference is a
+  report / overlay line naming each side's code path. The tester's documents: post248
+  GATE_FAIL -> post249 NEEDS_ANSWERS (the other 2 feeds generated) -> with the choice
+  PASS_WITH_OPEN_INPUTS, 3 feeds PASS_WITH_FLAGS, 30 + 30 cells flagged.
+- **Side effects:** `test_m9_acfc_findings::test_unmapped_markers_are_config` - with the
+  marker lists off, "Do Not Map" reads as a spaced column name: now first the choice, then
+  post74's one type question and the 23 fields (both pinned).
+- **Unchanged:** the `ddl_identifiers` / `ddl_parses` gate (a name no identifier for
+  another reason - a hyphen, a bracket - still fails it); audit rows; a sheet without
+  spaced names (the answer touches nothing).
+- **Tests:** `tests/test_spaced_column_names_post249.py` (8) - 5 fail on behaviour with only
+  `generic.py` + `demo.py` reverted (the helper test on its import); the App test fails with
+  only `demo.py` reverted.
+- **Verified:** suites `.venv` 3038 / `.venv-d1` 2654; the 20-pair check above.
+- **Revert:** revert the two post249 commits (+ post250, which carries the choice in the App).
+- **Deployed:** not yet.
+
+## 0.5.8.post248 — found in a check (2026-12-10): the CLI failed outside the checkout root
+
+- **Symptom:** any `codegen` command run from a directory other than the checkout root
+  raised `FileNotFoundError: ... 'config/config.yaml'` before printing anything (the
+  `doctor` line read "overlays: (none)").
+- **Reproduced:** the shape corpus's chain reader run from `tests/` (2026-12-10); by hand,
+  `codegen generate-all` from `/tmp`: post247 FileNotFoundError, post248 loads the config
+  and refuses as designed (`contracts.pairs` is empty).
+- **Root cause:** `cli.py :: _parser` - all 18 `--config` arguments default to the
+  cwd-relative string `config/config.yaml`; `_main` passed it to `load_config` as is.
+- **Change:** `cli.py :: config_argument` (called in `_main` right after `parse_args`):
+  the default, when the cwd has no such file, becomes the config of the checkout
+  `codegen` was imported from (`build_info.tree_root`); the defaults name `DEFAULT_CONFIG`.
+- **Reach:** 0 - the harness, the App and the pair check run from the root or pass
+  `--config`; no generated output can move (no pair check run: path resolution only).
+- **Side effects:** none known. An installed wheel (no checkout) keeps the old behaviour.
+- **Unchanged:** an explicit `--config` (a missing one still fails in `load_config`); a cwd
+  with its own `config/config.yaml` still wins; other cwd-relative config values
+  (`contracts.dir` ...) still resolve against the cwd.
+- **Tests:** `tests/test_cli_config_default_post248.py` (4);
+  `test_a_command_runs_outside_the_checkout_root` fails with ONLY `src/codegen/cli.py`
+  reverted (FileNotFoundError at `load_config`).
+- **Verified:** suites `.venv` 3027 / `.venv-d1` 2647.
+- **Revert:** `git revert` the post248 code commit (cli.py + the version files).
+- **Deployed:** dev dafbdc5 2026-12-10 (then stopped); staging not yet.
+
 ## 0.5.8.post247 — tester report (unified agent, 2026-12-09, after post243): every run CRASHED "demo FRD contract not found"
 
 - **Symptom:** "live run produced no feeds (CRASHED) - <feed>: FileNotFoundError: demo FRD
@@ -61,7 +156,8 @@ number.
 - **Verified:** suites `.venv` 3017 / `.venv-d1` 2637; the 20-pair check; the tester's
   pair as above.
 - **Revert:** `git revert` the post247 code commit.
-- **Deployed:** not yet. The unified agent gets it only through its own refresh (Arjun).
+- **Deployed:** dev deaa710 2026-12-09; staging 2119149 (`main`) 2026-12-09 - health post247,
+  smoke green. The unified agent gets it only through its own refresh (Arjun).
 
 ## 0.5.8.post246 — found in post245's Playwright check: the Generate page scrolled sideways at 390 px
 
@@ -86,7 +182,7 @@ number.
 - **Verified:** frontend 307 / tsc 0; suites `.venv` 3013 / `.venv-d1` 2633; no pair
   check (no generated output can move).
 - **Revert:** `git revert` the post246 code commit (classes + dist).
-- **Deployed:** not yet.
+- **Deployed:** dev c5fc246 2026-12-09; staging 2f4c3e5 (`main`) 2026-12-09 - health post246, smoke green.
 
 ## 0.5.8.post243 — tester report (unified agent Feedback): every run CRASHED on an ImportError
 

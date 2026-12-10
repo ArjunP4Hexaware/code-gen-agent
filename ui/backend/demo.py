@@ -226,6 +226,7 @@ def with_iig(question: dict, config, template: str | None) -> dict:
 
 
 _STANDARD_TYPE_KEY_RE = re.compile(r"^feeds\[\d+\]\.columns\[\d+\]\.standard_type$")
+_COLUMN_NAMES_KEY_RE = re.compile(r"^feeds\[\d+\]\.column_names$")      # post249
 
 
 def pending_question(pending, key: str, config, frd_contract: Path | None = None) -> dict:
@@ -251,6 +252,21 @@ def pending_question(pending, key: str, config, frd_contract: Path | None = None
                                    pending.reason).as_dict()
     title = frd_field_help(key, [], config)[0]
     example = None
+    if _COLUMN_NAMES_KEY_RE.match(key):
+        # post249: ColumnName cells stated with spaces - ONE choice (never a typed name,
+        # never applied unasked); the other way out is a fixed STTM
+        token = getattr(getattr(config, "answers", None), "underscore_spaces", None)
+        return LayoutQuestion(
+            document="sttm", sheet=None, layer=None, role=key, kind="choice",
+            reason=pending.reason,
+            title="Column names with spaces: write them with underscores?",
+            hint=(f"{pending.reason[:1].upper()}{pending.reason[1:]}. Choose the option below "
+                  "to write each space as '_' (every renamed column is flagged with its STTM "
+                  "cell for review), or cancel, have the STTM fixed and upload it again. "
+                  "Unanswered, this feed is not generated; the other feeds are."),
+            candidates=[{"value": token, "source": "your choice",
+                         "cell": "write each space as '_' in these names"}] if token else []
+        ).as_dict() | {"example": None, "leave_blank": None}
     if _STANDARD_TYPE_KEY_RE.match(key):
         # post213: one STTM row's standard type cell holding a note ("Derived") - plain
         # words, the extractor's reason (it names the cell and what it reads), an example
@@ -343,17 +359,24 @@ def run_feed_answers(answers: dict, run_feeds: list, layout_feeds: list) -> dict
             if i < len(layout_feeds) and layout_feeds[i].feed_name in by_name}
 
 
-def blank_gaps(gaps: dict | None, config, run_feeds: list, layout_feeds: list) -> dict:
-    """post170: the gaps answers that leave a value blank on purpose, keyed by the RUN
-    FRD contract's feed index (the extractor's). The layout stage never writes them into
-    the FRD feed (the token is no value), so the extractor reads them itself."""
+def extractor_gaps(gaps: dict | None, config, run_feeds: list, layout_feeds: list) -> dict:
+    """The gaps answers the EXTRACTOR reads itself, keyed by the RUN FRD contract's feed
+    index (the extractor's): post170's deliberate blanks and - post250 - every key
+    ``codegen.extract.generic.parse_cell_answers`` takes: one row's cell (post74's stage
+    type, post213's standard type, ``feeds[i].columns[j].<role>``), a validation value
+    (file format / source system / post117's recycle column) and post249's column-name
+    choice. The layout stage never writes them into the FRD feed; before post250 the App
+    passed the blanks alone, so every other inline answer was dropped and its question
+    came back on each re-run (the CLI's ``generate --answers`` always passed them)."""
+    from codegen.extract.generic import parse_cell_answers
     from codegen.layout.answers import blank_answer
 
+    cell_keys = set(parse_cell_answers(gaps))
     by_feed: dict[int, dict[str, dict]] = {}
     for key, choice in (gaps or {}).items():
         match = re.match(r"^feeds\[(\d+)\]\.(.+)$", key)
         value = choice.get("value") if isinstance(choice, dict) else choice
-        if match and blank_answer(key, value, config):
+        if match and (key in cell_keys or blank_answer(key, value, config)):
             by_feed.setdefault(int(match.group(1)), {})[match.group(2)] = {"value": value}
     return {f"feeds[{j}].{field}": choice
             for j, fields in run_feed_answers(by_feed, run_feeds, layout_feeds).items()
@@ -3263,7 +3286,7 @@ class DemoRunner:
                 skip_stage_tables=sorted(skip_tables),
                 width_answers=width_answers or None,
                 audit_answers=audit_answers or None,
-                gaps=blank_gaps(self.last_answers.get("gaps"), config, run_feeds,
+                gaps=extractor_gaps(self.last_answers.get("gaps"), config, run_feeds,
                                 layout_feeds) or None,
                 frd_feeds_elsewhere=multi)
         except NeedsAnswersError as exc:

@@ -434,9 +434,19 @@ def test_unmapped_markers_are_config(config, tmp_path):
 
     no_markers = without_markers(config)
     # Without either list "Do Not Map" reads as a stage column with no data
-    # type: post74 makes that ONE cell a blocking question, never a run stop.
+    # type. post249: a column name stated with spaces is first the feed's ONE
+    # column-name choice (the feed held back, never a run stop) ...
+    from codegen.extract.extractor import NeedsAnswersError
+
+    with pytest.raises(NeedsAnswersError) as held:
+        extract_contract(PAIR_1, _frd_json(tmp_path, config), no_markers,
+                         generated_date=DATE)
+    assert [p.key for p in held.value.pending] == ["feeds[0].column_names"]
+    # ... and once chosen, post74 makes the cell's missing type ONE blocking
+    # question, the rest of the feed extracting as before.
     contract = extract_contract(PAIR_1, _frd_json(tmp_path, config), no_markers,
-                                generated_date=DATE)
+                                generated_date=DATE, gaps={"feeds[0].column_names": {
+                                    "value": config.answers.underscore_spaces}})
     (question,) = contract.needs_answers
     assert question.key.startswith("feeds[0].columns[") and question.key.endswith(
         "].target_type")

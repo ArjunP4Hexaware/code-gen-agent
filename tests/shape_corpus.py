@@ -13,6 +13,14 @@ any document), and its `expect` is copied from that test's assertions:
 - reader "frd_direct": extract.frd_docx.extract_frd_contract (the reader without layout)
 - reader "sttm"      : layout.discover.discover; keys are answer keys
                        "sheets[<i>]/<layer>/<role>" (layer "*" = any band) -> column number
+- reader "pair"      : layout.resolve.resolve_pair on (STTM workbook, FRD .docx or contract
+                       JSON) - the build returns both; keys are paths on the pair's
+                       resolved FRD contract (the STTM's gap fills applied)
+- reader "chain"     : the harness chain on (STTM workbook, FRD .docx), mock, offline:
+                       `codegen layout --frd-contract-out` then `codegen extract-sttm`;
+                       keys "frd:<path>" / "sttm:<path>" on the two contracts
+A path step `name[*]` maps the rest of the path over a list; a key ending "|set" compares
+the sorted distinct values (flattened one level).
 
 MISSING lists catalogue shapes with no replica yet, each with its reason. A new reader
 shape (a BUG_FIX_LOG entry that adds parser code) adds a replica here.
@@ -35,7 +43,7 @@ class Replica:
     version: str                 # the version that taught the reader this shape
     shape: str                   # generic words only
     reader: str                  # frd | frd_direct | sttm
-    build: Callable[[Path], Path]
+    build: Callable[[Path], Any]  # a path; for readers "pair" / "chain" (sttm, frd)
     expect: dict[str, Any]
     source_test: str             # tests/<file>::<test> the expectation is copied from
     tags: tuple[str, ...] = field(default=())
@@ -103,6 +111,94 @@ def _post207(tmp: Path) -> Path:
     return _frd(tmp, [["Domain -Care\nSubdomain-Programs", "Stage-stg_x\nStandard-x", ""]])
 
 
+def _post189_pattern(tmp: Path) -> Path:
+    from acfc_shapes import family_e_multi as fm
+    from test_tracker_incidents_post189 import PATTERN_LINE, SAMPLES
+
+    path = tmp / "FRD.docx"
+    path.write_bytes(fm.build_frd(files=[*SAMPLES, PATTERN_LINE]))
+    return path
+
+
+def _post189_landing(tmp: Path) -> Path:
+    from acfc_shapes import family_e_multi as fm
+    from test_tracker_incidents_post189 import NOTE, RAW
+
+    cell = f"Raw Path:\n{RAW}/<File.extn>\nDaily File :\n{RAW}/daily/<File.extn>"
+    path = tmp / "FRD.docx"
+    path.write_bytes(fm.build_frd(adls_location=cell, inbound_path=NOTE))
+    return path
+
+
+def _raw_post189() -> str:
+    from test_tracker_incidents_post189 import RAW
+
+    return RAW + "/"
+
+
+def _post209(tmp: Path) -> tuple[Path, Path]:
+    from post73_pairs import frd
+    from test_detail_sheet_meta_post209 import DETAILS, _workbook
+
+    sttm = _workbook(tmp / "STTM.xlsx", DETAILS)
+    return sttm, frd(tmp / "frd.contract.json", file_format=None, delimiter=None)
+
+
+def _post183(tmp: Path) -> tuple[Path, Path]:
+    """Pair 1's FRD with no stage table named, against an STTM whose unmapped row's
+    table cells read the marker word (the test's second pass, the gap fill)."""
+    import json
+
+    from codegen.config import load_config
+    from codegen.extract.frd_docx import contract_to_json
+    from codegen.layout.resolve import resolve_pair
+    from test_sttm_marker_tables import CONFIG, DATE, PAIR_1_FRD, _marked_workbook
+
+    sttm = _marked_workbook(tmp / "STTM.xlsx")
+    first = resolve_pair(sttm, PAIR_1_FRD, load_config(CONFIG), provider=None,
+                         cache_dirs=[], generated_date=DATE)
+    data = json.loads(contract_to_json(first.frd_contract))
+    data["feeds"][0]["stage_target"]["tables"] = []
+    frd_in = tmp / "frd_in.json"
+    frd_in.write_text(json.dumps(data), encoding="utf-8")
+    return sttm, frd_in
+
+
+def _table_post183() -> list[str]:
+    from acfc_shapes import pair1
+
+    return [pair1.TABLE]
+
+
+def _post156(tmp: Path) -> tuple[Path, Path]:
+    from acfc_shapes import one_sheet_tables as ost
+
+    sttm, frd = tmp / "STTM_nb_provider.xlsx", tmp / "FRD_nb_provider.docx"
+    ost.build_sttm().save(sttm)
+    frd.write_bytes(ost.build_frd())
+    return sttm, frd
+
+
+def _stages_post156() -> list[str]:
+    from acfc_shapes import one_sheet_tables as ost
+
+    return [stage for stage, _std, _cols in ost.TABLES.values()]
+
+
+def _stage_lists_post156() -> list[list[str]]:
+    return [[t] for t in _stages_post156()]
+
+
+def _post180(tmp: Path) -> tuple[Path, Path]:
+    from acfc_shapes import family_e_multi as fm
+    from test_list_cell_split import _sttm
+
+    sttm = _sttm(tmp / "STTM_seg.xlsx", segmented=True)
+    frd = tmp / "FRD_remit.docx"
+    frd.write_bytes(fm.build_frd([], name="Northwind Remittance Data", table=""))
+    return sttm, frd
+
+
 def _files_post196() -> list[str]:
     from test_frd_requirement_blocks_post196 import FILES
 
@@ -163,6 +259,49 @@ REPLICAS: list[Replica] = [
             "a titled column between two band titles", "sttm", _post233,
             {"sheets[0]/*/recycle_flag": 18},
             "tests/test_band_gap_post233.py::test_recycle_flag_stays_placed"),
+    Replica("stated_file_pattern_over_samples", "post189",
+            "a labelled file-pattern line among sample file names", "frd_direct",
+            _post189_pattern,
+            {"feeds[0].file_name_patterns": ["*_SYNRX_*_CMACCUM*"]},
+            "tests/test_tracker_incidents_post189.py::"
+            "test_a_stated_file_pattern_is_the_one_file_and_the_samples_are_expected_names",
+            ("label_value_line",)),
+    Replica("labelled_landing_lines", "post189",
+            "a landing cell of labelled path lines (heading + path)", "frd_direct",
+            _post189_landing,
+            {"feeds[0].landing_location": _raw_post189},
+            "tests/test_tracker_incidents_post189.py::"
+            "test_the_raw_path_line_of_a_multi_line_cell_is_the_landing",
+            ("heading_block",)),
+    Replica("label_value_details_sheet", "post209",
+            "an STTM sheet of label | value rows states format and delimiter", "pair",
+            _post209,
+            {"feeds[0].file_format": ".txt", "feeds[0].delimiter": "Pipe"},
+            "tests/test_detail_sheet_meta_post209.py::"
+            "test_a_label_value_sheet_states_the_format_and_delimiter",
+            ("label_value_row",)),
+    Replica("marker_word_table_cell", "post183",
+            "an STTM table cell holding the skip-marker word names no table", "pair",
+            _post183,
+            {"feeds[0].stage_target.tables": _table_post183},
+            "tests/test_sttm_marker_tables.py::"
+            "test_an_frd_naming_no_stage_table_resolves_past_the_marker_row",
+            ("marker_word",)),
+    Replica("one_sheet_several_tables", "post156",
+            "one mapping sheet maps several tables -> a feed per table", "chain", _post156,
+            {"frd:feeds[*].stage_target.tables": _stage_lists_post156,
+             "frd:feeds[*].feed_name": _stages_post156,
+             "sttm:feeds[*].stage.table|set": _stages_post156},
+            "tests/test_one_sheet_tables_split.py::test_each_table_of_the_sheet_is_its_own_feed",
+            ("scope_table",)),
+    Replica("record_type_column_segments", "post180",
+            "a leading record-type column (HR / DR / TR) makes the sheet segmented",
+            "chain", _post180,
+            {"sttm:feeds[*].feed_id": ["nb_a_remit", "nb_b_remit"],
+             "sttm:feeds[*].fields[*].record_segment|set": ["Detail", "Header", "Trailer"]},
+            "tests/test_list_cell_split.py::"
+            "test_a_record_type_column_makes_the_sheet_segmented_and_it_still_splits",
+            ("segmented", "list_cell")),
 ]
 
 # catalogue shapes with no replica yet: version -> why
@@ -170,13 +309,8 @@ MISSING: dict[str, str] = {
     "post174": "a vocabulary approval (an answer proposes a label) - no document shape",
     "post227": "its test reads the pair-1 contracts, no built document - a replica to add",
     # to add with an STTM-contract / pair reader (Phase 0 continued):
-    "post156": "one sheet, several tables -> a feed per table (reader: pair)",
     "post160": "FRD-only stage tables set aside (reader: pair)",
     "post161": "a mapping sheet per feed (reader: sttm contract)",
-    "post180": "a record-type column makes the sheet segmented (reader: sttm contract)",
-    "post183": "a marker-word table cell names no table (reader: pair facts)",
-    "post189": "a stated file pattern + labelled landing paths (reader: pair)",
-    "post209": "a label | value sheet states format and delimiter (reader: pair gap fill)",
     "post225": "helper-sheet headers found by content (reader: parse_workbook)",
     "post228": "side-sheet rows at their headers' columns (reader: auxiliary sheet)",
     "post229": "the segmented block at any start column (reader: sttm contract, vs base)",
@@ -192,9 +326,24 @@ MISSING: dict[str, str] = {
 _STEP = re.compile(r"([A-Za-z_]\w*)(?:\[(\d+)\])?")
 
 
+_STAR = re.compile(r"([A-Za-z_]\w*)\[\*\]")
+
+
 def contract_value(obj: Any, path: str) -> Any:
-    """`feeds[0].stage_target.load_strategy` on a contract (pydantic models / lists)."""
-    for part in path.split("."):
+    """`feeds[0].stage_target.load_strategy` on a contract (pydantic models / lists);
+    `feeds[*].feed_id` maps the rest of the path over the list; a trailing `|set`
+    gives the sorted distinct values, flattened one level."""
+    if path.endswith("|set"):
+        values = contract_value(obj, path[:-len("|set")])
+        flat = [v for item in values for v in (item if isinstance(item, list) else [item])]
+        return sorted(set(flat))
+    parts = path.split(".")
+    for n, part in enumerate(parts):
+        star = _STAR.fullmatch(part)
+        if star is not None:
+            rest = ".".join(parts[n + 1:])
+            items = getattr(obj, star.group(1))
+            return [contract_value(i, rest) if rest else i for i in items]
         m = _STEP.fullmatch(part)
         if m is None:
             raise KeyError(path)
@@ -202,6 +351,49 @@ def contract_value(obj: Any, path: str) -> Any:
         if m.group(2) is not None:
             obj = obj[int(m.group(2))]
     return obj
+
+
+_CHAIN_ENV = {"CODEGEN_FORCE_MOCK_LAYOUT": "1", "CODEGEN_FORCE_MOCK_PROVIDER": "1",
+              "CODEGEN_NOTIFICATION_EMAILS": "syn.dl.prodsupport@synthetic.example"}
+
+
+def _run_chain(sttm: Path, frd: Path, tmp: Path):
+    """The harness chain, as tests/test_one_sheet_tables_split.py::_chain runs it."""
+    import contextlib
+    import io
+    import os
+
+    from codegen import cli
+    from codegen.contracts.frd import FrdContract
+    from codegen.contracts.sttm import SttmContract
+
+    state = tmp / "state"
+    state.mkdir(exist_ok=True)
+    env = {**_CHAIN_ENV, "CODEGEN_STORAGE_STATE": f"local:{state.as_posix()}"}
+    saved = {k: os.environ.get(k) for k in env}
+    frd_out, sttm_out = tmp / "frd.contract.json", tmp / "sttm.contract.json"
+    config = str(REPO / "config" / "config.yaml")   # the CLI default is cwd-relative
+    out = io.StringIO()
+    try:
+        os.environ.update(env)
+        with contextlib.redirect_stdout(out):
+            code = cli.main(["layout", "--config", config, "--workbook", str(sttm),
+                             "--frd", str(frd),
+                             "--dry-run", "--no-cache", "--frd-contract-out", str(frd_out)])
+            if code == 0:
+                code = cli.main(["extract-sttm", "--config", config,
+                                 "--workbook", str(sttm), "--frd-contract",
+                                 str(frd_out), "--out", str(sttm_out),
+                                 "--generated-date", "2026-12-04"])
+    finally:
+        for k, v in saved.items():
+            if v is None:
+                os.environ.pop(k, None)
+            else:
+                os.environ[k] = v
+    assert code == 0, out.getvalue()
+    return (FrdContract.model_validate_json(frd_out.read_text(encoding="utf-8")),
+            SttmContract.model_validate_json(sttm_out.read_text(encoding="utf-8")))
 
 
 def sttm_value(profile: Any, key: str) -> Any:
@@ -217,6 +409,22 @@ def sttm_value(profile: Any, key: str) -> Any:
 
 def read(replica: Replica, tmp: Path, config) -> Callable[[str], Any]:
     """Run today's reader on the replica; returns key -> extracted value."""
+    if replica.reader == "chain":
+        frd_contract, sttm_contract = _run_chain(*replica.build(tmp), tmp)
+        contracts = {"frd": frd_contract, "sttm": sttm_contract}
+
+        def value_of(key: str) -> Any:
+            which, _, path = key.partition(":")
+            return contract_value(contracts[which], path)
+        return value_of
+    if replica.reader == "pair":
+        from codegen.layout.resolve import resolve_pair
+
+        sttm, frd = replica.build(tmp)
+        pair = resolve_pair(sttm, frd, config, provider=None, use_cache=False,
+                            cache_dirs=[], runtime_cache_dir=tmp / "rt",
+                            generated_date="2026-12-04")
+        return lambda key: contract_value(pair.frd_contract, key)
     path = replica.build(tmp)
     if replica.reader == "sttm":
         from codegen.layout.discover import discover

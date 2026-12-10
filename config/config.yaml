@@ -1772,6 +1772,9 @@ playbook:
 # flagged, one non-blocking INPUT_NEEDED line. An empty answer is still no answer.
 answers:
   leave_blank: "(leave blank)"
+  # post249: an STTM ColumnName stated with spaces is asked before generating (one choice
+  # per feed); this answer writes each run of spaces as '_' and flags every renamed cell.
+  underscore_spaces: "(use underscores)"
   blankable_fields: [file_format, delimiter, frequency]
 
 storage:

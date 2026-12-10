@@ -4,6 +4,33 @@ What each version marker changes for a run inside ACFC. Newest first. Values tha
 must not enter git (storage account, containers, notebook names, status sets) are
 named by field only — see `docs/acfc/OVERLAY_FIELDS.md`.
 
+## 0.5.8.post250 — 2026-12-10 (an App inline cell answer reaches the extractor)
+
+In the App, an answer to one STTM row's cell question (post74's blank stage type,
+post213's standard type note) was dropped on the re-run - the question came back every
+time. `ui/backend/demo.py :: extractor_gaps` passes every answer the extractor reads.
+CLI unchanged (reach 0). `tests/test_app_cell_answers_post250.py` (3; fail with `demo.py`
+reverted). Suites (with post249) `.venv` 3038 / `.venv-d1` 2654. Deployed: not yet.
+
+## 0.5.8.post249 — 2026-12-10 (STTM column names with spaces: one choice before generating)
+
+A staging run ended GATE_FAIL on 60 column names stated with spaces. Such names now hold
+their feed back BEFORE generating with one `feeds[i].column_names` choice - "(use
+underscores)" writes each run of spaces as '_' and flags every renamed cell (old -> new),
+or the STTM is fixed; the gate is unchanged. 20-pair check: pair_03 / pair_11 GATE_FAIL ->
+NEEDS_ANSWERS (their spaced names), nothing else moved. Deployed: not yet.
+
+## 0.5.8.post248 — 2026-12-10 (the CLI runs outside the checkout root)
+
+The `--config` default was cwd-relative, so every `codegen` command run outside the
+checkout root failed with FileNotFoundError at startup. The default now falls back to the
+config of the checkout `codegen` was imported from; an explicit `--config` and a cwd with
+its own config are unchanged. No run path moves (reach 0). Also on the branch since
+post247 (tests only): the shape corpus's `pair` / `chain` reader kinds + 6 replicas
+(READER_GENERALIZATION Phase 0, 15 replicas). `tests/test_cli_config_default_post248.py`
+(4; fails with `src/` reverted). Suites `.venv` 3027 / `.venv-d1` 2647.
+Deployed: dev 2026-12-10 (dafbdc5); staging not yet.
+
 ## 0.5.8.post247 — 2026-12-09 (a run no longer needs the demo FRD contract on disk)
 
 The unified agent's runs CRASHED "demo FRD contract not found" (tester report, after
@@ -15,7 +42,7 @@ the preview and a named missing contract still raise. Reproduced on the tester's
 (mock, App path, no `fixtures/contracts`): post246 CRASHED, post247 PASS_WITH_OPEN_INPUTS.
 `tests/test_no_demo_contract_post247.py` (4; fails with `src/` reverted). Suites `.venv`
 3017 / `.venv-d1` 2637; 20-pair check vs post246: same outcomes, 463 / 463, no change.
-Deployed: not yet.
+Deployed: dev + staging 2026-12-09 (as post247: dev deaa710, staging main 2119149).
 
 ## 0.5.8.post246 — 2026-12-09 (the Generate page fits a 390 px screen)
 
@@ -26,7 +53,7 @@ values come from" paths. Now classes in `styles.css` (`.env-key`, `.env-table`,
 unchanged. New `tools/check/ui_overflow.cjs`: every page at 390 px, as opened and with
 every fold open (post245 dist 486 px, exit 1; post246 390 px on /, /results, /feedback).
 UI only, no `src/` change: suites `.venv` 3013 / `.venv-d1` 2633, frontend 307, tsc 0; no
-pair check (no generated output can move). Deployed: not yet.
+pair check (no generated output can move). Deployed: dev c5fc246 + staging 2f4c3e5 2026-12-09; then as post247.
 
 ## 0.5.8.post245 — 2026-12-09 (one FRD + several STTMs in the App)
 
@@ -51,7 +78,7 @@ one-STTM test passes either way), `test_remote_run_e2e.py` (a multi-STTM run und
 roles), `MoreSttms.test.tsx` (3); the App's merged IIG = the one-STTM run's, cell for cell;
 Playwright at 1280 / 390 px, no console errors. Suites `.venv` 3013 / `.venv-d1` 2633,
 frontend 307; 20-pair check vs post244: same outcomes, 463 / 463 files, no change.
-Deployed: not yet.
+Deployed: dev + staging 2026-12-09 (as post247: dev deaa710, staging main 2119149).
 
 ## 0.5.8.post244 — 2026-12-09 (one FRD + several STTMs -> ONE IIG + DDL, CLI)
 
@@ -70,7 +97,7 @@ One STTM = today's run, byte for byte. Not yet in the App (post245). Tests:
 `tests/test_multi_sttm_post244.py` (11; 10 fail with only `src/` reverted). Suites
 `.venv` 3007 / `.venv-d1` 2628 passed, 15 min; 20-pair check vs post243: same outcomes,
 463 / 463 files, no artefact moved (the 19 report .md lines are the check's "Produced
-by" path). Deployed: not yet.
+by" path). Deployed: dev + staging 2026-12-09 (as post247: dev deaa710, staging main 2119149).
 
 ## 0.5.8.post243 — 2026-12-09 (D4(c) public names, D5 tracker #12 / #9 / #10, D3 corpus, the notebook-header fix)
 

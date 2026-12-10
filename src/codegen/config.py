@@ -1337,6 +1337,9 @@ class AnswersConfig(BaseModel):
     model_config = _MODEL_CONFIG
 
     leave_blank: str = "(leave blank)"
+    # post249: the one answer that writes an STTM ColumnName stated with spaces with
+    # '_' for each run of spaces (the feed's ``feeds[i].column_names`` choice)
+    underscore_spaces: str = "(use underscores)"
     blankable_fields: list[Literal["file_format", "delimiter", "frequency"]] = Field(
         default_factory=lambda: ["file_format", "delimiter", "frequency"])
 

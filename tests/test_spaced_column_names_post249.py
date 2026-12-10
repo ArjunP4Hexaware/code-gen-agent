@@ -107,8 +107,8 @@ def test_the_app_asks_it_as_a_one_option_choice(config):
 
 
 def test_the_app_inline_choice_reaches_the_extractor(monkeypatch, tmp_path, config):
-    """The App's re-run passes the extractor only the reserved-token gaps
-    (``demo.blank_gaps``) - the choice must be one of them, or the feed stays held back."""
+    """The App's re-run passes the extractor only the keys it reads (``demo.extractor_gaps``,
+    post250) - the choice must be one of them, or the feed stays held back."""
     pytest.importorskip("fastapi")
     import json
     import time

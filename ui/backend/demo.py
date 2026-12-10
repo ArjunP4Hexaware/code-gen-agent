@@ -359,22 +359,24 @@ def run_feed_answers(answers: dict, run_feeds: list, layout_feeds: list) -> dict
             if i < len(layout_feeds) and layout_feeds[i].feed_name in by_name}
 
 
-def blank_gaps(gaps: dict | None, config, run_feeds: list, layout_feeds: list) -> dict:
-    """post170: the gaps answers that leave a value blank on purpose, keyed by the RUN
-    FRD contract's feed index (the extractor's). The layout stage never writes them into
-    the FRD feed (the token is no value), so the extractor reads them itself. post249:
-    the column-name choice (``feeds[i].column_names`` = ``answers.underscore_spaces``)
-    is a reserved token the extractor reads the same way."""
+def extractor_gaps(gaps: dict | None, config, run_feeds: list, layout_feeds: list) -> dict:
+    """The gaps answers the EXTRACTOR reads itself, keyed by the RUN FRD contract's feed
+    index (the extractor's): post170's deliberate blanks and - post250 - every key
+    ``codegen.extract.generic.parse_cell_answers`` takes: one row's cell (post74's stage
+    type, post213's standard type, ``feeds[i].columns[j].<role>``), a validation value
+    (file format / source system / post117's recycle column) and post249's column-name
+    choice. The layout stage never writes them into the FRD feed; before post250 the App
+    passed the blanks alone, so every other inline answer was dropped and its question
+    came back on each re-run (the CLI's ``generate --answers`` always passed them)."""
+    from codegen.extract.generic import parse_cell_answers
     from codegen.layout.answers import blank_answer
 
-    underscore = getattr(getattr(config, "answers", None), "underscore_spaces", None)
+    cell_keys = set(parse_cell_answers(gaps))
     by_feed: dict[int, dict[str, dict]] = {}
     for key, choice in (gaps or {}).items():
         match = re.match(r"^feeds\[(\d+)\]\.(.+)$", key)
         value = choice.get("value") if isinstance(choice, dict) else choice
-        if match and (blank_answer(key, value, config) or (
-                match.group(2) == "column_names" and underscore
-                and str(value or "").strip() == underscore)):
+        if match and (key in cell_keys or blank_answer(key, value, config)):
             by_feed.setdefault(int(match.group(1)), {})[match.group(2)] = {"value": value}
     return {f"feeds[{j}].{field}": choice
             for j, fields in run_feed_answers(by_feed, run_feeds, layout_feeds).items()
@@ -3284,7 +3286,7 @@ class DemoRunner:
                 skip_stage_tables=sorted(skip_tables),
                 width_answers=width_answers or None,
                 audit_answers=audit_answers or None,
-                gaps=blank_gaps(self.last_answers.get("gaps"), config, run_feeds,
+                gaps=extractor_gaps(self.last_answers.get("gaps"), config, run_feeds,
                                 layout_feeds) or None,
                 frd_feeds_elsewhere=multi)
         except NeedsAnswersError as exc:

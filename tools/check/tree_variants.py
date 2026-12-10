@@ -22,9 +22,10 @@ REPO = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(REPO / "src"))
 
 from codegen.build_info import src_tree_hash  # noqa: E402
+from codegen.emit.notebook_files import DATABRICKS_HEADER  # noqa: E402
 
 DEFAULT_FILE = "src/codegen/emit/notebook_files.py"
-HEADER = "# Databricks notebook source\n"
+HEADER = DATABRICKS_HEADER + "\n"   # never the literal line (post243)
 
 
 def git(*args: str) -> str:

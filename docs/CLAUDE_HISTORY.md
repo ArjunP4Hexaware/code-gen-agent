@@ -6594,3 +6594,11 @@ XML cut, so D4(d) lands as **post240** (re-bump after the rebase) and D5 as **po
   3017 / 2637, 20-pair check vs the previous version each time: same outcomes, no artefact
   moved." Item -16 before 2026-12-10: "Next: Arjun refreshes its CodeGen copy
   (`refresh.py codegen`) to post247, then the tester reruns pair_20's documents."
+- **Process slip (late):** 6ff1b33 (tools/check/tree_variants.py) was PUSHED with the
+  suites' one failure unread - the push was chained to the result read
+  (`tail ...; git push`), against AGENTS.md "never chain the push". The failure was real:
+  the script held the notebook header line literally (post243's guard,
+  `tests/test_no_notebook_marker_post243.py`); fixed by importing
+  `notebook_files.DATABRICKS_HEADER`. No App deploys from that commit (dev = dafbdc5,
+  staging / the unified agent = main). Next time: read the suites in one call, push in
+  the next - never in the same command.

@@ -226,6 +226,7 @@ def with_iig(question: dict, config, template: str | None) -> dict:
 
 
 _STANDARD_TYPE_KEY_RE = re.compile(r"^feeds\[\d+\]\.columns\[\d+\]\.standard_type$")
+_COLUMN_NAMES_KEY_RE = re.compile(r"^feeds\[\d+\]\.column_names$")      # post249
 
 
 def pending_question(pending, key: str, config, frd_contract: Path | None = None) -> dict:
@@ -251,6 +252,21 @@ def pending_question(pending, key: str, config, frd_contract: Path | None = None
                                    pending.reason).as_dict()
     title = frd_field_help(key, [], config)[0]
     example = None
+    if _COLUMN_NAMES_KEY_RE.match(key):
+        # post249: ColumnName cells stated with spaces - ONE choice (never a typed name,
+        # never applied unasked); the other way out is a fixed STTM
+        token = getattr(getattr(config, "answers", None), "underscore_spaces", None)
+        return LayoutQuestion(
+            document="sttm", sheet=None, layer=None, role=key, kind="choice",
+            reason=pending.reason,
+            title="Column names with spaces: write them with underscores?",
+            hint=(f"{pending.reason[:1].upper()}{pending.reason[1:]}. Choose the option below "
+                  "to write each space as '_' (every renamed column is flagged with its STTM "
+                  "cell for review), or cancel, have the STTM fixed and upload it again. "
+                  "Unanswered, this feed is not generated; the other feeds are."),
+            candidates=[{"value": token, "source": "your choice",
+                         "cell": "write each space as '_' in these names"}] if token else []
+        ).as_dict() | {"example": None, "leave_blank": None}
     if _STANDARD_TYPE_KEY_RE.match(key):
         # post213: one STTM row's standard type cell holding a note ("Derived") - plain
         # words, the extractor's reason (it names the cell and what it reads), an example

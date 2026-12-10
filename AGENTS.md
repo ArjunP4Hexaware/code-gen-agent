@@ -221,7 +221,9 @@ as the Databricks App `codegen-agent` and through the container harness (`docs/R
 - **Working while a suite runs:** never edit `src/` or `tests/` under a running suite.
   Develop the next fix in a worktree (`git worktree add -b wip/<x> /tmp/t/<x> HEAD`, run
   with `PYTHONPATH=/tmp/t/<x>/src` and `-p no:cacheprovider`), then cherry-pick it onto
-  the branch once the running checks are read, and delete the worktree and branch.
+  the branch once the running checks are read, and delete the worktree and branch. Run
+  pytest from INSIDE the worktree: pyproject's `pythonpath = ["src"]` puts the checkout's
+  own `src` first, so `PYTHONPATH=<worktree>/src` from another checkout tests the wrong tree.
 - **Model choice (measured 2026-11-03, `tools/model_eval/`):** Opus 5.5 medium, no
   workers, for code changes here (replay: 4/4 mergeable vs Haiku 5.5 xhigh 1/4 and Opus +
   Haiku workers 2/4). Haiku only for read-only work (search, log / test-output triage)

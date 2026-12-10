@@ -6602,3 +6602,18 @@ XML cut, so D4(d) lands as **post240** (re-bump after the rebase) and D5 as **po
   `notebook_files.DATABRICKS_HEADER`. No App deploys from that commit (dev = dafbdc5,
   staging / the unified agent = main). Next time: read the suites in one call, push in
   the next - never in the same command.
+- **READER_GENERALIZATION Phase 0, after the staging ship (Soham: "go ahead with item 1"):**
+  7d4c75d (tests only) - reader kinds `workbook` (parse_workbook's IR), `sttm_ir` (discover
+  + generic.read_workbook), `sttm_contract` (extract_contract), `stated`
+  (resolve.stated.strip_labels), `frd_content` (requirement_landings on a DocxContent);
+  path steps `name[attr=value]` and several indices; replicas post225 228 229 118 57x2 84
+  (22; MISSING 10 -> 5: post174 has no document shape). With each fix reverted in a HEAD
+  worktree, the post225 / 228 / 229 replicas fail as their source tests do; post57 / 84 /
+  118 are too old to revert alone (pinned to their tests' values). Suites 3045 / 2661.
+- **Gotcha found doing it:** the first revert runs passed - pytest was run from the main
+  checkout with `PYTHONPATH=<worktree>/src`, and pyproject's `pythonpath = ["src"]` put the
+  main `src` first (the reverted module was never loaded; even post228's own tests passed).
+  Run pytest inside the worktree (AGENTS.md's worktree line now says so). This session's
+  earlier fix proofs restored the file IN PLACE, so they are unaffected. A first revert of
+  post225 failed on a NameError (a later commit removed `_norm`) - not counted as proof;
+  re-run with `_norm` restored.

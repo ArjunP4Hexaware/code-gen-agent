@@ -4,6 +4,17 @@ What each version marker changes for a run inside ACFC. Newest first. Values tha
 must not enter git (storage account, containers, notebook names, status sets) are
 named by field only — see `docs/acfc/OVERLAY_FIELDS.md`.
 
+## 0.5.8.post248 — 2026-12-10 (the CLI runs outside the checkout root)
+
+The `--config` default was cwd-relative, so every `codegen` command run outside the
+checkout root failed with FileNotFoundError at startup. The default now falls back to the
+config of the checkout `codegen` was imported from; an explicit `--config` and a cwd with
+its own config are unchanged. No run path moves (reach 0). Also on the branch since
+post247 (tests only): the shape corpus's `pair` / `chain` reader kinds + 6 replicas
+(READER_GENERALIZATION Phase 0, 15 replicas). `tests/test_cli_config_default_post248.py`
+(4; fails with `src/` reverted). Suites `.venv` 3027 / `.venv-d1` 2647.
+Deployed: not yet.
+
 ## 0.5.8.post247 — 2026-12-09 (a run no longer needs the demo FRD contract on disk)
 
 The unified agent's runs CRASHED "demo FRD contract not found" (tester report, after

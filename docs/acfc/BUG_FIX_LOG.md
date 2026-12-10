@@ -29,6 +29,32 @@ number.
 
 ---
 
+## 0.5.8.post248 — found in a check (2026-12-10): the CLI failed outside the checkout root
+
+- **Symptom:** any `codegen` command run from a directory other than the checkout root
+  raised `FileNotFoundError: ... 'config/config.yaml'` before printing anything (the
+  `doctor` line read "overlays: (none)").
+- **Reproduced:** the shape corpus's chain reader run from `tests/` (2026-12-10); by hand,
+  `codegen generate-all` from `/tmp`: post247 FileNotFoundError, post248 loads the config
+  and refuses as designed (`contracts.pairs` is empty).
+- **Root cause:** `cli.py :: _parser` - all 18 `--config` arguments default to the
+  cwd-relative string `config/config.yaml`; `_main` passed it to `load_config` as is.
+- **Change:** `cli.py :: config_argument` (called in `_main` right after `parse_args`):
+  the default, when the cwd has no such file, becomes the config of the checkout
+  `codegen` was imported from (`build_info.tree_root`); the defaults name `DEFAULT_CONFIG`.
+- **Reach:** 0 - the harness, the App and the pair check run from the root or pass
+  `--config`; no generated output can move (no pair check run: path resolution only).
+- **Side effects:** none known. An installed wheel (no checkout) keeps the old behaviour.
+- **Unchanged:** an explicit `--config` (a missing one still fails in `load_config`); a cwd
+  with its own `config/config.yaml` still wins; other cwd-relative config values
+  (`contracts.dir` ...) still resolve against the cwd.
+- **Tests:** `tests/test_cli_config_default_post248.py` (4);
+  `test_a_command_runs_outside_the_checkout_root` fails with ONLY `src/codegen/cli.py`
+  reverted (FileNotFoundError at `load_config`).
+- **Verified:** suites `.venv` 3027 / `.venv-d1` 2647.
+- **Revert:** `git revert` the post248 code commit (cli.py + the version files).
+- **Deployed:** not yet.
+
 ## 0.5.8.post247 — tester report (unified agent, 2026-12-09, after post243): every run CRASHED "demo FRD contract not found"
 
 - **Symptom:** "live run produced no feeds (CRASHED) - <feed>: FileNotFoundError: demo FRD

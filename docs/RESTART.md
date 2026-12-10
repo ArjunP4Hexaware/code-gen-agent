@@ -11,7 +11,8 @@ being current, move it to `docs/CLAUDE_HISTORY.md` (rules still in force go to
 **First check:** after a reset: `~/bootstrap` (clones `feature/multi-table`), then the
 OAuth login (recipe below: Claude starts it IN THE BACKGROUND, Soham pastes back the
 `localhost:8020` URL at once). A restored checkout comes back on `main`: read RESTART AFTER
-the bootstrap. `git fetch` - `origin/feature/multi-table` = **post247** + docs (2026-12-09);
+the bootstrap. `git fetch` - `origin/feature/multi-table` = **post248** (2026-12-10: the CLI's --config default
+works outside the checkout root; deployed: not yet) + docs;
 no wip branches.
 - **staging `codegen-agent-staging` = post247** (main 2119149, 2026-12-09, the identical-tree
   merge; health 0.5.8.post247, smoke green). **dev `codegen-agent` = post247** (deaa710),

@@ -33,7 +33,7 @@ def test_replica_ids_are_unique_and_each_names_its_source_test():
         file, _, test = r.source_test.partition("::")
         text = (REPO / file).read_text(encoding="utf-8")
         assert f"def {test}(" in text, r.source_test
-        assert r.reader in ("frd", "frd_direct", "sttm") and r.expect
+        assert r.reader in ("frd", "frd_direct", "sttm", "pair", "chain") and r.expect
 
 
 def test_a_version_is_either_replicated_or_missing_with_a_reason():

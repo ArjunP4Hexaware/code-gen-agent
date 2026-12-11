@@ -95,14 +95,17 @@ def test_a_sheet_reads_label_value_rows_anywhere_and_columns_under_band_and_head
     assert paths[("Source", "Field Name")] == ["Member Id"]
 
 
-def test_coverage_counts_exact_labelled_contained_and_missing():
+def test_coverage_counts_exact_labelled_joined_contained_and_missing():
     statements = [Statement("t", ("Rule",), "Rejected when null", "cell", (0,)),
                   Statement("t", (), "Load as is from the vendor file", "cell", (1,))]
     found = cov.tool.coverage(statements, [
         ("a", "rejected  WHEN null"), ("b", "Rule: Rejected when null"),
+        ("f", "Rejected when null; Load as is from the vendor file"),
+        ("g", "Rejected when null; not stated"),          # one part missing: not joined
         ("c", "the vendor file"), ("d", "vend"), ("e", "absent")])
     assert {k: next(n for n, v in c.items() if v) for k, c in found.items()} == {
-        "a": "exact", "b": "labelled", "c": "contained", "d": "missing", "e": "missing"}
+        "a": "exact", "b": "labelled", "f": "joined", "g": "missing", "c": "contained",
+        "d": "missing", "e": "missing"}
 
 
 def test_norm_folds_case_and_whitespace_only():

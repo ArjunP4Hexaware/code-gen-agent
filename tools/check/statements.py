@@ -64,9 +64,11 @@ def _contained(value: str, texts: Iterable[str]) -> bool:
 
 def coverage(statements: list[Statement], values: Iterable[tuple[str, str]]
              ) -> dict[str, Counter]:
-    """{field path: Counter(exact=, labelled=, contained=, missing=)} - "labelled": the
-    value is a statement's last label and its value joined `label: value` (the form the
-    FRD reader gives validation rules)."""
+    """{field path: Counter(exact=, labelled=, joined=, contained=, missing=)} -
+    "labelled": the value is a statement's last label and its value joined `label: value`
+    (the form the FRD reader gives validation rules); "joined": the value is parts joined
+    with "; " (the STTM reader's value_spec: load rule; transformation; business rule)
+    and EVERY part is a statement value."""
     exact = {norm(s.value) for s in statements}
     labelled = {norm(f"{s.path[-1]}: {s.value}") for s in statements if s.path}
     texts = sorted(exact, key=len)
@@ -77,6 +79,8 @@ def coverage(statements: list[Statement], values: Iterable[tuple[str, str]]
             out[field]["exact"] += 1
         elif v in labelled:
             out[field]["labelled"] += 1
+        elif "; " in v and all(p in exact for p in v.split("; ") if p):
+            out[field]["joined"] += 1
         elif _contained(v, texts):
             out[field]["contained"] += 1
         else:
@@ -100,7 +104,7 @@ def _dump(args) -> int:
     return 0
 
 
-COLUMNS = ("exact", "labelled", "contained", "missing")
+COLUMNS = ("exact", "labelled", "joined", "contained", "missing")
 
 
 def _row(name: str, c: Counter, n: int) -> str:

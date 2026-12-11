@@ -37,7 +37,7 @@ def main(argv: list[str] | None = None) -> int:
         docs = discover(args.pairs_dir / f"pair_{n}", args.state_dir or work)
         frd_c, sttm_c = work / "frd.contract.json", work / "sttm.contract.json"
         if docs["sttm"] is None or not frd_c.is_file():
-            print(f"pair_{n:02d}\tskipped (no STTM / no FRD contract)")
+            print(f"pair {n}\tskipped (no STTM / no FRD contract)")
             continue
         statements = tool.statements_of(Path(docs["sttm"]))
         if docs["frd"] is not None and Path(docs["frd"]).suffix.lower() == ".docx":
@@ -52,7 +52,7 @@ def main(argv: list[str] | None = None) -> int:
         for field, c in cov.items():
             by_field[field].update(c)
             total.update(c)
-        print(mask_line(tool._row(f"pair_{n:02d}", total, sum(total.values()) or 1)))
+        print("pair " + mask_line(tool._row(str(n), total, sum(total.values()) or 1)))
     print("\t".join(["field", *tool.COLUMNS, "covered"]))
     for line in tool.report(by_field):
         print(mask_line(line))

@@ -2960,9 +2960,11 @@ class DemoRunner:
         except Exception:  # noqa: BLE001 — the record is best-effort
             log.exception("live-run record not written")
 
-    def _record_usage(self, started: float, started_at: datetime) -> None:
+    def _record_usage(self, started: float, started_at: datetime, state: str) -> None:
         """post252: the run's record for the Usage page (ui/backend/usage.py) in the
-        outputs role - best-effort, never at the run's expense."""
+        outputs role - written BEFORE the run's end state is set (whoever sees the state
+        finds the record); best-effort, never at the run's expense. A cancelled run
+        (RunCancelled) is not recorded."""
         try:
             from codegen.build_info import codegen_version
             from ui.backend import stores as ui_stores
@@ -2972,7 +2974,7 @@ class DemoRunner:
                 run_id=usage_records.new_run_id(started_at), user=self._run_user,
                 started_at=started_at, ended_at=datetime.now(timezone.utc),
                 wall_seconds=time.monotonic() - started - self._waited_for_person,
-                waited_seconds=self._waited_for_person, state=self.state,
+                waited_seconds=self._waited_for_person, state=state,
                 outcome=self.outcome, kind=self._run_kind,
                 sttm_count=self._run_sttm_count,
                 output_parts=self.effective_output_parts(), run_label=self._run_label,
@@ -2980,7 +2982,7 @@ class DemoRunner:
                 feeds_held=len({i.get("feed_name") for i in self.needs_answers
                                 if isinstance(i, dict) and i.get("feed_name")}),
                 error_type=(self.error or "").split(":", 1)[0] or None
-                if self.state == "failed" else None,
+                if state == "failed" else None,
                 version=codegen_version(), prices=config.reasoning.prices)
             usage_records.save(ui_stores.get_stores(config).outputs, rec)
         except Exception:  # noqa: BLE001 - the record is best-effort
@@ -3007,11 +3009,13 @@ class DemoRunner:
             # open (a feed that failed without one is answered inline too;
             # the CLI prints their QUESTION / UNRESOLVED lines at exit 0).
             self.needs_answers = _dedup_items([*self._run_items, *self._open_owed])
+            self._record_usage(started, started_at, "done")    # before the state shows
             self.state = "done"
         except RunNeedsAnswers:
             # EVERY feed held back: not a failure — the list is the outcome.
             self._record_live_run(started, profile)
             self.needs_answers = _dedup_items([*self._run_items, *self._open_owed])
+            self._record_usage(started, started_at, "needs_answers")
             self.state = "needs_answers"
         except RunCancelled:
             # Cancel run while it asked its questions: back to idle, nothing
@@ -3028,13 +3032,12 @@ class DemoRunner:
             self.error_detail = error_detail(exc)
             # The questions left open (Proceed with unresolved) stay answerable.
             self.needs_answers = _dedup_items([*self._run_items, *self._open_owed])
+            self._record_usage(started, started_at, "failed")
             self.state = "failed"
         finally:
             # A re-run's answers the run never reached (it failed before its
             # layout) are not carried to a later run.
             self._seed_answers = None
-            if self.state != "idle":            # a cancelled run is not recorded
-                self._record_usage(started, started_at)
             # M15d.3: a VDD re-scored while the run was in progress lands now —
             # that run was not affected; the next one is.
             with self._lock:

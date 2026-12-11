@@ -119,6 +119,35 @@ def test_a_cancelled_run_is_not_recorded(roles):
     assert _records(roles["root"]) == []
 
 
+@pytest.mark.parametrize("ending", ["done", "needs_answers", "failed"])
+def test_the_record_is_written_before_the_run_shows_its_end_state(roles, monkeypatch, ending):
+    """Whoever sees the run's end state (the page, a poller) finds its record."""
+    from ui.backend.demo import RunNeedsAnswers
+
+    states, real_save = [], usage.save
+
+    def save(outputs, rec):
+        states.append(box["r"].state)
+        real_save(outputs, rec)
+
+    def work(r):
+        r.outcome = "PASS"
+        if ending == "needs_answers":
+            raise RunNeedsAnswers("held")
+        if ending == "failed":
+            raise RuntimeError("x")
+
+    monkeypatch.setattr(usage, "save", save)
+    box: dict = {}
+    runner = DemoRunner(roles["store"], work=lambda: work(box["r"]), index_warmup=False)
+    box["r"] = runner
+    runner.state = "running"
+    runner._run()
+    assert runner.state == ending
+    assert states == ["running"]
+    assert _records(roles["root"])[0]["state"] == ending
+
+
 def test_a_failed_record_write_never_fails_the_run(roles, monkeypatch):
     def boom(outputs, rec):
         raise OSError("disk full")

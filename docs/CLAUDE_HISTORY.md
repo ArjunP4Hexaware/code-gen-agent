@@ -6617,3 +6617,18 @@ XML cut, so D4(d) lands as **post240** (re-bump after the rebase) and D5 as **po
   earlier fix proofs restored the file IN PLACE, so they are unaffected. A first revert of
   post225 failed on a NameError (a later commit removed `_norm`) - not counted as proof;
   re-run with `_norm` restored.
+- **2026-12-11, Phase 0 completed and Phase 1 built (Soham: "go ahead with the last four
+  replicas", "go ahead with Phase 1", "push it once the pair check is clean"):** dff29aa -
+  reader kinds `resolved` / `hedis`, replica overlays + patches (restored, tested),
+  replicas post160 161 176 227 (+ post227's intact contrast): 27, MISSING = post174 only.
+  post160 checked with its switch off, post176 without the model's answers; post161 / 227
+  are new readers / checks (nothing earlier to revert to). post251 (996af28 + 357bd56) -
+  `codegen.statements` and its tools; corpus exit test with 9 pinned derived values;
+  synthetic pair 1 100%; 20 real pairs 99% (counts only, masked; the scan's first output
+  masked pair_14 / 17-20 as unknown words - the pair label now prints outside the mask).
+  Two corrections while measuring: a label with no value took its next line twice (once
+  as its value, once under the heading) - dropped; validation rules are `label: value`
+  joins ("labelled") and value_spec is a "; " join ("joined" only when EVERY part is a
+  statement). 20-pair check post250 vs post251 alone: same outcomes, 434 / 434, build
+  stamps + "Produced by" lines only; copies deleted. Suites 3087 / 2703 (then again on
+  357bd56).

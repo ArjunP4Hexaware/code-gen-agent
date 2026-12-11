@@ -4,6 +4,21 @@ What each version marker changes for a run inside ACFC. Newest first. Values tha
 must not enter git (storage account, containers, notebook names, status sets) are
 named by field only — see `docs/acfc/OVERLAY_FIELDS.md`.
 
+## 0.5.8.post251 — 2026-12-11 (READER_GENERALIZATION Phase 1: the statement extractor, measuring only)
+
+No run changes: `src/codegen/statements.py` is new and nothing on the run path imports it
+(a test pins that). It reads every FRD table / paragraph and STTM sheet into statements
+(scope, label path, value, coordinates) with generic grammars that know no field: a label
+| value row, a column under its header and band, `label: value` lines, the lines under a
+heading line, list lines, `<tokens>`, nested tables. `tools/check/statements.py` (dump /
+coverage) and `tools/check/reach/statement_coverage.py` measure how much of what today's
+reader extracts appears as a statement. Shape corpus (27 replicas, Phase 0 complete with
+dff29aa): every stated value found, 9 derived values pinned with their reason. 20 real
+pairs: 48557 / 48707 contract values found (99%; 150 missing, mostly values the reader
+derives or normalises - Phase 2's job). 20-pair check vs post250: same outcomes, 434 / 434
+files, only build stamps and the "Produced by" path lines. Suites `.venv` 3087 /
+`.venv-d1` 2703. Deployed: not yet.
+
 ## 0.5.8.post250 — 2026-12-10 (an App inline cell answer reaches the extractor)
 
 In the App, an answer to one STTM row's cell question (post74's blank stage type,

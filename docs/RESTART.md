@@ -11,8 +11,9 @@ being current, move it to `docs/CLAUDE_HISTORY.md` (rules still in force go to
 **First check:** after a reset: `~/bootstrap` (clones `feature/multi-table`), then the
 OAuth login (recipe below: Claude starts it IN THE BACKGROUND, Soham pastes back the
 `localhost:8020` URL at once). A restored checkout comes back on `main`: read RESTART AFTER
-the bootstrap. `git fetch` - `origin/feature/multi-table` = **post250** + docs (2026-12-10: post249 the
-column-name choice, post250 App cell answers; deployed: not yet);
+the bootstrap. `git fetch` - `origin/feature/multi-table` = **post251** + docs (2026-12-10: post249 the
+column-name choice, post250 App cell answers - both on staging; 2026-12-11: post251 the
+statement extractor, measuring only, deployed: not yet);
 no wip branches.
 - **staging `codegen-agent-staging` = post247** (main 2119149, 2026-12-09, the identical-tree
   merge; health 0.5.8.post247, smoke green) - post248 is CLI-only, no staging rush.
@@ -122,10 +123,17 @@ each Friday).** Each: what - my recommendation - age. Older than two weeks: re-a
    (post243: `tests/shape_corpus.py`, 9 replicas + the catalogue check; 2026-12-10: + the
    `pair` and `chain` reader kinds and 6 replicas - post156 180 183 189x2 209; 7d4c75d: +
    reader kinds workbook / sttm_ir / sttm_contract / stated / frd_content and 7 replicas -
-   post225 228 229 118 57x2 84; 22 in all, tests only). Next, the 4 MISSING with a document
-   shape: post160 (chain + a generate), post161 (the HEDIS gold reader - its own kind),
-   post176 (pair + a mock layout model), post227 (a built document to add); then Phase 1
-   (the statement extractor + dump tool, coverage per field). Phases 0-1 change no output.
+   post225 228 229 118 57x2 84; dff29aa: + post160 161 176 227 - Phase 0 COMPLETE, 27
+   replicas, MISSING = post174 only, no document shape). **Phase 1 DONE (post251,
+   2026-12-11):** `codegen.statements` (not on the run path) + `tools/check/statements.py`
+   + `tools/check/reach/statement_coverage.py`; corpus: every stated value a statement (9
+   derived values pinned, `tests/test_statement_coverage.py`); 20 real pairs: 99% (48557 /
+   48707; 150 missing - top fields: naming quotes, file patterns, source system, delimiter,
+   precision, field_count: derived / normalised values). Next: Phase 2 (shadow resolver:
+   field vocabulary in config + one binding + one conflict policy -> a second contract,
+   diffed field by field on the 12-pair check) - its first step is the field vocabulary
+   for the single-value FRD fields (format, delimiter, frequency, strategy). Changes no
+   output until Phase 3.
 3. **Tracker:** #12 / #9 / #10 BUILT (post243 - tell the tracker); #14 (a DataTypeCastRule -
    reverses post171), #16 (no grand master for a Workflow run - changes post166), #3 (stage
    TBLPROPERTIES - Lokesh), #2 external tables (item 7) wait on ACFC.

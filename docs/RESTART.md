@@ -63,7 +63,7 @@ Usage page); no wip branches.
 
 **Decisions for Soham (the Friday list, 2026-12-11; /handoff replaces it each Friday).**
 Each: what - my recommendation - age. Older than two weeks: re-ask or drop (Soham's call).
-- D14 Tell Arjun `main` = 79d4a41 (post252) so he refreshes (item -18) - YES, today - 0 days.
+- D14 DONE 2026-12-11: Soham told Arjun `main` = 79d4a41 (post252).
 - D9 Feedback admins on staging: now also who sees everyone's Usage there (staging
   has no `ACFC_USAGE_ADMINS`) - recommend your own address in `feedback_admins.txt` (state
   root, never git) - 3+ weeks: re-ask or drop.
@@ -77,7 +77,7 @@ Each: what - my recommendation - age. Older than two weeks: re-ask or drop (Soha
 - D12 `codingapp` deploy (item 12) - recommend at the next quiet session end - 2+ weeks.
 - D15 Send the two drafted messages (items -17 / -14: two testers) - recommend send - 1 / 2 days.
 - Not Soham's: the DAB examples' access (service request; item -12); Aruna's multi-STTM set
-  and pair_20 re-run (items -15 / -16); Arjun's refresh (after D14).
+  and pair_20 re-run (items -15 / -16); Arjun's refresh.
 
 **Open, in order:**
 -19. **The Generate page scrolls sideways ~8 px at 390 px** after a finished run with open
@@ -86,13 +86,13 @@ Each: what - my recommendation - age. Older than two weeks: re-ask or drop (Soha
 -18. **CodeGen's Usage page (post252) - ON STAGING + dev (2026-12-11).** Records start at the
    first run on post252 (older runs are never counted). Arjun (2026-12-11): it fits his
    setup (his app sets `ACFC_USAGE_ADMINS`, the records land in his CodeGen outputs folder),
-   no home-page link wanted; he refreshes once told it is on `main` (D14). Next: after his
+   no home-page link wanted; told it is on `main` 2026-12-11 - his refresh is next. Next: after his
    refresh, one run there -> it shows on `/codegen/usage`; on staging, the first real run's
    record (counts only).
 -17. **Tell the staging tester of the 2026-12-10 GATE_FAIL** (spaced ColumnName cells) that
    post249's "(use underscores)" choice is on staging - Soham, by message (drafted 12-10).
 -16. **The unified agent runs post247** (src_tree ad44723a2ea8); main = post252 since
-   2026-12-11 - Arjun's next refresh brings post248-252 (D14). Aruna's rerun of pair_20's
+   2026-12-11 - Arjun's next refresh brings post248-252 (he was told 2026-12-11). Aruna's rerun of pair_20's
    documents - WAITING; on a failure: the run card's error line + time, reproduce on her
    documents (mock, /tmp) first (§[H44]). The post243 tree 84adb718ffcb is unexplained.
 -15. **One FRD + several STTMs -> ONE IIG + ONE DDL (Aruna via Soham, 2026-12-09) - ON

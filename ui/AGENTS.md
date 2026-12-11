@@ -47,6 +47,11 @@ App", moved there from AGENTS.md on 2026-11-10).
   folder kept. "Clear past runs" resets the run card in EVERY finished state too.
 - **Feedback** (post215, `/feedback`, `ui/backend/feedback.py`): bug reports / suggestions
   with screenshots, stored in the outputs role's `app_feedback/`; the signed-in user is the
-  proxy's `x-forwarded-email` (the ONLY place the App knows who is signed in); the admins
+  proxy's `x-forwarded-email` (`feedback.who` - the App's one source of who is signed in;
+  Usage reads it too); the admins
   are the STATE root's `feedback_admins.txt` - never in git (the addresses carry the
   client's domain). Nothing there reaches a model or a run; nothing deletes a submission.
+- **Usage** (post252, `/usage`, `ui/backend/usage.py`): one record per run in the outputs
+  role's `app_usage/` (written when a run ends; never a document name or error text); the
+  usage admins (`ACFC_USAGE_ADMINS` env + the feedback admins) see everyone's runs, anyone
+  else their own - the unified agent's rule (its C26), built in so it needs no patch.

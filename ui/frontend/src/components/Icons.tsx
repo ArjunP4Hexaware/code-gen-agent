@@ -65,6 +65,13 @@ const PATHS = {
       <path d="M8 9h8M8 12h5" />
     </>
   ),
+  // post252: the Usage section (a bar chart)
+  usage: (
+    <>
+      <path d="M4 20h16" />
+      <path d="M7 16v-5M12 16V7M17 16v-8" />
+    </>
+  ),
 } as const;
 
 export type IconName = keyof typeof PATHS;

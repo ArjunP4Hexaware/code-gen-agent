@@ -33,7 +33,9 @@ def test_replica_ids_are_unique_and_each_names_its_source_test():
         file, _, test = r.source_test.partition("::")
         text = (REPO / file).read_text(encoding="utf-8")
         assert f"def {test}(" in text, r.source_test
-        assert r.reader in ("frd", "frd_direct", "sttm", "pair", "chain") and r.expect
+        assert r.reader in ("frd", "frd_direct", "sttm", "pair", "chain", "workbook",
+                            "sttm_ir", "sttm_contract", "stated", "frd_content",
+                            "resolved", "hedis") and r.expect
 
 
 def test_a_version_is_either_replicated_or_missing_with_a_reason():
@@ -53,3 +55,12 @@ CATALOGUE = {"post57", "post84", "post118", "post156", "post160", "post161", "po
 def test_every_catalogued_shape_is_replicated_or_named_missing():
     covered = {r.version for r in sc.REPLICAS} | set(sc.MISSING)
     assert covered >= CATALOGUE, sorted(CATALOGUE - covered)
+
+
+def test_a_replica_s_patches_are_restored_after_it_is_read(tmp_path, config):
+    from codegen.layout.model import MockLayoutProvider
+
+    (replica,) = [r for r in sc.REPLICAS if r.patches]
+    before = MockLayoutProvider.__dict__.get("locate_answers")
+    sc.read(replica, tmp_path, config)
+    assert MockLayoutProvider.__dict__.get("locate_answers") == before == {}

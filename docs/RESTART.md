@@ -4,30 +4,34 @@ Where the work is now. Update this file at the end of a session; when a block st
 being current, move it to `docs/CLAUDE_HISTORY.md` (rules still in force go to
 `AGENTS.md`, the rules file - `CLAUDE.md` until 2026-11-03). What each version did: `CHANGELOG_ACFC.md`.
 
-## Start here (2026-12-10 close - dev + feature = post248, staging = post247; dev STOPPED)
+## Start here (2026-12-10 close - feature = post251; staging + dev = post250; dev STOPPED)
 
 **Who uses the agent: a data engineer, not a BSA** (AGENTS.md "Purpose").
 
 **First check:** after a reset: `~/bootstrap` (clones `feature/multi-table`), then the
 OAuth login (recipe below: Claude starts it IN THE BACKGROUND, Soham pastes back the
 `localhost:8020` URL at once). A restored checkout comes back on `main`: read RESTART AFTER
-the bootstrap. `git fetch` - `origin/feature/multi-table` = **post250** + docs (2026-12-10: post249 the
-column-name choice, post250 App cell answers; deployed: not yet);
+the bootstrap. `git fetch` - `origin/feature/multi-table` = **post251** + docs (2026-12-10: post249 the
+column-name choice, post250 App cell answers - both on staging; post251 the
+statement extractor, measuring only, deployed: not yet);
 no wip branches.
-- **staging `codegen-agent-staging` = post247** (main 2119149, 2026-12-09, the identical-tree
-  merge; health 0.5.8.post247, smoke green) - post248 is CLI-only, no staging rush.
-  **dev `codegen-agent` = post248** (dafbdc5, 2026-12-10, health 0.5.8.post248, smoke
-  green), STOPPED after the ship (Soham's word; starting it bills compute - right after
-  `apps start` the API needs ~1 min before `ship.sh` sees it).
-- **What 2026-12-10 shipped (CLAUDE_HISTORY §[H44]):** post248 = the CLI's `--config`
-  default works outside the checkout root (reach 0); tests only: the shape corpus's `pair`
-  / `chain` reader kinds + 6 replicas (15 in all). Suites 3027 / 2647.
+- **staging `codegen-agent-staging` = post250** (main 9d09b50, 2026-12-10, the identical-tree
+  merge of feature c9e4763; health 0.5.8.post250, smoke green). **dev `codegen-agent` =
+  post250** (c9e4763, 2026-12-10, smoke green), STOPPED after the ship (Soham's word;
+  starting it bills compute - right after `apps start` the API needs ~1 min before
+  `ship.sh` sees it). post251 (measuring only) needs no deploy.
+- **What 2026-12-10 shipped (CLAUDE_HISTORY §[H44]):** post248 the CLI's `--config` default
+  outside the checkout root; post249 STTM column names with spaces = one "(use
+  underscores)" choice before generating (was a GATE_FAIL); post250 the App's inline cell
+  answers reach the extractor; post251 `codegen.statements` (READER_GENERALIZATION Phase
+  1, not on the run path); the shape corpus complete (27 replicas). Suites 3087 / 2703.
 - **Pair check = pairs 1-20** since 2026-12-09 (pair_19 / pair_20 = the unified agent's two
-  Feedback pairs, Workspace `frd_sttm_pairs/` + READMEs). The 20-pair check (post244+): 8 PASS_WITH_OPEN_INPUTS, 8 NEEDS_ANSWERS, 2 GATE_FAIL, 2 FAIL.
+  Feedback pairs, Workspace `frd_sttm_pairs/` + READMEs). The 20-pair check (post249+): 8 PASS_WITH_OPEN_INPUTS, 10 NEEDS_ANSWERS, 2 FAIL (pair_03 /
+  pair_11 moved GATE_FAIL -> NEEDS_ANSWERS on the column-name choice).
 - **The unified agent `acfc-unified-agent`** (Arjun's): Soham has Can Manage on its Workspace
   folder (`/Workspace/Users/<arjun>/acfc-unified-agent`, 2026-12-09) - its CodeGen Feedback is
   under `acfc_unified_agent_data/codegen/outputs/app_feedback/` (client text: chat + /tmp).
-  It serves its OWN copy of CodeGen (post232), refreshed by its `unified/refresh.py codegen`
+  It serves its OWN copy of CodeGen (post247 since 2026-12-10), refreshed by its `unified/refresh.py codegen`
   (clones our `main`, mirrors it in, builds, smoke-tests; Arjun commits + deploys). The App
   UI / API still answers our OAuth token with sign-in / 401.
 - **Feedback pages:** staging `app_feedback/` (the clustering suggestion: built as post241);
@@ -72,23 +76,19 @@ each Friday).** Each: what - my recommendation - age. Older than two weeks: re-a
 - Not Soham's: the DAB files (Rama, item -12); the unified agent's refresh (Arjun, item -16).
 
 **Open, in order:**
--17. **A staging GATE_FAIL, 2026-12-10 13:40 UTC (live, `demo_20261210_133935`; the run
-   was cleared after, no Feedback filed).** Reproduced mock on the uploads (the 13:39 FRD +
-   STTM, feed 3's file format answered csv): GATE_FAIL, feed 3 of 3, `ddl_identifiers` 60
-   + `ddl_parses`. Cause: the STTM's third mapping sheet states 30 of 35 ColumnName cells
-   WITH SPACES in both layers (the layout is right: every role on a `ColumnName` header;
-   all 30 are identifiers once spaces -> `_`). By design (the agent never rewrites a name):
-   back to the BSA. BUILT as post249 (Soham's yes: one choice per feed, "(use
-   underscores)"); post250 fixed the App dropping inline cell answers (found building it).
-   Next: ship (dev, then staging on Soham's word); tell the tester (text drafted).
+-18. **CodeGen's Usage page (post252, 2026-12-11) - deployed: not yet.** Records start
+   at the first run on a deployed post252 (older runs are never counted). For the unified
+   agent: on `main` (staging, Soham's word), then Arjun's `refresh.py codegen`; it reads
+   `ACFC_USAGE_ADMINS` itself, so no scoping patch. Soham's message to Arjun drafted in chat
+   2026-12-11. Seen on the local mock App (records, scoping, 390 px); not yet on a deployed App.
+-17. **Tell the staging tester of the 2026-12-10 GATE_FAIL** (spaced ColumnName cells) that
+   post249's "(use underscores)" choice is on staging - Soham, by message (drafted 12-10).
 -16. **The unified agent runs post247 (Arjun deployed it 2026-12-10;** health src_tree
-   ad44723a2ea8 = post247's / main's `src` tree exactly). Aruna asked to rerun pair_20's
+   ad44723a2ea8 = post247's `src` tree; main is post250 since 2026-12-10 - its next
+   `refresh.py codegen` brings post249 / 250). Aruna asked to rerun pair_20's
    documents (Soham, 2026-12-10) - WAITING; on a failure: the run card's error line + time,
-   reproduce on her documents (mock, /tmp) first. Arjun's three "demo FRD contract not
-   found" strings: only `metadata_sheet.py`'s is on the run path (post247's fix); the
-   `demo_sources.py` one is the offline `demo-source-files` CLI, the `input_requirements.py`
-   one a non-raising info-endpoint reason. The post243 tree 84adb718ffcb is still
-   unexplained (BUG_FIX_LOG post243; `tools/check/tree_variants.py 84adb718ffcb <ref>`).
+   reproduce on her documents (mock, /tmp) first (Arjun's three message strings: §[H44]).
+   The post243 tree 84adb718ffcb is unexplained (`tools/check/tree_variants.py`).
 -15. **One FRD + several STTMs -> ONE IIG + ONE DDL (Aruna via Soham, 2026-12-09) - ON
    STAGING (post245+).** `docs/acfc/MULTI_STTM_DESIGN.md`. App: "More STTMs for this FRD";
    CLI: `extract-sttm --frd-feeds-elsewhere` per STTM, then `generate --sttm A --sttm B`. A
@@ -118,12 +118,16 @@ each Friday).** Each: what - my recommendation - age. Older than two weeks: re-a
 -3. **The first tester (post214):** her 'STDdelta' vs our 'STDDelta'; the NullCheckRule overlap.
 1. **The health review (2026-11-18):** (a) (c) (d) DONE; (e) merging `discover.header_key`
    and `frd_docx.label_key` CHANGES what FRD labels match - a pair-checked version, LATER.
-2. **READER_GENERALIZATION (`docs/acfc/READER_GENERALIZATION.md`):** Phase 0 started
-   (post243: `tests/shape_corpus.py`, 9 replicas + the catalogue check; 2026-12-10: + the
-   `pair` and `chain` reader kinds and 6 replicas - post156 180 183 189x2 209, 15 in all,
-   tests only). Next, the 10 MISSING: post160 (chain + a generate), post161 (the HEDIS
-   gold reader - its own kind), post225 228 229 118 57 84 176 227; then Phase 1 (the
-   statement extractor + dump tool, coverage per field). Phases 0-1 change no output.
+2. **READER_GENERALIZATION (`docs/acfc/READER_GENERALIZATION.md`):** Phase 0 COMPLETE
+   (`tests/shape_corpus.py`, 27 replicas; MISSING = post174, no document shape - §[H44]).
+   **Phase 1 DONE (post251, 2026-12-10):** `codegen.statements` (not on the run path) +
+   `tools/check/statements.py` + `tools/check/reach/statement_coverage.py`; the corpus exit
+   test pins 9 derived values; 20 real pairs 99% found (150 missing, mostly derived /
+   normalised values). Next: Phase 2 (shadow resolver:
+   field vocabulary in config + one binding + one conflict policy -> a second contract,
+   diffed field by field on the 12-pair check) - its first step is the field vocabulary
+   for the single-value FRD fields (format, delimiter, frequency, strategy). Changes no
+   output until Phase 3.
 3. **Tracker:** #12 / #9 / #10 BUILT (post243 - tell the tracker); #14 (a DataTypeCastRule -
    reverses post171), #16 (no grand master for a Workflow run - changes post166), #3 (stage
    TBLPROPERTIES - Lokesh), #2 external tables (item 7) wait on ACFC.

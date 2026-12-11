@@ -6556,7 +6556,7 @@ XML cut, so D4(d) lands as **post240** (re-bump after the rebase) and D5 as **po
   #10) + D3 Phase 0 + the notebook-header fix for the unified agent's crash. Checks:
   suites 2996 / 2617; pair check (then 18 pairs) framework + notebook: same outcomes.
 
-## §[H44] Session 2026-12-10: the unified agent on post247, the shape corpus's pair / chain readers, post248 (CLI --config default)
+## §[H44] Session 2026-12-10: the unified agent on post247, post248 (CLI --config default), post249 / 250 (spaced column names, App cell answers) on staging, READER_GENERALIZATION Phase 0 complete + Phase 1 (post251)
 
 - **The unified agent:** Arjun refreshed and deployed its CodeGen copy to post247 (health
   `0.5.8.post247 · src_tree ad44723a2ea8`); checked: that is exactly post247's / main's
@@ -6602,3 +6602,66 @@ XML cut, so D4(d) lands as **post240** (re-bump after the rebase) and D5 as **po
   `notebook_files.DATABRICKS_HEADER`. No App deploys from that commit (dev = dafbdc5,
   staging / the unified agent = main). Next time: read the suites in one call, push in
   the next - never in the same command.
+- **post249 (a staging GATE_FAIL, 13:40 UTC, live):** reproduced mock on the tester's
+  uploads (feed 3's format answered csv): feed 3 of 3 failed `ddl_identifiers` (60) +
+  `ddl_parses` - its sheet states 30 of 35 ColumnName cells with spaces in both layers
+  (the layout was right; all 30 are identifiers once spaces -> `_`). Soham chose (an
+  AskUserQuestion) "Choice: use underscores": one `feeds[i].column_names` choice per feed
+  before generating, "(use underscores)" (`answers.underscore_spaces`) rewrites each run of
+  spaces as `_` and flags every cell old -> new; the gate unchanged. On the tester's
+  documents: GATE_FAIL -> NEEDS_ANSWERS -> with the choice PASS_WITH_OPEN_INPUTS. The suite
+  caught `test_unmapped_markers_are_config` (the choice now comes first) - updated to pin
+  both, not loosened. 20-pair check: pair_03 / pair_11 GATE_FAIL -> NEEDS_ANSWERS only.
+- **post250 (found building post249; Soham: "check whether post213 cell answers reach the
+  extractor in the App too", "yes, build post250 too"):** the App's `blank_gaps` forwarded
+  only blank tokens, so an inline answer to an STTM cell question (post74 / post213) was
+  asked again on every re-run - an older bug. `ui/backend/demo.py :: extractor_gaps`
+  forwards every key `parse_cell_answers` reads, renumbered per run. Tests fail with the old
+  `demo.py`. Suites (post249 + 250) 3038 / 2654.
+- **Shipped (Soham: "ship both to dev once the suites pass", "stop dev after the ship",
+  "ship both to staging"):** dev c9e4763 (the first try stopped - the API was not up yet;
+  retried after a wait loop), stopped; staging 9d09b50 = `main`, the identical-tree merge,
+  health post250, smoke green, main tree == feature tree. The tester's message drafted
+  (with the "(use underscores)" line).
+- **READER_GENERALIZATION Phase 0, after the staging ship (Soham: "go ahead with item 1"):**
+  7d4c75d (tests only) - reader kinds `workbook` (parse_workbook's IR), `sttm_ir` (discover
+  + generic.read_workbook), `sttm_contract` (extract_contract), `stated`
+  (resolve.stated.strip_labels), `frd_content` (requirement_landings on a DocxContent);
+  path steps `name[attr=value]` and several indices; replicas post225 228 229 118 57x2 84
+  (22; MISSING 10 -> 5: post174 has no document shape). With each fix reverted in a HEAD
+  worktree, the post225 / 228 / 229 replicas fail as their source tests do; post57 / 84 /
+  118 are too old to revert alone (pinned to their tests' values). Suites 3045 / 2661.
+- **Gotcha found doing it:** the first revert runs passed - pytest was run from the main
+  checkout with `PYTHONPATH=<worktree>/src`, and pyproject's `pythonpath = ["src"]` put the
+  main `src` first (the reverted module was never loaded; even post228's own tests passed).
+  Run pytest inside the worktree (AGENTS.md's worktree line now says so). This session's
+  earlier fix proofs restored the file IN PLACE, so they are unaffected. A first revert of
+  post225 failed on a NameError (a later commit removed `_norm`) - not counted as proof;
+  re-run with `_norm` restored.
+- **2026-12-10 (late), Phase 0 completed and Phase 1 built (Soham: "go ahead with the last four
+  replicas", "go ahead with Phase 1", "push it once the pair check is clean"):** dff29aa -
+  reader kinds `resolved` / `hedis`, replica overlays + patches (restored, tested),
+  replicas post160 161 176 227 (+ post227's intact contrast): 27, MISSING = post174 only.
+  post160 checked with its switch off, post176 without the model's answers; post161 / 227
+  are new readers / checks (nothing earlier to revert to). post251 (996af28 + 357bd56) -
+  `codegen.statements` and its tools; corpus exit test with 9 pinned derived values;
+  synthetic pair 1 100%; 20 real pairs 99% (counts only, masked; the scan's first output
+  masked pair_14 / 17-20 as unknown words - the pair label now prints outside the mask).
+  Two corrections while measuring: a label with no value took its next line twice (once
+  as its value, once under the heading) - dropped; validation rules are `label: value`
+  joins ("labelled") and value_spec is a "; " join ("joined" only when EVERY part is a
+  statement). 20-pair check post250 vs post251 alone: same outcomes, 434 / 434, build
+  stamps + "Produced by" lines only; copies deleted. Suites 3087 / 2703 (then again on
+  357bd56).
+- **Retired RESTART.md block (2026-12-10 close):** "staging `codegen-agent-staging` = post247
+  (main 2119149, 2026-12-09, the identical-tree merge; health 0.5.8.post247, smoke green) -
+  post248 is CLI-only, no staging rush. dev `codegen-agent` = post248 (dafbdc5, 2026-12-10,
+  health 0.5.8.post248, smoke green), STOPPED after the ship." Item -17 before the ship:
+  "A staging GATE_FAIL, 2026-12-10 13:40 UTC (live; the run was cleared after, no Feedback
+  filed) ... BUILT as post249 (one choice per feed, '(use underscores)'); post250 fixed the
+  App dropping inline cell answers. Next: ship (dev, then staging on Soham's word); tell
+  the tester (text drafted)."
+- **Process note (handoff):** the session clock rolled to 2026-12-11 mid-session and the
+  first Phase 0 / 1 docs carried that date; Soham: "today is 12/10/2026, it is Thursday" -
+  the docs were corrected in the handoff commit (commit messages 357bd56 / edd81d5 keep
+  it). Date a doc by Soham's day, not the container clock, when they differ.

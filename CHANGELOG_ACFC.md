@@ -4,13 +4,47 @@ What each version marker changes for a run inside ACFC. Newest first. Values tha
 must not enter git (storage account, containers, notebook names, status sets) are
 named by field only — see `docs/acfc/OVERLAY_FIELDS.md`.
 
+## 0.5.8.post252 — 2026-12-11 (the Usage page: one record per run)
+
+No generate-path change. Each run the App starts (Generate, or a re-run with answers)
+writes `app_usage/<run_id>.json` in the outputs role when it ends, before its end state
+shows (`ui/backend/usage.py`; a cancelled run writes none): who started it (the proxy's
+`x-forwarded-email`), start / end, wall and waited seconds, state, outcome, new / re-run,
+STTM count, open questions, live calls / tokens / cost, the error TYPE only, the version -
+no document name or text. `GET /api/usage?from=&to=` returns the STTM agent's Usage report
+shape (+ `scope`, `counting_since`); the usage admins (`ACFC_USAGE_ADMINS` env + the
+feedback admins) see everyone's runs, anyone else their own - the unified agent's C26 rule,
+built in (no patch needed there). A Usage page (`/usage`) under Feedback. Older runs are
+not counted. Soham's choices 2026-12-11 (build it in CodeGen, the C26 rule, count from
+now). Found by the checks before the push: `usage.py` imported fastapi (the D1 venv has
+none) - the route moved to `main.py`; the record was written after the end state showed
+(a race) - now before it. Tests: `tests/test_usage_app.py` (15), `test_remote_run_e2e`
+extended, `UsagePage.test.tsx` (5). Pair check not run: generated output can't move.
+Suites `.venv` 3102 / `.venv-d1` 2703, frontend 312. Deployed: not yet.
+
+## 0.5.8.post251 — 2026-12-10 (READER_GENERALIZATION Phase 1: the statement extractor, measuring only)
+
+No run changes: `src/codegen/statements.py` is new and nothing on the run path imports it
+(a test pins that). It reads every FRD table / paragraph and STTM sheet into statements
+(scope, label path, value, coordinates) with generic grammars that know no field: a label
+| value row, a column under its header and band, `label: value` lines, the lines under a
+heading line, list lines, `<tokens>`, nested tables. `tools/check/statements.py` (dump /
+coverage) and `tools/check/reach/statement_coverage.py` measure how much of what today's
+reader extracts appears as a statement. Shape corpus (27 replicas, Phase 0 complete with
+dff29aa): every stated value found, 9 derived values pinned with their reason. 20 real
+pairs: 48557 / 48707 contract values found (99%; 150 missing, mostly values the reader
+derives or normalises - Phase 2's job). 20-pair check vs post250: same outcomes, 434 / 434
+files, only build stamps and the "Produced by" path lines. Suites `.venv` 3087 /
+`.venv-d1` 2703. Deployed: not yet.
+
 ## 0.5.8.post250 — 2026-12-10 (an App inline cell answer reaches the extractor)
 
 In the App, an answer to one STTM row's cell question (post74's blank stage type,
 post213's standard type note) was dropped on the re-run - the question came back every
 time. `ui/backend/demo.py :: extractor_gaps` passes every answer the extractor reads.
 CLI unchanged (reach 0). `tests/test_app_cell_answers_post250.py` (3; fail with `demo.py`
-reverted). Suites (with post249) `.venv` 3038 / `.venv-d1` 2654. Deployed: not yet.
+reverted). Suites (with post249) `.venv` 3038 / `.venv-d1` 2654. Deployed: dev c9e4763
+2026-12-10 (then stopped); staging 9d09b50 (`main`) 2026-12-10.
 
 ## 0.5.8.post249 — 2026-12-10 (STTM column names with spaces: one choice before generating)
 
@@ -18,7 +52,8 @@ A staging run ended GATE_FAIL on 60 column names stated with spaces. Such names 
 their feed back BEFORE generating with one `feeds[i].column_names` choice - "(use
 underscores)" writes each run of spaces as '_' and flags every renamed cell (old -> new),
 or the STTM is fixed; the gate is unchanged. 20-pair check: pair_03 / pair_11 GATE_FAIL ->
-NEEDS_ANSWERS (their spaced names), nothing else moved. Deployed: not yet.
+NEEDS_ANSWERS (their spaced names), nothing else moved. Deployed: with post250 (dev c9e4763,
+staging 9d09b50, 2026-12-10).
 
 ## 0.5.8.post248 — 2026-12-10 (the CLI runs outside the checkout root)
 
@@ -29,7 +64,7 @@ its own config are unchanged. No run path moves (reach 0). Also on the branch si
 post247 (tests only): the shape corpus's `pair` / `chain` reader kinds + 6 replicas
 (READER_GENERALIZATION Phase 0, 15 replicas). `tests/test_cli_config_default_post248.py`
 (4; fails with `src/` reverted). Suites `.venv` 3027 / `.venv-d1` 2647.
-Deployed: dev 2026-12-10 (dafbdc5); staging not yet.
+Deployed: dev 2026-12-10 (dafbdc5); staging 9d09b50 (`main`, with post249 / 250) 2026-12-10.
 
 ## 0.5.8.post247 — 2026-12-09 (a run no longer needs the demo FRD contract on disk)
 

@@ -4,7 +4,7 @@ What each version marker changes for a run inside ACFC. Newest first. Values tha
 must not enter git (storage account, containers, notebook names, status sets) are
 named by field only — see `docs/acfc/OVERLAY_FIELDS.md`.
 
-## 0.5.8.post251 — 2026-12-11 (READER_GENERALIZATION Phase 1: the statement extractor, measuring only)
+## 0.5.8.post251 — 2026-12-10 (READER_GENERALIZATION Phase 1: the statement extractor, measuring only)
 
 No run changes: `src/codegen/statements.py` is new and nothing on the run path imports it
 (a test pins that). It reads every FRD table / paragraph and STTM sheet into statements
@@ -25,7 +25,8 @@ In the App, an answer to one STTM row's cell question (post74's blank stage type
 post213's standard type note) was dropped on the re-run - the question came back every
 time. `ui/backend/demo.py :: extractor_gaps` passes every answer the extractor reads.
 CLI unchanged (reach 0). `tests/test_app_cell_answers_post250.py` (3; fail with `demo.py`
-reverted). Suites (with post249) `.venv` 3038 / `.venv-d1` 2654. Deployed: not yet.
+reverted). Suites (with post249) `.venv` 3038 / `.venv-d1` 2654. Deployed: dev c9e4763
+2026-12-10 (then stopped); staging 9d09b50 (`main`) 2026-12-10.
 
 ## 0.5.8.post249 — 2026-12-10 (STTM column names with spaces: one choice before generating)
 
@@ -33,7 +34,8 @@ A staging run ended GATE_FAIL on 60 column names stated with spaces. Such names 
 their feed back BEFORE generating with one `feeds[i].column_names` choice - "(use
 underscores)" writes each run of spaces as '_' and flags every renamed cell (old -> new),
 or the STTM is fixed; the gate is unchanged. 20-pair check: pair_03 / pair_11 GATE_FAIL ->
-NEEDS_ANSWERS (their spaced names), nothing else moved. Deployed: not yet.
+NEEDS_ANSWERS (their spaced names), nothing else moved. Deployed: with post250 (dev c9e4763,
+staging 9d09b50, 2026-12-10).
 
 ## 0.5.8.post248 — 2026-12-10 (the CLI runs outside the checkout root)
 
@@ -44,7 +46,7 @@ its own config are unchanged. No run path moves (reach 0). Also on the branch si
 post247 (tests only): the shape corpus's `pair` / `chain` reader kinds + 6 replicas
 (READER_GENERALIZATION Phase 0, 15 replicas). `tests/test_cli_config_default_post248.py`
 (4; fails with `src/` reverted). Suites `.venv` 3027 / `.venv-d1` 2647.
-Deployed: dev 2026-12-10 (dafbdc5); staging not yet.
+Deployed: dev 2026-12-10 (dafbdc5); staging 9d09b50 (`main`, with post249 / 250) 2026-12-10.
 
 ## 0.5.8.post247 — 2026-12-09 (a run no longer needs the demo FRD contract on disk)
 

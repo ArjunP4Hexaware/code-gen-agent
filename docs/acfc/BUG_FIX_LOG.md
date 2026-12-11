@@ -54,7 +54,7 @@ number.
 - **Verified:** suites `.venv` 3038 / `.venv-d1` 2654 (both versions together).
 - **Revert:** revert the post250 commit (`blank_gaps` returns; post249's choice then
   needs its special case back - revert post249 (2) with it).
-- **Deployed:** not yet.
+- **Deployed:** dev c9e4763 2026-12-10 (then stopped); staging 9d09b50 (`main`) 2026-12-10 - health post250, smoke green.
 
 ## 0.5.8.post249 — a staging GATE_FAIL (2026-12-10): STTM column names stated with spaces
 
@@ -96,7 +96,7 @@ number.
   only `demo.py` reverted.
 - **Verified:** suites `.venv` 3038 / `.venv-d1` 2654; the 20-pair check above.
 - **Revert:** revert the two post249 commits (+ post250, which carries the choice in the App).
-- **Deployed:** not yet.
+- **Deployed:** dev c9e4763 2026-12-10 (then stopped); staging 9d09b50 (`main`) 2026-12-10 - health post250, smoke green.
 
 ## 0.5.8.post248 — found in a check (2026-12-10): the CLI failed outside the checkout root
 
@@ -122,7 +122,7 @@ number.
   reverted (FileNotFoundError at `load_config`).
 - **Verified:** suites `.venv` 3027 / `.venv-d1` 2647.
 - **Revert:** `git revert` the post248 code commit (cli.py + the version files).
-- **Deployed:** dev dafbdc5 2026-12-10 (then stopped); staging not yet.
+- **Deployed:** dev dafbdc5 2026-12-10 (then stopped); staging 9d09b50 (`main`, with post249 / 250) 2026-12-10 - health post250, smoke green.
 
 ## 0.5.8.post247 — tester report (unified agent, 2026-12-09, after post243): every run CRASHED "demo FRD contract not found"
 

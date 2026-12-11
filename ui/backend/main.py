@@ -21,7 +21,7 @@ from contextlib import asynccontextmanager
 from pathlib import Path
 from typing import Annotated
 
-from fastapi import FastAPI, File, Form, HTTPException, Request, UploadFile
+from fastapi import FastAPI, File, Form, HTTPException, Query, Request, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
@@ -262,9 +262,28 @@ app.include_router(databricks_routes.router)
 # post215: feedback on the App (bug reports / suggestions, screenshots) - the outputs
 # role's app_feedback/, the state root's feedback_admins.txt (ui/backend/feedback.py)
 app.include_router(feedback.router)
+
+
 # post252: the Usage page - one record per run in the outputs role's app_usage/
-# (ui/backend/usage.py); usage admins see everyone's runs, anyone else their own
-app.include_router(usage.router)
+# (ui/backend/usage.py, which imports no fastapi: the runner writes the records in D1 too)
+@app.get("/api/usage")
+def get_usage(request: Request, start: str | None = Query(None, alias="from"),
+              end: str | None = Query(None, alias="to")) -> dict:
+    """How the App is used: runs, people, outcomes, time and cost by week and by
+    person - everyone's for a usage admin, the caller's own for anyone else."""
+    from ui.backend import stores as ui_stores
+
+    stores = ui_stores.get_stores(_require_store().config)
+    user = feedback.who(request)
+    is_admin = user.strip().lower() in usage.admins(stores)
+    try:
+        body = usage.report(usage.load(stores.outputs), start, end,
+                            user=None if is_admin else user,
+                            feedback_counts=usage.feedback_counts(stores.outputs)
+                            if is_admin else None)
+    except ValueError as exc:
+        raise HTTPException(400, str(exc)) from exc
+    return {**body, "user": user, "usage_admin": is_admin}
 
 # CORS is only needed when the frontend is served from a different origin —
 # i.e. the two-process dev workflow's Vite server. Single-port mode is

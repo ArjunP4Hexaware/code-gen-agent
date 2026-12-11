@@ -36,11 +36,8 @@ import secrets
 import statistics
 from datetime import date, datetime, timedelta, timezone
 
-from fastapi import APIRouter, HTTPException, Query, Request
-
 from codegen.reasoning.usage import TOKEN_FIELDS
 from codegen.storage import StorageError, StorageNotFound
-from ui.backend import feedback
 from ui.backend.run_history import COMPLETED_OUTCOMES, entry_cost, is_live
 
 log = logging.getLogger(__name__)
@@ -49,6 +46,9 @@ ROOT = "app_usage"
 ADMINS_ENV = "ACFC_USAGE_ADMINS"
 RUN_ID_RE = re.compile(r"^run_\d{8}_\d{6}_[0-9a-f]{6}$")
 KINDS = ("new", "rerun")
+# feedback.LOCAL_USER - the user without the Apps proxy. This module imports no fastapi
+# (the runner records a run where only the [dev,databricks] extras are installed, D1).
+LOCAL_USER = "local"
 OPEN_FEEDBACK = ("new", "in_progress")
 
 
@@ -91,7 +91,7 @@ def build_record(*, run_id: str, user: str | None, started_at: datetime, ended_a
     return {
         "run_id": run_id,
         "run_label": run_label,
-        "user": (user or feedback.LOCAL_USER).strip().lower(),
+        "user": (user or LOCAL_USER).strip().lower(),
         "started_at": _iso(started_at),
         "ended_at": _iso(ended_at),
         "wall_seconds": round(max(wall_seconds, 0.0), 1),
@@ -140,6 +140,8 @@ def load(outputs) -> list[dict]:
 
 def admins(stores) -> set[str]:
     """The usage admins (lower case): ``ACFC_USAGE_ADMINS`` + the feedback admins."""
+    from ui.backend import feedback
+
     env = {a.strip().lower() for a in (os.environ.get(ADMINS_ENV) or "").split(",") if a.strip()}
     return env | feedback.admins(stores)
 
@@ -172,7 +174,9 @@ def _median(values: list[float], digits: int) -> float | None:
     return round(statistics.median(values), digits) if values else None
 
 
-def _feedback_counts(outputs) -> dict:
+def feedback_counts(outputs) -> dict:
+    from ui.backend import feedback
+
     try:
         subs = feedback.list_for(outputs, None, limit=100_000)
     except Exception as exc:  # noqa: BLE001 - the page still shows the runs
@@ -268,30 +272,3 @@ def report(records: list[dict], start: str | None = None, end: str | None = None
         "feedback": feedback_counts,
         "generated_at": _iso(datetime.now(timezone.utc)),
     }
-
-
-# ---------------------------------------------------------------- the route
-
-router = APIRouter()
-
-
-def _stores():
-    from ui.backend import main, stores
-
-    return stores.get_stores(main._require_store().config)
-
-
-@router.get("/api/usage")
-def get_usage(request: Request, start: str | None = Query(None, alias="from"),
-              end: str | None = Query(None, alias="to")) -> dict:
-    """How the App is used: runs, people, outcomes, time and cost by week and by
-    person - everyone's for a usage admin, the caller's own for anyone else."""
-    stores = _stores()
-    user = feedback.who(request)
-    is_admin = user.strip().lower() in admins(stores)
-    try:
-        body = report(load(stores.outputs), start, end, user=None if is_admin else user,
-                      feedback_counts=_feedback_counts(stores.outputs) if is_admin else None)
-    except ValueError as exc:
-        raise HTTPException(400, str(exc)) from exc
-    return {**body, "user": user, "usage_admin": is_admin}

@@ -1222,7 +1222,52 @@ export const api = {
       headers: { "content-type": "application/json" },
       body: JSON.stringify({ status }),
     }),
+  // post252: the Usage page (ui/backend/usage.py) - everyone's runs for a usage admin
+  usage: (from?: string, to?: string) => {
+    const q = new URLSearchParams();
+    if (from) q.set("from", from);
+    if (to) q.set("to", to);
+    const qs = q.toString();
+    return request<UsageReport>(`/api/usage${qs ? `?${qs}` : ""}`);
+  },
 };
+
+// post252: the Usage page - the shape of ui/backend/usage.py report()
+export interface UsageTotals {
+  runs: number;
+  users: number;
+  completed: number;
+  needs_answers: number;
+  failed: number;
+  live_runs: number;
+  cost_usd: number;
+  runs_with_cost: number;
+  median_cost_usd: number | null;
+  median_minutes: number | null;
+}
+
+export interface UsageReport {
+  scope: "all" | "own";
+  user: string;
+  usage_admin: boolean;
+  range: { from: string | null; to: string | null };
+  counting_since: string | null;
+  totals: UsageTotals;
+  statuses: Record<string, number>;
+  kinds: Record<string, number>;
+  weeks: { week: string; runs: number; users: number; completed: number; failed: number; cost_usd: number }[];
+  users: {
+    user: string;
+    runs: number;
+    completed: number;
+    needs_answers: number;
+    failed: number;
+    cost_usd: number;
+    last_active: string;
+  }[];
+  feedback: { total: number; open: number } | null;
+  generated_at: string;
+}
 
 // post215: feedback on the App - the shapes of ui/backend/feedback.py
 export type FeedbackKind = "bug" | "suggestion";

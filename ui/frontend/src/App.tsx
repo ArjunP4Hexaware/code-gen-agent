@@ -10,6 +10,7 @@ import { usageSummary } from "./components/ModelUsage";
 import { VerdictDot } from "./components/VerdictChip";
 import { Dashboard } from "./pages/Dashboard";
 import { FeedbackPage } from "./pages/FeedbackPage";
+import { UsagePage } from "./pages/UsagePage";
 import { FeedDetailPage } from "./pages/FeedDetailPage";
 import { ModesPage } from "./pages/ModesPage";
 import { modeCopy, providerBadge, servedBanner, servedWords } from "./runLabels";
@@ -119,6 +120,11 @@ export function App() {
             <Icon name="feedback" />
             Feedback
           </NavLink>
+          {/* post252: how the App is used (one record per run) */}
+          <NavLink to="/usage" className={({ isActive }) => `nav-item${isActive ? " active" : ""}`}>
+            <Icon name="usage" />
+            Usage
+          </NavLink>
         </nav>
         {data?.feeds.length ? <div className="sidebar-section">Feeds in these results</div> : null}
         <nav aria-label="Feeds">
@@ -201,6 +207,7 @@ export function App() {
               }
             />
             <Route path="/feedback" element={<FeedbackPage />} />
+            <Route path="/usage" element={<UsagePage />} />
             <Route
               path="/feeds/:slug"
               element={<FeedDetailPage onFeedsChanged={refresh} />}

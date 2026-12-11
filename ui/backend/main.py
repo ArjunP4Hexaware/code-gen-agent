@@ -34,7 +34,7 @@ from codegen.demo_sources import scan_reference_documents
 from codegen.governance_checks import RunFacts, governance_checks_payload
 from codegen.input_requirements import input_requirements_payload
 from codegen.storage import StorageError
-from ui.backend import databricks_routes, feedback, sharepoint_routes
+from ui.backend import databricks_routes, feedback, sharepoint_routes, usage
 from ui.backend import errors as ui_errors
 from ui.backend.demo import (
     DemoRunner,
@@ -262,6 +262,9 @@ app.include_router(databricks_routes.router)
 # post215: feedback on the App (bug reports / suggestions, screenshots) - the outputs
 # role's app_feedback/, the state root's feedback_admins.txt (ui/backend/feedback.py)
 app.include_router(feedback.router)
+# post252: the Usage page - one record per run in the outputs role's app_usage/
+# (ui/backend/usage.py); usage admins see everyone's runs, anyone else their own
+app.include_router(usage.router)
 
 # CORS is only needed when the frontend is served from a different origin —
 # i.e. the two-process dev workflow's Vite server. Single-port mode is
@@ -749,7 +752,7 @@ class LiveRunRequest(BaseModel):
 
 
 @app.post("/api/demo/run-live")
-def run_live(req: LiveRunRequest) -> dict:
+def run_live(req: LiveRunRequest, request: Request) -> dict:
     if not req.confirm:
         raise HTTPException(400, "live run requires explicit confirm: true (billed API calls)")
     available, reason = _live_ready()
@@ -758,7 +761,7 @@ def run_live(req: LiveRunRequest) -> dict:
     _require_store()
     _refresh_state()
     try:
-        _require_runner().start_live()
+        _require_runner().start_live(user=feedback.who(request))
     except LiveRunInProgress as exc:
         raise HTTPException(409, str(exc)) from exc
     except ValueError as exc:  # nothing selected under Output
@@ -922,7 +925,7 @@ class RerunRequest(BaseModel):
 
 
 @app.post("/api/demo/rerun-with-answers")
-def rerun_with_answers(req: RerunRequest) -> dict:
+def rerun_with_answers(req: RerunRequest, request: Request) -> dict:
     """Re-run the last run's documents with the answers its held-back feeds
     need (``status.needs_answers``), given inline on the Generate page — the
     same payload shape as layout-answers: ``{"sttm": {"<sheet>/band[n]/layer":
@@ -939,7 +942,7 @@ def rerun_with_answers(req: RerunRequest) -> dict:
     _require_store()
     runner = _require_runner()
     try:
-        runner.rerun_with_answers(req.answers)
+        runner.rerun_with_answers(req.answers, user=feedback.who(request))
     except LiveRunInProgress as exc:
         raise HTTPException(409, str(exc)) from exc
     except ValueError as exc:

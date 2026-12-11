@@ -1855,3 +1855,12 @@ details.feeds-fold:not([open]) > summary { margin-bottom: 0; }
 .iig-sheets { margin: 2px 0 2px 18px; padding: 0; }
 .iig-sheets li { margin: 0; }
 .iig-sheet { font-family: var(--mono); font-size: 11.5px; }
+
+/* ---------- post252: the Usage page ---------- */
+.usage-filter { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px; }
+.usage-filter label { display: flex; flex-direction: column; gap: 4px; font-size: 13px; color: var(--ink-2); }
+.usage-table-wrap { overflow-x: auto; }
+.usage-table-wrap table.data td.num,
+.usage-table-wrap table.data th.num { text-align: right; font-variant-numeric: tabular-nums; }
+.usage-user { overflow-wrap: anywhere; }
+.usage-list { margin: 0; padding-left: 20px; display: grid; gap: 4px; font-size: 13.5px; }

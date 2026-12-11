@@ -232,7 +232,11 @@ def _held_back_run(remote_pairs, before_start=None):
     status = runner.status()
     assert [i["key"] for i in status["needs_answers"]] == keys
     assert status["error"] is None
-    assert not [p for p in fake.vol.files if p.startswith(VOLUME)], "a held-back run pushed"
+    # post252: only the run's usage record reaches the outputs role - never its files
+    records = [p for p in fake.vol.files if p.startswith(f"{VOLUME}/app_usage/")]
+    assert len(records) == 1, records
+    assert not [p for p in fake.vol.files if p.startswith(VOLUME) and p not in records], \
+        "a held-back run pushed"
 
     runner.rerun_with_answers({"sttm": dict(zip(keys, ("source", "stage", "standard"),
                                                 strict=True))})
@@ -250,6 +254,8 @@ def _held_back_run(remote_pairs, before_start=None):
     assert store.runs and all(run.written_files for run in store.runs.values())
     pushed = [p for p in fake.vol.files if p.startswith(VOLUME)]
     assert any(p.endswith("/run_meta.json") for p in pushed), sorted(pushed)[:5]
+    # post252: the re-run has its own record (two runs, two records)
+    assert len([p for p in pushed if "/app_usage/" in p]) == 2, sorted(pushed)[:5]
     # post136: a Generate-page run is served as mode "live" (behaviour) but says
     # which provider answered it - the suite runs on the mock
     assert store.mode == "live" and store.run_provider == "mock"

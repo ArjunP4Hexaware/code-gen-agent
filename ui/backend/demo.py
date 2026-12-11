@@ -17,7 +17,7 @@ import logging
 import re
 import threading
 import time
-from datetime import datetime
+from datetime import datetime, timezone
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -25,6 +25,7 @@ from codegen.extract import extract_to_file
 from codegen.output_modes import OUTPUT_OPTIONS, output_parts
 from codegen.output_modes import notices as output_notices
 from codegen.resolve.resolver import resolve_pair
+from ui.backend import usage as usage_records
 from ui.backend.docindex import (
     CLASSIFYING,
     INDEX_FILE,
@@ -493,6 +494,10 @@ class DemoRunner:
         self.live_history = LiveRunHistory(lambda: self._store.config)
         self._waited_for_person = 0.0
         self._run_label: str | None = None         # the current run's folder name
+        # post252: who started the current run and how (the Usage page's record)
+        self._run_user: str | None = None
+        self._run_kind = "new"
+        self._run_sttm_count = 1
         # "Clear past runs" in progress: a run must not start into it.
         self._clearing = False
         # Recording the selection (selection.json in the state role) happens
@@ -2306,7 +2311,7 @@ class DemoRunner:
         return (str(self.effective_workbook()), str(self.effective_frd() or ""),
                 *(str(w) for w in self.more_workbooks))
 
-    def rerun_with_answers(self, answers: dict | None) -> None:
+    def rerun_with_answers(self, answers: dict | None, *, user: str | None = None) -> None:
         """Start a run of the SAME documents with the answers the last run's
         held-back feeds need (given inline on the Generate page) on top of the
         answers that run's layout dialog received. Band layers / roles go to
@@ -2328,7 +2333,8 @@ class DemoRunner:
         # Bound to the documents they answer: the run drops them when its own
         # inputs differ (a run-start pairing question may change the FRD).
         self.start_live(seed={"inputs": self._current_inputs(),
-                              "answers": merge_answers(self.last_answers, parsed)})
+                              "answers": merge_answers(self.last_answers, parsed)},
+                        user=user, kind="rerun")
 
     def set_layout_refresh(self, enabled: bool) -> None:
         """Arm / disarm "re-resolve layout" for the NEXT run (one shot)."""
@@ -2516,7 +2522,8 @@ class DemoRunner:
         answered = any(str(v.get("value") or "").strip() for v in parsed["gaps"].values())
         return answered and not reply.get("proceed")
 
-    def start_live(self, *, seed: dict | None = None) -> None:
+    def start_live(self, *, seed: dict | None = None, user: str | None = None,
+                   kind: str = "new") -> None:
         """Start a live run. ``seed`` ({inputs, answers}) is a re-run's answers
         (``rerun_with_answers``) for THIS run only; an ordinary Generate
         carries none — every start replaces what an earlier one left."""
@@ -2552,6 +2559,8 @@ class DemoRunner:
                 raise LiveRunInProgress("past runs are being cleared — generate when it finishes")
             self.state = "running"
             self._seed_answers = seed
+            self._run_user, self._run_kind = user, kind        # post252: the usage record
+            self._run_sttm_count = 1 + len(self.more_workbooks)
             self.stages = []
             self.error = None
             self.error_detail = None
@@ -2951,6 +2960,32 @@ class DemoRunner:
         except Exception:  # noqa: BLE001 — the record is best-effort
             log.exception("live-run record not written")
 
+    def _record_usage(self, started: float, started_at: datetime) -> None:
+        """post252: the run's record for the Usage page (ui/backend/usage.py) in the
+        outputs role - best-effort, never at the run's expense."""
+        try:
+            from codegen.build_info import codegen_version
+            from ui.backend import stores as ui_stores
+
+            config = self._store.config
+            rec = usage_records.build_record(
+                run_id=usage_records.new_run_id(started_at), user=self._run_user,
+                started_at=started_at, ended_at=datetime.now(timezone.utc),
+                wall_seconds=time.monotonic() - started - self._waited_for_person,
+                waited_seconds=self._waited_for_person, state=self.state,
+                outcome=self.outcome, kind=self._run_kind,
+                sttm_count=self._run_sttm_count,
+                output_parts=self.effective_output_parts(), run_label=self._run_label,
+                model_usage=self.model_usage, questions_open=len(self.needs_answers),
+                feeds_held=len({i.get("feed_name") for i in self.needs_answers
+                                if isinstance(i, dict) and i.get("feed_name")}),
+                error_type=(self.error or "").split(":", 1)[0] or None
+                if self.state == "failed" else None,
+                version=codegen_version(), prices=config.reasoning.prices)
+            usage_records.save(ui_stores.get_stores(config).outputs, rec)
+        except Exception:  # noqa: BLE001 - the record is best-effort
+            log.exception("usage record not written")
+
     def _run(self) -> None:
         self._run_items = []
         self._open_owed = []
@@ -2958,6 +2993,7 @@ class DemoRunner:
         self.outcome = None
         self.blocking_lines = []
         started = time.monotonic()
+        started_at = datetime.now(timezone.utc)
         self._waited_for_person = 0.0
         self._run_label = None
         profile = self.live_history_profile()
@@ -2997,6 +3033,8 @@ class DemoRunner:
             # A re-run's answers the run never reached (it failed before its
             # layout) are not carried to a later run.
             self._seed_answers = None
+            if self.state != "idle":            # a cancelled run is not recorded
+                self._record_usage(started, started_at)
             # M15d.3: a VDD re-scored while the run was in progress lands now —
             # that run was not affected; the next one is.
             with self._lock:

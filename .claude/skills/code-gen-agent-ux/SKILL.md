@@ -839,6 +839,25 @@ the people who run the agent; the agent itself never reads it."
   per submission.
 - Who is signed in: the Apps proxy's `x-forwarded-email`; without the proxy, `local`.
 
+### 2.5b Usage (`/usage`) — how the App is used (post252)
+
+The CodeGen equivalent of the STTM / Code Review agents' Usage pages in the unified agent.
+Sidebar item "Usage" (bar-chart icon) under Feedback. One `h1` "Usage"; the lead says whose
+runs it counts ("Everyone's runs: ..." for a usage admin, "Your runs: ..." otherwise) and
+"Runs are counted since <date>" (the first record - older runs were never recorded).
+- A date-range card (From / To date inputs, "Show").
+- Tiles: Runs (hint "<n> with the live model"), People (admins only), Completed, Needed
+  answers (warn tone when > 0), Failed (bad tone when > 0), Model cost (live runs only;
+  hint the median a live run or "no live runs"), Typical run (median minutes, not counting
+  the time spent answering), Feedback (admins only; hint "<n> open").
+- Cards: "By week" (Monday weeks, empty weeks kept: runs, people for admins, completed,
+  failed, cost), "By person" (admins only: runs, completed, failed, cost, last run),
+  "Outcomes" (outcome counts + new runs / re-runs). Tables scroll inside their card at 390 px.
+- A loading card until the first answer; "No runs counted yet - each run is counted from
+  when it ends." with no record; "No runs in this range." when the range is empty.
+- **Usage admins** = the `ACFC_USAGE_ADMINS` environment variable (comma-separated, the
+  unified agent sets it) + the feedback admins; everyone else sees only their own runs.
+
 ### 2.6 Shared component — "Publish to Unity Catalog volume" panel
 
 Rendered on the Dashboard whenever `GET /api/databricks/publish-target`
@@ -1040,6 +1059,18 @@ ticket number → ≥3-token stem heuristic **as a suggestion only**.
 | `POST /api/feedback/{sub_id}/status` `{status}` | Admins only; appends to `status_history` | 403; 404; 422 |
 
 Nothing deletes a submission ("Clear past runs" removes `demo_*` folders only).
+
+### 3.6b Usage (post252, `ui/backend/usage.py`)
+
+| Route | Purpose | Codes |
+|---|---|---|
+| `GET /api/usage[?from=YYYY-MM-DD&to=YYYY-MM-DD]` | The STTM agent's Usage report shape `{range, totals, statuses, kinds, weeks, users, feedback, generated_at}` + `scope` (all / own), `counting_since`, `user`, `usage_admin`; everyone's runs for a usage admin, the caller's own otherwise (`feedback` null) | 400 a bad date |
+
+The records: one `app_usage/run_<ts>_<hex>.json` per run in the outputs role, written when
+the run ends (a cancelled run writes none): user, start / end, wall + waited seconds, state,
+outcome, kind (new / rerun), STTM count, output parts, open questions, held feeds,
+provider, calls, tokens, cost, the error TYPE, the version - no document names or text.
+"Clear past runs" leaves them.
 
 ### 3.7 SharePoint seam (backend only — no panel in the current frontend)
 

@@ -76,6 +76,11 @@ each Friday).** Each: what - my recommendation - age. Older than two weeks: re-a
 - Not Soham's: the DAB files (Rama, item -12); the unified agent's refresh (Arjun, item -16).
 
 **Open, in order:**
+-18. **CodeGen's Usage page (post252, 2026-12-11) - deployed: not yet.** Records start
+   at the first run on a deployed post252 (older runs are never counted). For the unified
+   agent: on `main` (staging, Soham's word), then Arjun's `refresh.py codegen`; it reads
+   `ACFC_USAGE_ADMINS` itself, so no scoping patch. Soham's message to Arjun drafted in chat
+   2026-12-11. Seen on the local mock App (records, scoping, 390 px); not yet on a deployed App.
 -17. **Tell the staging tester of the 2026-12-10 GATE_FAIL** (spaced ColumnName cells) that
    post249's "(use underscores)" choice is on staging - Soham, by message (drafted 12-10).
 -16. **The unified agent runs post247 (Arjun deployed it 2026-12-10;** health src_tree

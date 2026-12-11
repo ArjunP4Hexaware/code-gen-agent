@@ -4,6 +4,24 @@ What each version marker changes for a run inside ACFC. Newest first. Values tha
 must not enter git (storage account, containers, notebook names, status sets) are
 named by field only — see `docs/acfc/OVERLAY_FIELDS.md`.
 
+## 0.5.8.post252 — 2026-12-11 (the Usage page: one record per run)
+
+No generate-path change. Each run the App starts (Generate, or a re-run with answers)
+writes `app_usage/<run_id>.json` in the outputs role when it ends, before its end state
+shows (`ui/backend/usage.py`; a cancelled run writes none): who started it (the proxy's
+`x-forwarded-email`), start / end, wall and waited seconds, state, outcome, new / re-run,
+STTM count, open questions, live calls / tokens / cost, the error TYPE only, the version -
+no document name or text. `GET /api/usage?from=&to=` returns the STTM agent's Usage report
+shape (+ `scope`, `counting_since`); the usage admins (`ACFC_USAGE_ADMINS` env + the
+feedback admins) see everyone's runs, anyone else their own - the unified agent's C26 rule,
+built in (no patch needed there). A Usage page (`/usage`) under Feedback. Older runs are
+not counted. Soham's choices 2026-12-11 (build it in CodeGen, the C26 rule, count from
+now). Found by the checks before the push: `usage.py` imported fastapi (the D1 venv has
+none) - the route moved to `main.py`; the record was written after the end state showed
+(a race) - now before it. Tests: `tests/test_usage_app.py` (15), `test_remote_run_e2e`
+extended, `UsagePage.test.tsx` (5). Pair check not run: generated output can't move.
+Suites `.venv` 3102 / `.venv-d1` 2703, frontend 312. Deployed: not yet.
+
 ## 0.5.8.post251 — 2026-12-10 (READER_GENERALIZATION Phase 1: the statement extractor, measuring only)
 
 No run changes: `src/codegen/statements.py` is new and nothing on the run path imports it

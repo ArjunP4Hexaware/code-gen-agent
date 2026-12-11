@@ -20,7 +20,8 @@ now). Found by the checks before the push: `usage.py` imported fastapi (the D1 v
 none) - the route moved to `main.py`; the record was written after the end state showed
 (a race) - now before it. Tests: `tests/test_usage_app.py` (15), `test_remote_run_e2e`
 extended, `UsagePage.test.tsx` (5). Pair check not run: generated output can't move.
-Suites `.venv` 3102 / `.venv-d1` 2703, frontend 312. Deployed: not yet.
+Suites `.venv` 3102 / `.venv-d1` 2703, frontend 312. Deployed: dev 43a86f9 2026-12-11 (then
+stopped); staging 79d4a41 (`main`) 2026-12-11 - health post252, smoke green, `/usage` 200.
 
 ## 0.5.8.post251 — 2026-12-10 (READER_GENERALIZATION Phase 1: the statement extractor, measuring only)
 

@@ -4,27 +4,24 @@ Where the work is now. Update this file at the end of a session; when a block st
 being current, move it to `docs/CLAUDE_HISTORY.md` (rules still in force go to
 `AGENTS.md`, the rules file - `CLAUDE.md` until 2026-11-03). What each version did: `CHANGELOG_ACFC.md`.
 
-## Start here (2026-12-10 close - feature = post251; staging + dev = post250; dev STOPPED)
+## Start here (2026-12-11 close - feature = staging = dev = post252; dev STOPPED)
 
 **Who uses the agent: a data engineer, not a BSA** (AGENTS.md "Purpose").
 
 **First check:** after a reset: `~/bootstrap` (clones `feature/multi-table`), then the
 OAuth login (recipe below: Claude starts it IN THE BACKGROUND, Soham pastes back the
 `localhost:8020` URL at once). A restored checkout comes back on `main`: read RESTART AFTER
-the bootstrap. `git fetch` - `origin/feature/multi-table` = **post251** + docs (2026-12-10: post249 the
-column-name choice, post250 App cell answers - both on staging; post251 the
-statement extractor, measuring only, deployed: not yet);
-no wip branches.
-- **staging `codegen-agent-staging` = post250** (main 9d09b50, 2026-12-10, the identical-tree
-  merge of feature c9e4763; health 0.5.8.post250, smoke green). **dev `codegen-agent` =
-  post250** (c9e4763, 2026-12-10, smoke green), STOPPED after the ship (Soham's word;
-  starting it bills compute - right after `apps start` the API needs ~1 min before
-  `ship.sh` sees it). post251 (measuring only) needs no deploy.
-- **What 2026-12-10 shipped (CLAUDE_HISTORY §[H44]):** post248 the CLI's `--config` default
-  outside the checkout root; post249 STTM column names with spaces = one "(use
-  underscores)" choice before generating (was a GATE_FAIL); post250 the App's inline cell
-  answers reach the extractor; post251 `codegen.statements` (READER_GENERALIZATION Phase
-  1, not on the run path); the shape corpus complete (27 replicas). Suites 3087 / 2703.
+the bootstrap. `git fetch` - `origin/feature/multi-table` = **post252** + docs (2026-12-11: the
+Usage page); no wip branches.
+- **staging `codegen-agent-staging` = post252** (main 79d4a41, 2026-12-11, the identical-tree
+  merge of feature 43a86f9; health 0.5.8.post252, smoke green, `/usage` 200, `/api/usage` 0
+  runs). **dev `codegen-agent` = post252** (43a86f9, 2026-12-11, smoke green; started for the
+  ship, STOPPED after it on Soham's word - starting it bills compute; right after `apps start`
+  the API needs ~1 min before `ship.sh` sees it).
+- **What 2026-12-11 did (CLAUDE_HISTORY §[H45]):** the WSR deck's CodeGen lines (Workspace
+  `AI_in_Engineering_ WSR_Dec 11.pptx`, slides 4 / 6); post252 the Usage page (one record
+  per run in the outputs role's `app_usage/`, `GET /api/usage`, `/usage`; the unified agent's
+  C26 rule built in). Suites 3102 / 2703, frontend 312.
 - **Pair check = pairs 1-20** since 2026-12-09 (pair_19 / pair_20 = the unified agent's two
   Feedback pairs, Workspace `frd_sttm_pairs/` + READMEs). The 20-pair check (post249+): 8 PASS_WITH_OPEN_INPUTS, 10 NEEDS_ANSWERS, 2 FAIL (pair_03 /
   pair_11 moved GATE_FAIL -> NEEDS_ANSWERS on the column-name choice).
@@ -32,8 +29,10 @@ no wip branches.
   folder (`/Workspace/Users/<arjun>/acfc-unified-agent`, 2026-12-09) - its CodeGen Feedback is
   under `acfc_unified_agent_data/codegen/outputs/app_feedback/` (client text: chat + /tmp).
   It serves its OWN copy of CodeGen (post247 since 2026-12-10), refreshed by its `unified/refresh.py codegen`
-  (clones our `main`, mirrors it in, builds, smoke-tests; Arjun commits + deploys). The App
-  UI / API still answers our OAuth token with sign-in / 401.
+  (clones our `main`, or `--ref <sha>`; mirrors it in, builds, smoke-tests; Arjun commits +
+  deploys). The App UI / API still answers our OAuth token with sign-in / 401. Its Usage
+  pages (STTM C24, Code Review C25, scoped per user by its C26: `ACFC_USAGE_ADMINS` in its
+  `app.overrides.yaml`) are what post252 matches; CodeGen's needs no patch there.
 - **Feedback pages:** staging `app_feedback/` (the clustering suggestion: built as post241);
   the unified agent's (2 items, answered in chat 2026-12-09). Neither page has a reply
   field; staging has no feedback admins (D9).
@@ -55,40 +54,47 @@ no wip branches.
 - **Testers' documents** (staging uploads, `/Workspace/Users/<me>/codegen/inputs/
   codegen-agent-staging/uploads`): mock only, /tmp, delete after. Tracker: `tools/tracker/`.
 - **Docs out:** the user manual = Workspace `code-gen-agent-documentation.docx`; decks =
-  Workspace `presentations/codegen_agent/` (`tools/deck/`); model comparisons =
+  Workspace `presentations/codegen_agent/` (`tools/deck/`); the weekly status report's CodeGen
+  lines: `tools/deck/wsr_codegen.py` (slide 6's "Demo Construction" CodeGen line `Text 37` is
+  not in its SLOTS - `swap_text.py` with an edits file, 2026-12-11); model comparisons =
   `docs/MODEL_COMPARISON.md`. Soham's daily update = "MM/DD/YYYY Updates:" (what he did
   TODAY) + "MM/DD/YYYY Action Items:" (the NEXT WORKING DAY; a Friday's are the Monday's),
   his voice, plain lines, HIS work only.
 
-**Decisions for Soham (the Friday list, 2026-12-04, updated 2026-12-09; /handoff replaces it
-each Friday).** Each: what - my recommendation - age. Older than two weeks: re-ask or drop.
-- D1 Re-ask Lokesh: the Abbreviation List v28 + standards docs (item 5) - re-ask once, else
-  drop - 26 days.
-- D6 DL-006 (item 6): ask ACFC abfss vs a UC volume - recommend ASK (with Lokesh's two) - 3+ weeks.
-- D7 Lokesh's two confirmations (item -9) - re-send with D1 / D6 as one message - 16 days.
-- D8 Testers' re-runs of post217-221 + post233 (item -8) - one nudge - 16 days.
-- D9 Feedback admins (item -4): the addresses for `feedback_admins.txt` - 16 days.
+**Decisions for Soham (the Friday list, 2026-12-11; /handoff replaces it each Friday).**
+Each: what - my recommendation - age. Older than two weeks: re-ask or drop (Soham's call).
+- D14 Tell Arjun `main` = 79d4a41 (post252) so he refreshes (item -18) - YES, today - 0 days.
+- D9 Feedback admins on staging: now also who sees everyone's Usage there (staging
+  has no `ACFC_USAGE_ADMINS`) - recommend your own address in `feedback_admins.txt` (state
+  root, never git) - 3+ weeks: re-ask or drop.
+- D1 / D6 / D7 Lokesh: the Abbreviation List v28 (item 5), abfss vs a UC volume (item 6),
+  the two framework confirmations (item -9) - recommend ONE re-send with all three, else
+  drop D1 - 4 weeks / 4+ weeks / 18 days.
+- D8 Testers' re-runs of post217-221 + post233 (item -8) - recommend one last nudge, then
+  drop - 17 days.
 - D10 PY-006 on pair_12 (item 8), NO_OF_CYCLE_PER_DAY "1" on pairs 11 / 12 (item 11) -
-  recommend LEAVE AS IS until a tester reports it - 3+ weeks.
-- D12 `codingapp` deploy (item 12) - recommend at the next quiet session end.
-- D13 DECIDED 2026-12-09: the multi-STTM combined set is named after the FRD.
-- DONE 2026-12-09: D2 (post240), D3 Phase 0 / D4(c)(d) / D5 (post242 / 243), D11 (dev stopped).
-- Not Soham's: the DAB files (Rama, item -12); the unified agent's refresh (Arjun, item -16).
+  recommend DROP (leave as is until a tester reports it) - 4+ weeks.
+- D12 `codingapp` deploy (item 12) - recommend at the next quiet session end - 2+ weeks.
+- D15 Send the two drafted messages (items -17 / -14: two testers) - recommend send - 1 / 2 days.
+- Not Soham's: the DAB examples' access (service request; item -12); Aruna's multi-STTM set
+  and pair_20 re-run (items -15 / -16); Arjun's refresh (after D14).
 
 **Open, in order:**
--18. **CodeGen's Usage page (post252, 2026-12-11) - deployed: not yet.** Records start
-   at the first run on a deployed post252 (older runs are never counted). For the unified
-   agent: on `main` (staging, Soham's word), then Arjun's `refresh.py codegen`; it reads
-   `ACFC_USAGE_ADMINS` itself, so no scoping patch. Soham's message to Arjun drafted in chat
-   2026-12-11. Seen on the local mock App (records, scoping, 390 px); not yet on a deployed App.
+-19. **The Generate page scrolls sideways ~8 px at 390 px** after a finished run with open
+   answers (a `code` element, seen on the local mock App 2026-12-11 by `ui_overflow.cjs`; not
+   post252's page) - mine, small: find the component (trace which one renders it first).
+-18. **CodeGen's Usage page (post252) - ON STAGING + dev (2026-12-11).** Records start at the
+   first run on post252 (older runs are never counted). Arjun (2026-12-11): it fits his
+   setup (his app sets `ACFC_USAGE_ADMINS`, the records land in his CodeGen outputs folder),
+   no home-page link wanted; he refreshes once told it is on `main` (D14). Next: after his
+   refresh, one run there -> it shows on `/codegen/usage`; on staging, the first real run's
+   record (counts only).
 -17. **Tell the staging tester of the 2026-12-10 GATE_FAIL** (spaced ColumnName cells) that
    post249's "(use underscores)" choice is on staging - Soham, by message (drafted 12-10).
--16. **The unified agent runs post247 (Arjun deployed it 2026-12-10;** health src_tree
-   ad44723a2ea8 = post247's `src` tree; main is post250 since 2026-12-10 - its next
-   `refresh.py codegen` brings post249 / 250). Aruna asked to rerun pair_20's
-   documents (Soham, 2026-12-10) - WAITING; on a failure: the run card's error line + time,
-   reproduce on her documents (mock, /tmp) first (Arjun's three message strings: §[H44]).
-   The post243 tree 84adb718ffcb is unexplained (`tools/check/tree_variants.py`).
+-16. **The unified agent runs post247** (src_tree ad44723a2ea8); main = post252 since
+   2026-12-11 - Arjun's next refresh brings post248-252 (D14). Aruna's rerun of pair_20's
+   documents - WAITING; on a failure: the run card's error line + time, reproduce on her
+   documents (mock, /tmp) first (§[H44]). The post243 tree 84adb718ffcb is unexplained.
 -15. **One FRD + several STTMs -> ONE IIG + ONE DDL (Aruna via Soham, 2026-12-09) - ON
    STAGING (post245+).** `docs/acfc/MULTI_STTM_DESIGN.md`. App: "More STTMs for this FRD";
    CLI: `extract-sttm --frd-feeds-elsewhere` per STTM, then `generate --sttm A --sttm B`. A
@@ -96,38 +102,27 @@ each Friday).** Each: what - my recommendation - age. Older than two weeks: re-a
    real FRD + STTMs set (Soham asks) -> Workspace `frd_sttm_pairs/pair_21` and a run.
 -14. **Tell the clustering submitter (staging Feedback fb_20261208_212829) it is built
    (post241)** - Soham, by message (text drafted 2026-12-09); the page has no reply field.
--12. **DAB for Workflow runs (Nikshit's request, 2026-12-02) - ASSESSED, NOT BUILT** (build on
-   Soham's / the framework owner's written yes). **2026-12-03, Rama:** the bundle YAML holds
-   the permissions - no whole bundle; a downloadable per-feed template listed as "DAB
-   config". Proposed: `<FEED>_DAB_job.yml`, Workflow runs only, job name + project /
-   process_name from the feed, the rest cited constants / `${var.*}`. NEXT: the location of
-   the files Rama sent Soham + Soham's written yes (CLAUDE_HISTORY §[H37]). Shape + workspace
-   facts: state `codegen-state/notes/` (client terms). Likely ~1 version: a job-file
-   template + a parse / shape gate check; generated only when the orchestrator is
-   workflow. `environments/*.yaml` take no host / run_as keys (extra=forbid) - add with it.
+-12. **DAB for Workflow runs (Nikshit, 2026-12-02) - ASSESSED, NOT BUILT** (on Soham's / the
+   framework owner's written yes; design §[H37]): a per-feed `<FEED>_DAB_job.yml` template
+   (Workflow runs only; the bundle YAML's permissions stay ACFC's). NEXT: access to the DAB
+   examples (service request, 2026-12-11 WSR) + the written yes. Facts: state
+   `codegen-state/notes/`. `environments/*.yaml` take no host / run_as keys yet.
 -9. **Two confirmations for Lokesh** (the 2026-11-23 review): (1) does the framework expect
    the standard reject table in our DDL (post212 #18) or create it itself; (2)
    MandatoryColumnCheckRule (post214) beside NullCheckRule or instead. Revert lines in
    BUG_FIX_LOG post214 / post212.
--8. **post217-post221 testers' re-runs** (on staging since 2026-11-23 / 24) - waiting on the
-   first tester's reply (CLAUDE_HISTORY "Retired RESTART.md block (2026-12-03)").
--13. **The pair_18 tester's re-run** of post235 / 236 on staging - waiting.
+-8. **Testers' re-runs, waiting:** post217-221 (on staging since 2026-11-23 / 24; the first
+   tester - CLAUDE_HISTORY "Retired RESTART.md block (2026-12-03)"); pair_18's of post235 / 236.
 -5. The 2026-11-23 review's leftover: fold the two archive label lists and post196 / 197's
    passes into READER_GENERALIZATION Phase 1.
--4. **Feedback admins on staging:** `feedback_admins.txt` in the staging state root (D9).
 -3. **The first tester (post214):** her 'STDdelta' vs our 'STDDelta'; the NullCheckRule overlap.
 1. **The health review (2026-11-18):** (a) (c) (d) DONE; (e) merging `discover.header_key`
    and `frd_docx.label_key` CHANGES what FRD labels match - a pair-checked version, LATER.
-2. **READER_GENERALIZATION (`docs/acfc/READER_GENERALIZATION.md`):** Phase 0 COMPLETE
-   (`tests/shape_corpus.py`, 27 replicas; MISSING = post174, no document shape - §[H44]).
-   **Phase 1 DONE (post251, 2026-12-10):** `codegen.statements` (not on the run path) +
-   `tools/check/statements.py` + `tools/check/reach/statement_coverage.py`; the corpus exit
-   test pins 9 derived values; 20 real pairs 99% found (150 missing, mostly derived /
-   normalised values). Next: Phase 2 (shadow resolver:
-   field vocabulary in config + one binding + one conflict policy -> a second contract,
-   diffed field by field on the 12-pair check) - its first step is the field vocabulary
-   for the single-value FRD fields (format, delimiter, frequency, strategy). Changes no
-   output until Phase 3.
+2. **READER_GENERALIZATION (`docs/acfc/READER_GENERALIZATION.md`):** Phase 0 (27 replicas)
+   and Phase 1 (post251: `codegen.statements`, off the run path; 20 pairs 99% found) DONE -
+   §[H44]. Next: Phase 2, a shadow resolver (field vocabulary in config + one binding + one
+   conflict policy -> a second contract diffed field by field on the pair check), first the
+   single-value FRD fields (format, delimiter, frequency, strategy). No output change until Phase 3.
 3. **Tracker:** #12 / #9 / #10 BUILT (post243 - tell the tracker); #14 (a DataTypeCastRule -
    reverses post171), #16 (no grand master for a Workflow run - changes post166), #3 (stage
    TBLPROPERTIES - Lokesh), #2 external tables (item 7) wait on ACFC.
@@ -142,7 +137,8 @@ each Friday).** Each: what - my recommendation - age. Older than two weeks: re-a
 9. **DECIDED, do not re-raise:** the standard TBLPROPERTIES stay as post185 has them; the
    Naming Standards win for grand master names; pair_12 is a Workflow (WF_). Still open:
    reuse an existing grand master? + the NSP / HVR / DLK-vs-HDS questions (H23 draft).
-10. **TDD training** (Venu): two TDDs in `rfc_samples`; training material only.
+10. **TDD training** (Venu): two TDDs in `rfc_samples`; training material only. Model
+   comparisons: `docs/MODEL_COMPARISON.md` - stay on Opus (the vendor rule).
 11. **A second standard table per stage table** (the 820 pair); rows 3 / 4 of the
    delegation workbook (need the EXPLAIN-only rule changed); NO_OF_CYCLE_PER_DAY "1" on
    pairs 11 / 12 - Soham's calls.
@@ -151,7 +147,6 @@ each Friday).** Each: what - my recommendation - age. Older than two weeks: re-a
    the Apps stop / start schedule.
 14. **AGENTS.md is ~330 lines** (target ~200): move procedures to skills / `.claude/rules/`
    in a quiet session.
-15. **Model comparisons:** `docs/MODEL_COMPARISON.md` - stay on Opus (the vendor rule).
 
 ## Recipes (tracked since 2026-11-10 - `tools/check/`, `/tmp` holds only copies)
 

@@ -8,6 +8,13 @@ being current, move it to `docs/CLAUDE_HISTORY.md` (rules still in force go to
 
 **Who uses the agent: a data engineer, not a BSA** (AGENTS.md "Purpose").
 
+**2026-12-14 (this session):** feature = **post253** (the 390 px fix, CSS only; NOT deployed -
+staging / dev still post252) + `dev_bootstrap.sh`'s apt index under `/tmp/apt` (the image's
+went stale; Chromium now installs from cold). `npx` is missing here: `node
+node_modules/typescript/bin/tsc -b` / `node node_modules/vitest/vitest.mjs run`. Arjun's
+"dashboard" = the unified agent App's `/codegen/usage` page (the Workspace folder holds its
+code, no dashboard object); behind sign-in, so a browser check is Soham's.
+
 **First check:** after a reset: `~/bootstrap` (clones `feature/multi-table`), then the
 OAuth login (recipe below: Claude starts it IN THE BACKGROUND, Soham pastes back the
 `localhost:8020` URL at once). A restored checkout comes back on `main`: read RESTART AFTER
@@ -80,9 +87,9 @@ Each: what - my recommendation - age. Older than two weeks: re-ask or drop (Soha
   and pair_20 re-run (items -15 / -16); Arjun's refresh.
 
 **Open, in order:**
--19. **The Generate page scrolls sideways ~8 px at 390 px** after a finished run with open
-   answers (a `code` element, seen on the local mock App 2026-12-11 by `ui_overflow.cjs`; not
-   post252's page) - mine, small: find the component (trace which one renders it first).
+-19. **DONE post253 (2026-12-14, not deployed): no sideways scroll at 390 px** - Generate
+   (hint-list `<code>` keys wrap) + Results with folds open (feed-card grid floor, found the
+   same day); BUG_FIX_LOG post253. Next: ship to dev / staging on Soham's word.
 -18. **CodeGen's Usage page (post252) - ON STAGING + dev (2026-12-11).** Records start at the
    first run on post252 (older runs are never counted). Arjun (2026-12-11): it fits his
    setup (his app sets `ACFC_USAGE_ADMINS`, the records land in his CodeGen outputs folder),

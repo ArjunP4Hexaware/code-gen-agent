@@ -4,6 +4,18 @@ What each version marker changes for a run inside ACFC. Newest first. Values tha
 must not enter git (storage account, containers, notebook names, status sets) are
 named by field only — see `docs/acfc/OVERLAY_FIELDS.md`.
 
+## 0.5.8.post253 — 2026-12-14 (no sideways scroll at 390 px)
+
+No generate-path change. Two pages scrolled sideways on a 390 px screen: the Generate page
+after a run that finished with open answers (a long item key in a hint list could not
+wrap) and the Results page with its folds open (the feed-card grid's 340 px column floor).
+`styles.css`: hint-list `<code>` wraps; the grid column is `min(340px, 100%)`. All four
+pages fit at 390 px, folds closed and open (`tools/check/ui_overflow.cjs`, local mock App).
+Tests: `narrowScreen.test.ts` (2). Also on the branch (no version): `dev_bootstrap.sh`
+refreshes a user-owned apt index under `/tmp/apt` (the image's went stale: Chromium's
+libraries 404'd). Pair check not run: generated output can't move. Suites `.venv` 3102 / `.venv-d1` 2703, frontend 314, ruff clean.
+Deployed: not yet.
+
 ## 0.5.8.post252 — 2026-12-11 (the Usage page: one record per run)
 
 No generate-path change. Each run the App starts (Generate, or a re-run with answers)

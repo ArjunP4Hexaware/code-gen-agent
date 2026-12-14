@@ -55,7 +55,7 @@ number.
   `styles.css`; the browser check (`ui_overflow.cjs`) is the proof of the fix itself.
 - **Verified:** suites `.venv` 3102 / `.venv-d1` 2703, frontend 314 + tsc, ruff; dev / staging not yet.
 - **Revert:** the two `styles.css` rules + the test file, then `npm run build`.
-- **Deployed:** not yet
+- **Deployed:** staging 8ad2fb6 (main) 2026-12-14 (with post254 / 255); dev not yet
 
 ---
 

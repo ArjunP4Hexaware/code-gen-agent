@@ -17,7 +17,7 @@ no card, never a failed run. Switch `demo.layout_left_empty_prompt` (on). Soham'
 2026-12-14 ("refined questions are more nice than a wall of questions"). Tests:
 `test_left_empty_prompt_post255.py` (9), `test_remote_run_e2e` (the remote record),
 `LeftEmptyPrompt.test.tsx` (4). Local mock App: the card, 390 px, both buttons. Pair check
-not run: the harness never runs this code. Suites `.venv` 3144 / `.venv-d1` 2736 (the new module skips there: no fastapi), frontend 318, ruff clean. Deployed: not yet.
+not run: the harness never runs this code. Suites `.venv` 3144 / `.venv-d1` 2736 (the new module skips there: no fastapi), frontend 318, ruff clean. Deployed: staging 8ad2fb6 (main) 2026-12-14; dev not yet (stopped).
 
 ## 0.5.8.post254 — 2026-12-14 (READER_GENERALIZATION Phase 2 step 1: the shadow resolver)
 
@@ -33,7 +33,7 @@ today's FRD reader skips; 2 FRD conflicts; 13 unbound section-wide cells on mult
 (docs/acfc/READER_GENERALIZATION.md §5b, decisions 4-5). Tests: `test_shadow.py` (33);
 `test_statement_coverage`'s import guard now allows exactly `shadow.py`. 20-pair check post253
 vs post254 (d0019ca): same outcomes (8 / 10 / 2), 434 / 434 files, build stamps + "Produced by"
-/ environment-path lines only. Suites `.venv` 3135 / `.venv-d1` 2736, ruff clean. Deployed: not yet.
+/ environment-path lines only. Suites `.venv` 3135 / `.venv-d1` 2736, ruff clean. Deployed: staging 8ad2fb6 (main) 2026-12-14; dev not yet (stopped).
 
 ## 0.5.8.post253 — 2026-12-14 (no sideways scroll at 390 px)
 
@@ -45,7 +45,7 @@ pages fit at 390 px, folds closed and open (`tools/check/ui_overflow.cjs`, local
 Tests: `narrowScreen.test.ts` (2). Also on the branch (no version): `dev_bootstrap.sh`
 refreshes a user-owned apt index under `/tmp/apt` (the image's went stale: Chromium's
 libraries 404'd). Pair check not run: generated output can't move. Suites `.venv` 3102 / `.venv-d1` 2703, frontend 314, ruff clean.
-Deployed: not yet.
+Deployed: staging 8ad2fb6 (main) 2026-12-14; dev not yet (stopped).
 
 ## 0.5.8.post252 — 2026-12-11 (the Usage page: one record per run)
 
@@ -79,7 +79,7 @@ dff29aa): every stated value found, 9 derived values pinned with their reason. 2
 pairs: 48557 / 48707 contract values found (99%; 150 missing, mostly values the reader
 derives or normalises - Phase 2's job). 20-pair check vs post250: same outcomes, 434 / 434
 files, only build stamps and the "Produced by" path lines. Suites `.venv` 3087 /
-`.venv-d1` 2703. Deployed: not yet.
+`.venv-d1` 2703. Deployed: with post252 - dev 43a86f9 and staging 79d4a41 (main), 2026-12-11.
 
 ## 0.5.8.post250 — 2026-12-10 (an App inline cell answer reaches the extractor)
 

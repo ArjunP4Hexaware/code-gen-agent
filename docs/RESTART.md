@@ -4,31 +4,30 @@ Where the work is now. Update this file at the end of a session; when a block st
 being current, move it to `docs/CLAUDE_HISTORY.md` (rules still in force go to
 `AGENTS.md`, the rules file - `CLAUDE.md` until 2026-11-03). What each version did: `CHANGELOG_ACFC.md`.
 
-## Start here (2026-12-11 close - feature = staging = dev = post252; dev STOPPED)
+## Start here (2026-12-14 close - feature = staging = post255; dev = post252, STOPPED)
 
 **Who uses the agent: a data engineer, not a BSA** (AGENTS.md "Purpose").
 
-**2026-12-14 (this session), later:** feature = **post255** (post254 the shadow resolver, post255 the one-question card for what the last Proceed left empty - Soham's request); none deployed. The unified agent: Arjun refreshed it to post252 (src tree = main) and redeployed 18:52 UTC (Soham now a usage admin there); our OAuth token reaches its API (200) since Soham's access; a test run there (live App, 0 model calls) left 1 usage record. Earlier: feature = **post253** (the 390 px fix, CSS only; NOT deployed -
-staging / dev still post252) + `dev_bootstrap.sh`'s apt index under `/tmp/apt` (the image's
-went stale; Chromium now installs from cold). `npx` is missing here: `node
-node_modules/typescript/bin/tsc -b` / `node node_modules/vitest/vitest.mjs run`. Arjun's
-"dashboard" = the unified agent App's `/codegen/usage` page (the Workspace folder holds its
-code, no dashboard object); behind sign-in, so a browser check is Soham's.
-
-**First check:** after a reset: `~/bootstrap` (clones `feature/multi-table`), then the
+**First check:** after a reset: `~/bootstrap` (clones `feature/multi-table`; since ea2617c
+it refreshes its own apt index under `/tmp/apt`, so Chromium installs from cold), then the
 OAuth login (recipe below: Claude starts it IN THE BACKGROUND, Soham pastes back the
 `localhost:8020` URL at once). A restored checkout comes back on `main`: read RESTART AFTER
-the bootstrap. `git fetch` - `origin/feature/multi-table` = **post252** + docs (2026-12-11: the
-Usage page); no wip branches.
-- **staging `codegen-agent-staging` = post252** (main 79d4a41, 2026-12-11, the identical-tree
-  merge of feature 43a86f9; health 0.5.8.post252, smoke green, `/usage` 200, `/api/usage` 0
-  runs). **dev `codegen-agent` = post252** (43a86f9, 2026-12-11, smoke green; started for the
-  ship, STOPPED after it on Soham's word - starting it bills compute; right after `apps start`
-  the API needs ~1 min before `ship.sh` sees it).
-- **What 2026-12-11 did (CLAUDE_HISTORY §[H45]):** the WSR deck's CodeGen lines (Workspace
-  `AI_in_Engineering_ WSR_Dec 11.pptx`, slides 4 / 6); post252 the Usage page (one record
-  per run in the outputs role's `app_usage/`, `GET /api/usage`, `/usage`; the unified agent's
-  C26 rule built in). Suites 3102 / 2703, frontend 312.
+the bootstrap. `git fetch` - `origin/feature/multi-table` = **post255** + docs; no wip branches.
+`npx` is missing here: `node node_modules/typescript/bin/tsc -b` /
+`node node_modules/vitest/vitest.mjs run` (verify.sh does it right).
+- **staging `codegen-agent-staging` = post255** (main 8ad2fb6, 2026-12-14, the identical-tree
+  merge of feature; health 0.5.8.post255, smoke green). New for testers since post252: no
+  sideways scroll at 390 px (post253), the one-question card after a Proceed (post255);
+  post254 changes nothing they see.
+- **dev `codegen-agent` = post252** (43a86f9, 2026-12-11), STOPPED - starting it bills
+  compute (Soham's call); post253-255 never ran there.
+- **The unified agent** runs post252 (src tree = main 79d4a41; Arjun redeployed 2026-12-14
+  18:52 UTC). Our OAuth token (Soham's identity) now reaches its API (200) and Soham is a
+  usage admin there (scope "all"); its `/codegen/usage` page holds 1 run (our test run, a
+  LIVE App - its status `mode` reads mock, ui/AGENTS.md - 0 model calls, NEEDS_ANSWERS).
+- **What 2026-12-14 did (CLAUDE_HISTORY §[H46]):** the bootstrap fix, post253 (390 px),
+  post254 (READER_GENERALIZATION Phase 2 step 1, the shadow resolver; 20-pair table in the
+  doc's §5b), post255 (asked once), staging post255.
 - **Pair check = pairs 1-20** since 2026-12-09 (pair_19 / pair_20 = the unified agent's two
   Feedback pairs, Workspace `frd_sttm_pairs/` + READMEs). The 20-pair check (post249+): 8 PASS_WITH_OPEN_INPUTS, 10 NEEDS_ANSWERS, 2 FAIL (pair_03 /
   pair_11 moved GATE_FAIL -> NEEDS_ANSWERS on the column-name choice).
@@ -257,11 +256,11 @@ With the App bootstrap patch deployed (State 2026-11-04), the routine is:
 Without the patch: clone, then `scripts/dev_bootstrap.sh` (idempotent; `--no-d1` /
 `--no-browser` / `--no-hooks`), `databricks aitools install`, delete the MLflow Stop hook.
 The manual recipe stays here for when it fails.
-- **Chromium step stops on a 404** (2026-11-30: a stale apt index): `apt-get update` into
-  a private dir (`-o Dir::State::Lists=/tmp/apt/lists -o Dir::Cache=/tmp/apt/cache`),
-  `apt-get download` the libs with the same options into /tmp/pwdebs, `dpkg -x` each
-  into /tmp/pwlibs, then re-run `scripts/dev_bootstrap.sh` (`set -e` skipped the hooks
-  and the branch switch after the failed step).
+- **Chromium step stops on a 404** (2026-11-30, 2026-12-14: the image's apt index goes
+  stale): automatic since ea2617c (2026-12-14) - `dev_bootstrap.sh` points `APT_CONFIG` at a
+  user-owned index under `/tmp/apt` and refreshes it once per reset. If it still 404s:
+  `rm -rf /tmp/apt` and re-run `scripts/dev_bootstrap.sh` (`set -e` skips the hooks and the
+  branch switch after a failed step).
 
 - **Venvs** via uv (pip's isolated pyspark build failed 2026-10-23):
   - `uv venv --python 3.12 .venv && uv pip install --python .venv/bin/python -e

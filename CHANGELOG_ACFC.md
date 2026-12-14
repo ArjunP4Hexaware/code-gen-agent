@@ -4,6 +4,22 @@ What each version marker changes for a run inside ACFC. Newest first. Values tha
 must not enter git (storage account, containers, notebook names, status sets) are
 named by field only — see `docs/acfc/OVERLAY_FIELDS.md`.
 
+## 0.5.8.post254 — 2026-12-14 (READER_GENERALIZATION Phase 2 step 1: the shadow resolver)
+
+No generate-path change: nothing on the run path imports it (a test pins that). `codegen.shadow`
+reads the FRD's statements (Phase 1) into a second set of values for file format, delimiter
+and frequency - fields as config vocabulary (`shadow_reader`: each field's value type + the
+config paths of today's own label lists), one scope-to-feed binding (evidence, never
+elimination), one conflict policy (disagreement = a conflict, never a pick); each type read
+by the run path's own reader. `tools/check/reach/shadow_diff.py` compares it with today's FRD
+contract on the pair check's work dir (counts only, masked). 20 pairs: no case where today's
+FRD reader reads a value the shadow misses; 10 rows where the FRD states a cadence / format
+today's FRD reader skips; 2 FRD conflicts; 13 unbound section-wide cells on multi-feed FRDs
+(docs/acfc/READER_GENERALIZATION.md §5b, decisions 4-5). Tests: `test_shadow.py` (33);
+`test_statement_coverage`'s import guard now allows exactly `shadow.py`. 20-pair check post253
+vs post254 (d0019ca): same outcomes (8 / 10 / 2), 434 / 434 files, build stamps + "Produced by"
+/ environment-path lines only. Suites `.venv` 3135 / `.venv-d1` 2736, ruff clean. Deployed: not yet.
+
 ## 0.5.8.post253 — 2026-12-14 (no sideways scroll at 390 px)
 
 No generate-path change. Two pages scrolled sideways on a 390 px screen: the Generate page

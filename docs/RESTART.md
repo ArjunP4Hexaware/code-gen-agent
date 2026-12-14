@@ -126,10 +126,11 @@ Each: what - my recommendation - age. Older than two weeks: re-ask or drop (Soha
 1. **The health review (2026-11-18):** (a) (c) (d) DONE; (e) merging `discover.header_key`
    and `frd_docx.label_key` CHANGES what FRD labels match - a pair-checked version, LATER.
 2. **READER_GENERALIZATION (`docs/acfc/READER_GENERALIZATION.md`):** Phase 0 (27 replicas)
-   and Phase 1 (post251: `codegen.statements`, off the run path; 20 pairs 99% found) DONE -
-   §[H44]. Next: Phase 2, a shadow resolver (field vocabulary in config + one binding + one
-   conflict policy -> a second contract diffed field by field on the pair check), first the
-   single-value FRD fields (format, delimiter, frequency, strategy). No output change until Phase 3.
+   and Phase 1 (post251) DONE - §[H44]. **Phase 2 step 1 BUILT post254 (2026-12-14):** the
+   shadow for format / delimiter / frequency (`codegen.shadow`, off the run path; the doc's
+   §5b has the 20-pair table). No output moved (20-pair check). WAITING on Soham: decisions
+   4 (unbound section-wide cells) and 5 (strategy next, or cross-document) in §6; his review
+   of the "shadow reads more" rows before any Phase 3 cut-over. No output change until Phase 3.
 3. **Tracker:** #12 / #9 / #10 BUILT (post243 - tell the tracker); #14 (a DataTypeCastRule -
    reverses post171), #16 (no grand master for a Workflow run - changes post166), #3 (stage
    TBLPROPERTIES - Lokesh), #2 external tables (item 7) wait on ACFC.

@@ -125,6 +125,40 @@ with spaces removed - one change in the normaliser, checked with the 12-pair che
 3. **One pairing function** for file / sheet / table / requirement -> feed (Step C alone):
    the four variants in `layout/resolve.py` merge into one with the same rules.
 
+## 5b. Phase 2 step 1 - the shadow for format / delimiter / frequency (post254, 2026-12-14)
+
+`codegen.shadow` (off the run path) + `shadow_reader` in config (each field's value TYPE
+and the config paths of today's own label lists) + `tools/check/reach/shadow_diff.py`. Each
+type is read by the run path's reader for it: `gapfill.is_format_text`,
+`gapfill.delimiter_reading`, `metadata_template.frequency_token`. Binding: one feed = every
+scope; several = the one feed a scope's evidence names, else unbound. Conflicts are never
+picked. Corpus: the 5 FRD-side replicas agree except post176's model-located lines (pinned).
+
+Per field, 38 feed rows on 20 pairs (post254, `tools/check/reach/shadow_diff.py`; today's FRD
+reading counts as empty where today flags the field `frd_unstated`):
+
+| field | agree | both empty | shadow reads more | today only | conflict | unbound | differ |
+|---|---|---|---|---|---|---|---|
+| delimiter   |  2 | 36 | 0 | 0 | 0 | 0 | 0 |
+| file_format | 13 |  2 | 3 | 9 | 2 | 9 | 0 |
+| frequency   |  4 | 21 | 5 | 2 | 0 | 4 | 2 |
+
+What each column is, from the cases read (labels, flags, config tokens only):
+- **today only** - none is a value today's FRD reader reads that the shadow misses: today's
+  format comes from the file extension (`format_from_extension`, cross-document - a later
+  step), or from another document / an answer, or is a value its type's reader refuses.
+- **shadow reads more** (8) + **differ** (2) - the FRD states a cadence / format today's FRD
+  reader skips (a multi-line Frequency cell - `frd_multiline`; a `File Format` row or
+  requirement-table `File Format:` / `File Frequency:` lines - pairs 1, 3, 4, 8, 9, 10). The
+  contract's value then came from another document; it agrees on 3, and on the rest it names
+  no cadence / a vaguer format than the FRD. These are where Phase 3 would change output.
+- **conflict** (pairs 8, 19) - the FRD states two different formats (two cells of one table;
+  an acceptance-criteria line vs the format row). Today keeps one silently.
+- **unbound** (pairs 10, 11, 14, 18, 20) - a section-wide cell on a multi-feed FRD names no
+  feed; today copies it to every derived feed. Decision 4 below.
+- Pointer cells (`frd_pointer`, pairs 5, 7, 11, 15, 16, 17): today and the shadow agree the
+  FRD states nothing there.
+
 ## 6. Decisions for Soham
 
 1. Go / no-go on the Phase 0-3 plan (Phase 0-1 change no output and are the oracle for
@@ -136,3 +170,10 @@ with spaces removed - one change in the normaliser, checked with the 12-pair che
 
 Rough size (my estimate, not measured): Phase 0 and 1 are days, not weeks; Phase 2-3 is the
 bulk and depends on how many fields differ in the shadow diff.
+4. (post254) **Unbound section-wide cells** on multi-feed FRDs: a scope naming no feed is a
+   DOCUMENT fact - apply it to every feed that has no statement of its own (what today's
+   reader does by copying), or keep it unbound (asked)? Recommend: apply it, a feed's own
+   statement winning - 13 rows on 5 pairs.
+5. (post254) **Next step:** strategy (per layer) in the shadow, or the cross-document step
+   (FRD + STTM + VDD statements under one precedence: `format_from_extension` is one) first?
+   Recommend: strategy first (FRD-only, like this step).

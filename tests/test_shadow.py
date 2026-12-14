@@ -120,9 +120,36 @@ def test_a_statement_states_a_field_by_its_last_label_and_type(config):
 
 
 @pytest.mark.parametrize("value", ["N/A", "TBD", "Refer to the mapping document",
-                                   "Monthly\nWeekly", "x" * 121, ""])
-def test_blank_pointer_multiline_and_sentence_values_state_nothing(value, config):
+                                   "Monthly " + "x" * 121, "", "Either weekly or monthly"])
+def test_blank_pointer_sentence_and_ambiguous_values_state_nothing(value, config):
     assert shadow.candidates([_st(["Frequency"], value)], config) == []
+
+
+def test_a_cadence_is_read_by_the_frequency_reader_lines_and_all(config):
+    """post210's ONE reader: the leading token wins, a cell's lines included; the
+    cadences compare by token ("Monthly" == "Monthly run")."""
+    found = shadow.candidates([_st(["Frequency"], "Monthly\nfiles on the 5th")], config)
+    assert [c.value for c in found] == ["Monthly\nfiles on the 5th"]
+    new = shadow.ShadowValue(0, "frequency", "value", found[0].value)
+    assert shadow.compare("Monthly run", new, config) == "equal"
+
+
+def test_formats_compare_by_the_format_words_they_name(config):
+    new = shadow.ShadowValue(0, "file_format", "value", "CSV")
+    assert shadow.compare(".csv", new, config) == "equal"
+    assert shadow.compare("txt", new, config) == "differ"
+
+
+def test_the_length_cap_is_per_line(config):
+    cell = "Monthly " + "x" * 100 + "\nfiles " + "y" * 100     # each line < the cap
+    assert [c.field for c in shadow.candidates([_st(["Frequency"], cell)], config)] == [
+        "frequency"]
+
+
+def test_a_format_cell_must_name_a_format_and_stay_one_line(config):
+    assert shadow.candidates([_st(["Object/data Format"], "csv\npipe")], config) == []
+    assert not shadow.reads_as("format", "File Data Ingestion", config)
+    assert shadow.reads_as("format", "Pipe delimited text", config)
 
 
 def test_a_delimiter_must_name_one_character(config):

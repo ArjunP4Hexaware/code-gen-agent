@@ -97,8 +97,9 @@ def field_labels(config) -> dict[str, set[str]]:
 class _Types:
     """One validator per value type; each returns the value or None (not this type).
     Each type is read by the reader the run path already uses for it (pipeline rules:
-    one reader per value type) - `resolve.gapfill.is_format_text` (format tokens) and
-    `resolve.gapfill.delimiter_reading` (the ONE character a value names)."""
+    one reader per value type) - `resolve.gapfill.is_format_text` (format tokens),
+    `resolve.gapfill.delimiter_reading` (the ONE character a value names) and
+    `metadata_template.frequency_token` (the ONE cadence a text names, post210)."""
 
     def __init__(self, config):
         frd = config.extractor.frd
@@ -108,10 +109,12 @@ class _Types:
         self.delimiter_words = dict(config.extractor.delimiter_words)
         self.max_chars = config.shadow_reader.max_value_chars
 
-    def _plain(self, value: str) -> str | None:
+    def _plain(self, value: str, lines_ok: bool = False) -> str | None:
         text = value.strip()
-        if not text or "\n" in text or len(text) > self.max_chars:
+        if not text or ("\n" in text and not lines_ok):
             return None
+        if any(len(line.strip()) > self.max_chars for line in text.splitlines()):
+            return None                      # a line that long is a sentence
         if _label_key(text) in self.blank:
             return None
         lowered = text.lower()
@@ -136,15 +139,44 @@ class _Types:
 
     def key(self, kind: str, text: str | None) -> str:
         """How two values of a type compare: a delimiter by the character it names
-        (pipeline rules: "compare delimiters as characters"), the rest case-folded."""
+        (pipeline rules: "compare delimiters as characters"), a cadence by its token, the
+        rest case-folded."""
         if kind == "delimiter":
             char = self.delimiter_char(text)
             if char is not None:
                 return char
+        if kind == "cadence":
+            token = self.cadence_token(text)
+            if token is not None:
+                return token
+        if kind == "format":
+            named = self.format_words(text)
+            if named:
+                return " ".join(named)
         return norm(text or "")
 
+    def format_words(self, text: str | None) -> list[str]:
+        """The ``extractor.frd.format_tokens`` a text names, sorted (".csv" == "CSV")."""
+        lowered = (text or "").lower()
+        return sorted({t.lower() for t in self.format_tokens if re.search(
+            r"(?<![a-z0-9])" + re.escape(t.lower()) + r"(?![a-z0-9])", lowered)})
+
+    @staticmethod
+    def cadence_token(text: str | None) -> str | None:
+        from codegen.metadata_template import frequency_token
+
+        return frequency_token(text) if text else None
+
     def cadence(self, value: str) -> str | None:
-        return self._plain(value)
+        """A cadence: a text (lines too - the reader takes the leading token) that names
+        ONE frequency token."""
+        text = self._plain(value, lines_ok=True)
+        return text if text is not None and self.cadence_token(text) is not None else None
+
+
+def reads_as(kind: str, text: str | None, config) -> bool:
+    """Whether a value is one of ``kind`` by the type's reader (blank / pointer = no)."""
+    return bool(text) and getattr(_Types(config), kind)(str(text)) is not None
 
 
 def candidates(statements: Iterable[Statement], config) -> list[Candidate]:

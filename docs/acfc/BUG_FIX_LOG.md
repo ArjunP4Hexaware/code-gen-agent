@@ -29,6 +29,36 @@ number.
 
 ---
 
+## 0.5.8.post253 — found 2026-12-11 (RESTART item -19) + 2026-12-14: two pages scroll sideways at 390 px
+
+- **Symptom:** at a 390 px screen width (the ui/AGENTS.md rule) the Generate page scrolled
+  sideways after a run that finished with open answers (398 / 390), and the Results page did
+  so once its folds were opened (420 / 390). No tester report - found by
+  `tools/check/ui_overflow.cjs`; the Results case is new (2026-12-14).
+- **Reproduced:** local mock App (`tools/check/serve_local.sh`), synthetic CV golden STTM,
+  post252: layout pause answered "proceed", run done with NEEDS_ANSWERS; the overflow check
+  on `/` and `/results` at 390 px.
+- **Root cause:** (1) `ui/frontend/src/styles.css` - nothing let a `<code>` item key wrap
+  inside a hint list (`ul.hint`, rendered by `components/InputsNeededBanner.tsx` inside the
+  answers card): a long unbroken key ran past the screen. (2) `styles.css :: .card-grid` -
+  `minmax(340px, 1fr)`: the column floor is wider than the ~358 px the grid gets at 390 px, so
+  each feed card (`pages/Dashboard.tsx`) overflowed. Traced by each overflowing element's
+  ancestor chain in the browser.
+- **Change:** `styles.css`: `ul.hint code { overflow-wrap: anywhere; }`; `.card-grid` column
+  `minmax(min(340px, 100%), 1fr)`. `dist` rebuilt.
+- **Reach:** UI only - no generate-path file changed, so the pair check was not run.
+  Pages: `/`, `/results`, `/feedback`, `/usage` all 390 / 390 after, folds closed and open.
+- **Side effects:** none seen; wider screens keep the 340 px floor (`min` picks it).
+- **Unchanged:** the components (no markup change); other `<code>` elements outside hint
+  lists (none overflowed).
+- **Tests:** `ui/frontend/src/narrowScreen.test.ts` (2) - both fail with the post252
+  `styles.css`; the browser check (`ui_overflow.cjs`) is the proof of the fix itself.
+- **Verified:** suites `.venv` 3102 / `.venv-d1` 2703, frontend 314 + tsc, ruff; dev / staging not yet.
+- **Revert:** the two `styles.css` rules + the test file, then `npm run build`.
+- **Deployed:** not yet
+
+---
+
 ## 0.5.8.post250 — found 2026-12-10 (building post249): an App inline answer to an STTM cell question never reached the extractor
 
 - **Symptom:** in the App, answering one STTM row's cell question (post74's blank stage

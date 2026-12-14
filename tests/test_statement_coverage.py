@@ -114,11 +114,13 @@ def test_norm_folds_case_and_whitespace_only():
 
 
 def test_the_extractor_is_not_on_the_run_path():
-    """Phase 1 changes no output: nothing under src/ imports codegen.statements."""
+    """Phase 1 changes no output: nothing under src/ imports codegen.statements but the
+    Phase 2 shadow (post254), itself off the run path (tests/test_shadow.py pins that
+    nothing imports codegen.shadow)."""
     src = Path(cov.REPO / "src" / "codegen")
-    users = [p for p in src.rglob("*.py") if p.name != "statements.py"
+    users = [p.name for p in src.rglob("*.py") if p.name != "statements.py"
              and "codegen.statements" in p.read_text(encoding="utf-8")]
-    assert users == []
+    assert users == ["shadow.py"]
 
 
 def test_the_corpus_totals_are_reported(tmp_path):

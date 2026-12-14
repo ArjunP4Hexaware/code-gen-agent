@@ -232,6 +232,12 @@ def _held_back_run(remote_pairs, before_start=None):
     status = runner.status()
     assert [i["key"] for i in status["needs_answers"]] == keys
     assert status["error"] is None
+    import json
+
+    # post255: what the Proceed left empty reaches the REMOTE state role (an App restart
+    # still asks once on these documents)
+    left = json.loads(fake.ws.files[f"{SHARED}/state/layout_left_empty.json"])
+    assert list(left.values()) == [sorted(f"sttm:{k}" for k in keys)]
     # post252: only the run's usage record reaches the outputs role - never its files
     records = [p for p in fake.vol.files if p.startswith(f"{VOLUME}/app_usage/")]
     assert len(records) == 1, records

@@ -18,3 +18,8 @@ copies after (`tools/check/robustness/run.sh cleanup`).
   reader wrote (a harness work dir: `pair_check.sh run` keeps `$RP/work_new`) looked up
   among the statements of the pair's FRD + STTM (`codegen.statements`), summed per
   contract field (exact / labelled / contained / missing), every line masked. 2026-12-10.
+- `shadow_diff.py` - READER_GENERALIZATION Phase 2: the shadow resolver (`codegen.shadow`) vs
+  today's FRD contract (a harness work dir, as above), per field: equal / both_none / differ /
+  old_only (by origin) / shadow_only (does the other document agree) / conflict / unbound;
+  `--detail` adds today's label + flags and the shadow's label paths per difference, masked,
+  never a value. 2026-12-14 (post254).

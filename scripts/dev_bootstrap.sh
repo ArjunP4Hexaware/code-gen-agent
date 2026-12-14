@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Rebuild this repo's dev environment after a container reset (2026-10-23):
-# the two venvs (.venv with the deck extra), the deck fonts, the headless Chromium for browser checks, the git hooks, the
+# the two venvs (.venv with the deck extra), a fresh apt index under /tmp, the deck fonts, the headless Chromium for browser checks, the git hooks, the
 # work branch (from a clean main) and the git push login. Idempotent: every step checks before it acts, so a re-run
 # on a working container only verifies. The recipe it automates is
 # docs/RESTART.md "After a container reset".
@@ -58,6 +58,18 @@ venv() {   # <dir> <extras> [constraints]
 command -v uv >/dev/null || { echo "uv is required (https://docs.astral.sh/uv/)" >&2; exit 1; }
 venv .venv "dev,ui,live,databricks,deck"
 [ "$DO_D1" = 1 ] && venv .venv-d1 "dev,databricks" constraints/acfc_d1.txt
+
+# -- apt index: the image's index goes stale (2026-12-14: libasound2 / libdbus-1-3 -> 404) and is
+# root-owned, so `apt-get download` below reads a user-owned index under /tmp, refreshed once per reset.
+if [ -z "${APT_CONFIG:-}" ]; then
+    APT_DIR=/tmp/apt
+    mkdir -p "$APT_DIR/lists/partial" "$APT_DIR/cache/archives/partial"
+    printf 'Dir::State::Lists "%s/lists";\nDir::Cache "%s/cache";\nDebug::NoLocking "true";\n' \
+        "$APT_DIR" "$APT_DIR" > "$APT_DIR/apt.conf"
+    export APT_CONFIG="$APT_DIR/apt.conf"
+    ls "$APT_DIR"/lists/*_Packages* >/dev/null 2>&1 || apt-get update -qq >/dev/null 2>&1 \
+        || echo "apt index refresh failed - apt-get download may 404" >&2
+fi
 
 # -- deck fonts: Carlito (Calibri metrics) for tools/deck/mock_render.py (2026-12-04) ----
 step "deck fonts"

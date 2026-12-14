@@ -253,7 +253,8 @@ as the Databricks App `codegen-agent` and through the container harness (`docs/R
   `ui` extra, pinned by `constraints/acfc_d1.txt` (pydantic 2.8.2 / openpyxl 3.1.2 /
   ruff 0.17.0 …; `docs/acfc/ENVIRONMENT_ACFC.md` §0). `model_*` pydantic fields need
   `protected_namespaces=()`; byte-pinned xlsx fixtures compare cell by cell when openpyxl
-  ≠ 3.1.5; fastapi-only tests `importorskip`. openpyxl 3.1.2 keeps a
+  ≠ 3.1.5; fastapi-only tests `importorskip`; a `ui/backend` module the runner (`demo.py`)
+  imports never imports fastapi - routes go in `main.py` (2026-12-11). openpyxl 3.1.2 keeps a
   `load_workbook(path)` file open — read workbooks on the generate path from bytes.
   Never `copy.deepcopy` an openpyxl workbook: it empties the style lists (`cell.font` ->
   IndexError; post238's first try failed ~280 tests) - copy by pickle.

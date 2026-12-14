@@ -1878,3 +1878,20 @@ hedis_consumption:
                  "numeric": "decimal", "float": "double", "real": "float", "money": "decimal(19,4)"}
   target_catalog: null
   target_schema: null
+
+# READER_GENERALIZATION Phase 2 (post254, docs/acfc/READER_GENERALIZATION.md §3 Step B):
+# the shadow resolver's fields - each value's TYPE and the config paths of the label lists
+# that state it (today's reader's own lists, never a copy). OFF the run path: only
+# codegen.shadow and tools/check/reach/shadow_diff.py read it; no output depends on it.
+shadow_reader:
+  max_value_chars: 120          # longer = a sentence, not a single value
+  fields:
+    file_format:
+      type: format
+      labels: [extractor.frd.labels.object_format, extractor.frd.cell_line_labels.file_format]
+    delimiter:
+      type: delimiter
+      labels: [extractor.frd.cell_line_labels.delimiter]
+    frequency:
+      type: cadence
+      labels: [extractor.frd.labels.frequency]

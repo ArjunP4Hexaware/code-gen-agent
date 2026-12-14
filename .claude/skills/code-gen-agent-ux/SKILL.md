@@ -521,6 +521,18 @@ tables bordered, code inline chips). "Loading report…" while pending.
 > the generated names / description text"), or "IIG: <note>" where the answer fills
 > none; no line where nothing was measured (`layout.hints.iig_uses`).
 
+> **post255: asked once, not again.** When EVERY open question of a pause (the layout
+> dialog or the before-generate one: environment values, delimiters, load strategies) was
+> left empty by the last "Proceed with unresolved" on the same documents (same CONTENT -
+> a renamed copy counts), the dialog shows ONE `.question-card` instead of the list
+> (`LeftEmptyPrompt`, `data-testid="left-empty-prompt"`): heading "Last time you ran these
+> documents, you left these N empty" ("this" for one), the questions' titles as a list,
+> the line "Keep them empty to go on as before: the cells stay blank and flagged in the
+> outputs. Or answer them now.", buttons **Keep them empty** (primary; = Proceed) and
+> **Answer them** (the normal list; reset at the next pause). A question not left empty
+> last time = the normal list. Status `layout_left_empty` (ids `<document>:<key>`);
+> switch `demo.layout_left_empty_prompt`.
+
 ONE full-width card. Page head: `h1` "Generate a pipeline", subtitle
 "Choose the documents, pick the output, generate. Every run ends on the
 dashboard with its human review queue." A red error banner above the card

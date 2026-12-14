@@ -4,6 +4,49 @@ What each version marker changes for a run inside ACFC. Newest first. Values tha
 must not enter git (storage account, containers, notebook names, status sets) are
 named by field only — see `docs/acfc/OVERLAY_FIELDS.md`.
 
+## 0.5.8.post255 — 2026-12-14 (asked once about what the last Proceed left empty)
+
+No generate-path change (App UI only). A run whose open questions - the layout dialog or
+the before-generate one (environment values, delimiters, load strategies) - were ALL left
+empty by the last "Proceed with unresolved" on the same documents (by content) shows one
+card instead of the list: "Last time you ran these documents, you left these N empty",
+Keep them empty (= Proceed) / Answer them (the list). Remembered per pair in memory and in
+the state role's `layout_left_empty.json` (remote roles: survives a restart); each pause
+updates only its own questions; answering forgets them; documents that cannot be read =
+no card, never a failed run. Switch `demo.layout_left_empty_prompt` (on). Soham's request,
+2026-12-14 ("refined questions are more nice than a wall of questions"). Tests:
+`test_left_empty_prompt_post255.py` (9), `test_remote_run_e2e` (the remote record),
+`LeftEmptyPrompt.test.tsx` (4). Local mock App: the card, 390 px, both buttons. Pair check
+not run: the harness never runs this code. Suites `.venv` 3144 / `.venv-d1` 2736 (the new module skips there: no fastapi), frontend 318, ruff clean. Deployed: not yet.
+
+## 0.5.8.post254 — 2026-12-14 (READER_GENERALIZATION Phase 2 step 1: the shadow resolver)
+
+No generate-path change: nothing on the run path imports it (a test pins that). `codegen.shadow`
+reads the FRD's statements (Phase 1) into a second set of values for file format, delimiter
+and frequency - fields as config vocabulary (`shadow_reader`: each field's value type + the
+config paths of today's own label lists), one scope-to-feed binding (evidence, never
+elimination), one conflict policy (disagreement = a conflict, never a pick); each type read
+by the run path's own reader. `tools/check/reach/shadow_diff.py` compares it with today's FRD
+contract on the pair check's work dir (counts only, masked). 20 pairs: no case where today's
+FRD reader reads a value the shadow misses; 10 rows where the FRD states a cadence / format
+today's FRD reader skips; 2 FRD conflicts; 13 unbound section-wide cells on multi-feed FRDs
+(docs/acfc/READER_GENERALIZATION.md §5b, decisions 4-5). Tests: `test_shadow.py` (33);
+`test_statement_coverage`'s import guard now allows exactly `shadow.py`. 20-pair check post253
+vs post254 (d0019ca): same outcomes (8 / 10 / 2), 434 / 434 files, build stamps + "Produced by"
+/ environment-path lines only. Suites `.venv` 3135 / `.venv-d1` 2736, ruff clean. Deployed: not yet.
+
+## 0.5.8.post253 — 2026-12-14 (no sideways scroll at 390 px)
+
+No generate-path change. Two pages scrolled sideways on a 390 px screen: the Generate page
+after a run that finished with open answers (a long item key in a hint list could not
+wrap) and the Results page with its folds open (the feed-card grid's 340 px column floor).
+`styles.css`: hint-list `<code>` wraps; the grid column is `min(340px, 100%)`. All four
+pages fit at 390 px, folds closed and open (`tools/check/ui_overflow.cjs`, local mock App).
+Tests: `narrowScreen.test.ts` (2). Also on the branch (no version): `dev_bootstrap.sh`
+refreshes a user-owned apt index under `/tmp/apt` (the image's went stale: Chromium's
+libraries 404'd). Pair check not run: generated output can't move. Suites `.venv` 3102 / `.venv-d1` 2703, frontend 314, ruff clean.
+Deployed: not yet.
+
 ## 0.5.8.post252 — 2026-12-11 (the Usage page: one record per run)
 
 No generate-path change. Each run the App starts (Generate, or a re-run with answers)
@@ -20,7 +63,8 @@ now). Found by the checks before the push: `usage.py` imported fastapi (the D1 v
 none) - the route moved to `main.py`; the record was written after the end state showed
 (a race) - now before it. Tests: `tests/test_usage_app.py` (15), `test_remote_run_e2e`
 extended, `UsagePage.test.tsx` (5). Pair check not run: generated output can't move.
-Suites `.venv` 3102 / `.venv-d1` 2703, frontend 312. Deployed: not yet.
+Suites `.venv` 3102 / `.venv-d1` 2703, frontend 312. Deployed: dev 43a86f9 2026-12-11 (then
+stopped); staging 79d4a41 (`main`) 2026-12-11 - health post252, smoke green, `/usage` 200.
 
 ## 0.5.8.post251 — 2026-12-10 (READER_GENERALIZATION Phase 1: the statement extractor, measuring only)
 

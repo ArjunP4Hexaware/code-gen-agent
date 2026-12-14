@@ -6665,3 +6665,84 @@ XML cut, so D4(d) lands as **post240** (re-bump after the rebase) and D5 as **po
   first Phase 0 / 1 docs carried that date; Soham: "today is 12/10/2026, it is Thursday" -
   the docs were corrected in the handoff commit (commit messages 357bd56 / edd81d5 keep
   it). Date a doc by Soham's day, not the container clock, when they differ.
+
+## §[H45] Session 2026-12-11: the WSR deck (Dec 11), CodeGen's Usage page (post252) on dev + staging
+
+- **The weekly status report** (Workspace `AI_in_Engineering_ WSR_Dec 11.pptx`, overwritten in
+  place; the original exported to /tmp first, deleted at the close): slide 4's CodeGen
+  panel (COMPLETED: post235-250 = 16 updates - one FRD + several STTMs -> one IIG + DDL,
+  ~2x faster loads; the testers' asks (clustering, Open in Databricks) + the unified agent's
+  crash fix, 20 pairs re-checked. IN PROGRESS: the DAB job config waiting on access; the
+  generic reader step 1 (99% of stated values on 20 pairs). NEXT: the time survey; testers'
+  re-runs + a real multi-STTM set + Lokesh's two confirmations), footer "Sep" -> "Dec 2026";
+  slide 6's three CodeGen lines (Demo Construction `Text 37` - not in `wsr_codegen.py`'s
+  SLOTS, done with `swap_text.py`; Action Items; Next steps). A colleague's name in last
+  week's text was dropped (client-facing text names no person). No renderer in the
+  container: fit judged by length against last week's lines.
+- **"Connect CodeGen's run records to Arjun's observability dashboard" (Soham):** it took
+  three clarifications ("the dashboard is inside the folder", "connect the run records",
+  "the observability one that tracks usage Arjun made recently"). The unified agent has a
+  Usage page PER AGENT, each built in the agent's own repo from its run records (STTM C54 /
+  unified C24, Code Review C40 / C25), scoped per user by the unified app (C26:
+  `ACFC_USAGE_ADMINS` see everyone's, anyone else their own - patches S4-S6 / R4-R6).
+  CodeGen recorded nothing a page could count (run_meta.json: no user / outcome / end /
+  cost; live_run_history: last N live runs, no user). **Soham's decisions (2026-12-11):**
+  build it in CodeGen; the C26 rule built in (no patch for Arjun); count from the ship on
+  (no guessed values for older runs).
+- **post252:** `ui/backend/usage.py` (record + report, STTM's report shape + scope /
+  counting_since), `GET /api/usage` in `main.py`, the runner's `_record_usage` (user from
+  `feedback.who` via run-live / rerun-with-answers), `/usage` page (`UsagePage.tsx`), a
+  sidebar item after Feedback (Arjun's C1-C3 anchors untouched). The record: counts and
+  kinds only, the error's TYPE, never a document name or message.
+  **Two bugs the full suites caught before the push** (each its own commit):
+  (2) `usage.py` imported fastapi and `demo.py` imports `usage.py` - the D1 venv (no `ui`
+  extra) could not import the runner (5 failed, 4 errors; `.venv` was green). The route
+  moved to `main.py`, feedback imported lazily. Rule added to AGENTS.md (`.venv-d1`).
+  (3) the record was written in `_run`'s `finally`, AFTER the end state was set: a poller
+  saw `needs_answers` and no record (`test_remote_run_e2e` failed once under `-n 4`, passed
+  alone). Now written just before each end state; a test pins "saved while still running"
+  (fails with the old placement).
+  Deployed: dev 43a86f9 (started for the ship - the OAuth profile was gone, re-login per
+  the recipe, first try - then stopped on Soham's word); staging = main 79d4a41
+  (identical-tree merge). Both: health post252, smoke green, `/usage` 200. Arjun's reply:
+  it fits; he refreshes once told it is on `main`; no home-page link.
+- **Process slips:** (a) a wait loop `until ! pgrep -f 'export-dir'` matched ITS OWN command
+  line and hung 10 minutes (the same trap `serve_local.sh` warns about for `pkill -f`):
+  wait on a file / an exit, never on `pgrep -f` of a word in your own command. (b) Exporting
+  the colleague's whole Workspace folder to find "the dashboard" before asking which one:
+  ask first when a request names a folder, not a file. (c) `git rev-parse --short A B C`
+  fails ("Needed a single revision") - it was chained before `ship.sh` with `&&`, so the
+  ship did not start (harmless; ran again separately). (d) The first RESTART line said
+  "pushed" before the push - corrected before it went out.
+
+### Retired RESTART.md block (2026-12-11)
+
+`git fetch` - `origin/feature/multi-table` = **post251** + docs (2026-12-10: post249 the
+column-name choice, post250 App cell answers - both on staging; post251 the
+statement extractor, measuring only, deployed: not yet);
+no wip branches.
+- **staging `codegen-agent-staging` = post250** (main 9d09b50, 2026-12-10, the identical-tree
+  merge of feature c9e4763; health 0.5.8.post250, smoke green). **dev `codegen-agent` =
+  post250** (c9e4763, 2026-12-10, smoke green), STOPPED after the ship (Soham's word;
+  starting it bills compute - right after `apps start` the API needs ~1 min before
+  `ship.sh` sees it). post251 (measuring only) needs no deploy.
+- **What 2026-12-10 shipped (CLAUDE_HISTORY §[H44]):** post248 the CLI's `--config` default
+  outside the checkout root; post249 STTM column names with spaces = one "(use
+  underscores)" choice before generating (was a GATE_FAIL); post250 the App's inline cell
+  answers reach the extractor; post251 `codegen.statements` (READER_GENERALIZATION Phase
+  1, not on the run path); the shape corpus complete (27 replicas). Suites 3087 / 2703.
+
+**Decisions for Soham (the Friday list, 2026-12-04, updated 2026-12-09; /handoff replaces it
+each Friday).** Each: what - my recommendation - age. Older than two weeks: re-ask or drop.
+- D1 Re-ask Lokesh: the Abbreviation List v28 + standards docs (item 5) - re-ask once, else
+  drop - 26 days.
+- D6 DL-006 (item 6): ask ACFC abfss vs a UC volume - recommend ASK (with Lokesh's two) - 3+ weeks.
+- D7 Lokesh's two confirmations (item -9) - re-send with D1 / D6 as one message - 16 days.
+- D8 Testers' re-runs of post217-221 + post233 (item -8) - one nudge - 16 days.
+- D9 Feedback admins (item -4): the addresses for `feedback_admins.txt` - 16 days.
+- D10 PY-006 on pair_12 (item 8), NO_OF_CYCLE_PER_DAY "1" on pairs 11 / 12 (item 11) -
+  recommend LEAVE AS IS until a tester reports it - 3+ weeks.
+- D12 `codingapp` deploy (item 12) - recommend at the next quiet session end.
+- D13 DECIDED 2026-12-09: the multi-STTM combined set is named after the FRD.
+- DONE 2026-12-09: D2 (post240), D3 Phase 0 / D4(c)(d) / D5 (post242 / 243), D11 (dev stopped).
+- Not Soham's: the DAB files (Rama, item -12); the unified agent's refresh (Arjun, item -16).

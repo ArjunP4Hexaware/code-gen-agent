@@ -982,6 +982,10 @@ class DemoConfig(BaseModel):
     # post67: the live-run confirm dialog shows ranges from the last N live
     # runs per conventions profile (ui/backend/run_history.py) — no constants.
     run_history_size: int = Field(default=10, gt=0)
+    # post255: a run whose open layout questions were ALL left empty by the last "Proceed
+    # with unresolved" on the same documents asks once (keep them empty / answer them)
+    # instead of listing them again. false = always the full list.
+    layout_left_empty_prompt: bool = True
     # post145: the new-pair layout cost the dialog states until a recorded run
     # measured one (then the measurement wins); None = the line says no figure
     new_pair_layout_estimate: NewPairLayoutEstimate | None = None
@@ -2732,6 +2736,30 @@ class CombinedConfig(BaseModel):
     object_ids: Literal["group", "run"] = "group"
 
 
+class ShadowFieldConfig(BaseModel):
+    """One field of the shadow resolver (READER_GENERALIZATION Phase 2 Step B, post254):
+    the TYPE of its value (one validator per type in codegen.shadow) and the label lists
+    that state it, named by their config path (``extractor.frd.labels.frequency``) - the
+    labels themselves live where today's reader reads them, never copied here."""
+
+    model_config = _MODEL_CONFIG
+
+    type: Literal["format", "delimiter", "cadence"]
+    labels: list[str] = Field(min_length=1)
+
+
+class ShadowReaderConfig(BaseModel):
+    """READER_GENERALIZATION Phase 2 (post254): the shadow resolver's field vocabulary.
+    Nothing on the run path reads it - the shadow builds a second set of values that
+    tools/check/reach/shadow_diff.py compares with today's reader."""
+
+    model_config = _MODEL_CONFIG
+
+    fields: dict[str, ShadowFieldConfig] = Field(default_factory=dict)
+    # a value longer than this is a sentence, not a single value (no field type takes it)
+    max_value_chars: int = Field(default=120, ge=1)
+
+
 class Config(BaseModel):
     model_config = _MODEL_CONFIG
 
@@ -2787,6 +2815,8 @@ class Config(BaseModel):
     edh_e2e: EdhE2eConfig = EdhE2eConfig()
     # Optional (post161): the HEDIS Stage -> Consumption STTM reader (family H4).
     hedis_consumption: HedisConsumptionConfig = HedisConsumptionConfig()
+    # Optional (post254): the shadow resolver's vocabulary (off the run path).
+    shadow_reader: ShadowReaderConfig = ShadowReaderConfig()
 
     @model_validator(mode="after")
     def _one_default_environment(self) -> Config:

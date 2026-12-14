@@ -8,7 +8,7 @@ being current, move it to `docs/CLAUDE_HISTORY.md` (rules still in force go to
 
 **Who uses the agent: a data engineer, not a BSA** (AGENTS.md "Purpose").
 
-**2026-12-14 (this session):** feature = **post253** (the 390 px fix, CSS only; NOT deployed -
+**2026-12-14 (this session), later:** feature = **post255** (post254 the shadow resolver, post255 the one-question card for what the last Proceed left empty - Soham's request); none deployed. The unified agent: Arjun refreshed it to post252 (src tree = main) and redeployed 18:52 UTC (Soham now a usage admin there); our OAuth token reaches its API (200) since Soham's access; a test run there (live App, 0 model calls) left 1 usage record. Earlier: feature = **post253** (the 390 px fix, CSS only; NOT deployed -
 staging / dev still post252) + `dev_bootstrap.sh`'s apt index under `/tmp/apt` (the image's
 went stale; Chromium now installs from cold). `npx` is missing here: `node
 node_modules/typescript/bin/tsc -b` / `node node_modules/vitest/vitest.mjs run`. Arjun's
@@ -90,16 +90,12 @@ Each: what - my recommendation - age. Older than two weeks: re-ask or drop (Soha
 -19. **DONE post253 (2026-12-14, not deployed): no sideways scroll at 390 px** - Generate
    (hint-list `<code>` keys wrap) + Results with folds open (feed-card grid floor, found the
    same day); BUG_FIX_LOG post253. Next: ship to dev / staging on Soham's word.
--18. **CodeGen's Usage page (post252) - ON STAGING + dev (2026-12-11).** Records start at the
-   first run on post252 (older runs are never counted). Arjun (2026-12-11): it fits his
-   setup (his app sets `ACFC_USAGE_ADMINS`, the records land in his CodeGen outputs folder),
-   no home-page link wanted; told it is on `main` 2026-12-11 - his refresh is next. Next: after his
-   refresh, one run there -> it shows on `/codegen/usage`; on staging, the first real run's
-   record (counts only).
+-18. **DONE 2026-12-14: CodeGen's Usage page works in the unified agent** - Arjun refreshed to
+   post252 (src tree = main), the page answers, a test run there left its record (1 run).
+   Still to see: staging's first real run's record (counts only).
 -17. **Tell the staging tester of the 2026-12-10 GATE_FAIL** (spaced ColumnName cells) that
    post249's "(use underscores)" choice is on staging - Soham, by message (drafted 12-10).
--16. **The unified agent runs post247** (src_tree ad44723a2ea8); main = post252 since
-   2026-12-11 - Arjun's next refresh brings post248-252 (he was told 2026-12-11). Aruna's rerun of pair_20's
+-16. **The unified agent runs post252 since 2026-12-14** (src tree = main 79d4a41). Aruna's rerun of pair_20's
    documents - WAITING; on a failure: the run card's error line + time, reproduce on her
    documents (mock, /tmp) first (§[H44]). The post243 tree 84adb718ffcb is unexplained.
 -15. **One FRD + several STTMs -> ONE IIG + ONE DDL (Aruna via Soham, 2026-12-09) - ON

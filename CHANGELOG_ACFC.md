@@ -4,6 +4,21 @@ What each version marker changes for a run inside ACFC. Newest first. Values tha
 must not enter git (storage account, containers, notebook names, status sets) are
 named by field only — see `docs/acfc/OVERLAY_FIELDS.md`.
 
+## 0.5.8.post255 — 2026-12-14 (asked once about what the last Proceed left empty)
+
+No generate-path change (App UI only). A run whose open questions - the layout dialog or
+the before-generate one (environment values, delimiters, load strategies) - were ALL left
+empty by the last "Proceed with unresolved" on the same documents (by content) shows one
+card instead of the list: "Last time you ran these documents, you left these N empty",
+Keep them empty (= Proceed) / Answer them (the list). Remembered per pair in memory and in
+the state role's `layout_left_empty.json` (remote roles: survives a restart); each pause
+updates only its own questions; answering forgets them; documents that cannot be read =
+no card, never a failed run. Switch `demo.layout_left_empty_prompt` (on). Soham's request,
+2026-12-14 ("refined questions are more nice than a wall of questions"). Tests:
+`test_left_empty_prompt_post255.py` (9), `test_remote_run_e2e` (the remote record),
+`LeftEmptyPrompt.test.tsx` (4). Local mock App: the card, 390 px, both buttons. Pair check
+not run: the harness never runs this code. Suites `.venv` 3144 / `.venv-d1` 2736 (the new module skips there: no fastapi), frontend 318, ruff clean. Deployed: not yet.
+
 ## 0.5.8.post254 — 2026-12-14 (READER_GENERALIZATION Phase 2 step 1: the shadow resolver)
 
 No generate-path change: nothing on the run path imports it (a test pins that). `codegen.shadow`

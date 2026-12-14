@@ -30,6 +30,7 @@ import { VocabularyCard } from "../components/VocabularyCard";
 import { fmtKb } from "../format";
 import { liveEstimate } from "../liveEstimate";
 import { runWillUse } from "../runLabels";
+import { LeftEmptyPrompt, leftEmptyAgain } from "../components/LeftEmptyPrompt";
 import {
   api,
   ApiError,
@@ -560,6 +561,8 @@ export function ModesPage({
   // (Chunk A: source | stage | standard), a table cell for an FRD field, a
   // value for a choice / layer / text question. Posted as {sttm, frd, vdd, gaps}.
   const [picks, setPicks] = useState<AnswerPicks>(emptyPicks());
+  // post255: "Answer them" on the left-empty prompt shows the full list (reset per pause)
+  const [answerLeftEmpty, setAnswerLeftEmpty] = useState(false);
   const preselectedRef = useRef<string | null>(null);
   useEffect(() => {
     // Pre-select each question's suggested candidate (still confirmed by the
@@ -571,6 +574,7 @@ export function ModesPage({
     const signature = qs.map((q) => q.key).join("\u0000");
     if (preselectedRef.current === signature) return;
     preselectedRef.current = signature;
+    setAnswerLeftEmpty(false);              // a new pause asks once again
     setPicks((prev) => mergePicks(suggestedPicks(qs), prev));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [status?.state, status?.layout_questions]);
@@ -1194,6 +1198,13 @@ export function ModesPage({
                   </ul>
                 </details>
               ) : null}
+              {/* post255: everything open was left empty last time - ask once */}
+              {leftEmptyAgain(status.layout_questions ?? [], status.layout_left_empty)
+                && !answerLeftEmpty ? (
+                <LeftEmptyPrompt questions={status.layout_questions ?? []}
+                                 onKeep={() => submitLayout(true)}
+                                 onAnswer={() => setAnswerLeftEmpty(true)} />
+              ) : (<>
               {/* P3 (post218): one card per feed (its FRD fields, its STTM sheet) */}
               {questionCards(status.layout_questions ?? []).map((card) => {
                 const qs = card.questions;
@@ -1269,6 +1280,7 @@ export function ModesPage({
                   </>
                 ) : null}
               </div>
+              </>)}
               {advising === "confirm" ? (
                 <div className="note-line info">
                   This makes one model call

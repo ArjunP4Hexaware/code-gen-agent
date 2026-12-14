@@ -375,6 +375,9 @@ export interface DemoStatus {
   // M2.5: the questions a paused run (state "needs_layout") waits on, and
   // the layout report (sources per role, rejections, cross-checks).
   layout_questions?: LayoutQuestion[];
+  // post255: the ids ("<document>:<key>") of the open questions the last "Proceed with
+  // unresolved" on these documents left empty - all of them, or [] (ask the full list)
+  layout_left_empty?: string[];
   layout_report?: Record<string, unknown> | null;
   layout_advice?: {
     provider: string;
@@ -942,6 +945,8 @@ export function normalizeStatus(raw: DemoStatus): DemoStatus {
     input_errors: r.input_errors ?? {},
     layout_questions: Array.isArray(r.layout_questions)
       ? r.layout_questions.map(normalizeQuestion) : [],
+    layout_left_empty: Array.isArray(r.layout_left_empty)
+      ? r.layout_left_empty.filter((x: unknown): x is string => typeof x === "string") : [],
     needs_answers: normalizeNeedsAnswers(r.needs_answers),
     needs_answers_inputs: r.needs_answers_inputs ?? null,
     needs_answers_stale: r.needs_answers_stale === true,

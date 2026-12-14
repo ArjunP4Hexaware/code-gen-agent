@@ -982,6 +982,10 @@ class DemoConfig(BaseModel):
     # post67: the live-run confirm dialog shows ranges from the last N live
     # runs per conventions profile (ui/backend/run_history.py) — no constants.
     run_history_size: int = Field(default=10, gt=0)
+    # post255: a run whose open layout questions were ALL left empty by the last "Proceed
+    # with unresolved" on the same documents asks once (keep them empty / answer them)
+    # instead of listing them again. false = always the full list.
+    layout_left_empty_prompt: bool = True
     # post145: the new-pair layout cost the dialog states until a recorded run
     # measured one (then the measurement wins); None = the line says no figure
     new_pair_layout_estimate: NewPairLayoutEstimate | None = None

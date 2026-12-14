@@ -12,6 +12,8 @@ the default out/ tree and never the tracked replay fixtures.
 
 from __future__ import annotations
 
+import contextlib
+import hashlib
 import json
 import logging
 import re
@@ -49,6 +51,10 @@ from ui.backend.service import provider_of as run_provider_of
 INDEX_PATH = STATE_DIR / INDEX_FILE
 SELECTION_FILE = "selection.json"
 SELECTION_PATH = STATE_DIR / SELECTION_FILE
+# post255: the layout questions a "Proceed with unresolved" left empty, per pair of
+# documents (their content sha256) - the next run of the same pair asks ONE question
+LEFT_EMPTY_FILE = "layout_left_empty.json"
+LEFT_EMPTY_PATH = STATE_DIR / LEFT_EMPTY_FILE
 
 
 def _codegen_source_line() -> str:
@@ -511,6 +517,11 @@ class DemoRunner:
         self._record_idle = threading.Event()
         self._record_idle.set()
         self._layout_answers: dict | None = None
+        # post255: pair key -> the question ids ("<document>:<key>") the last Proceed left
+        # empty (in memory; also in the state role's LEFT_EMPTY_FILE when it is remote)
+        self._left_empty: dict[str, list[str]] | None = None
+        self.layout_left_empty: list[str] = []
+        self._run_pair: str | None = None          # this run's documents (by content)
         self.stages: list[dict] = []
         self.error: str | None = None
         # Label of the most recent COMPLETED run, so the UI can restore its
@@ -2238,6 +2249,9 @@ class DemoRunner:
             # P3 (post218): each FRD question names what its answer fills in the IIG
             "layout_questions": [with_iig(q, self._store.config, self.iig_template)
                                  for q in self.layout_questions],
+            # post255: every open question was left empty by the last Proceed on these
+            # documents - the page asks once (keep them empty / answer them)
+            "layout_left_empty": list(self.layout_left_empty),
             "layout_report": self.layout_report,
             "layout_advice": self.layout_advice,
             "layout_fills": list(self.layout_fills),
@@ -2343,6 +2357,74 @@ class DemoRunner:
                                     "dialog, or wait for it to finish")
         self.layout_refresh = bool(enabled)
 
+    @staticmethod
+    def _question_id(q: dict) -> str:
+        return f"{q.get('document')}:{q.get('key')}"
+
+    @staticmethod
+    def _pair_key(*paths: Path | None) -> str | None:
+        """The documents' identity by CONTENT (a renamed copy is the same pair); None when
+        one cannot be read - the run then goes on without the one-question view, never
+        fails for it."""
+        digest = hashlib.sha256()
+        try:
+            for path in paths:
+                digest.update(hashlib.sha256(Path(path).read_bytes()).digest() if path
+                              else b"-")
+        except OSError:
+            return None
+        return digest.hexdigest()[:32]
+
+    def _left_empty_map(self) -> dict[str, list[str]]:
+        if self._left_empty is None:
+            self._left_empty = {}
+            from ui.backend import stores as ui_stores
+
+            if not ui_stores.state_is_default(self._store.config):
+                with contextlib.suppress(Exception):   # nothing recorded / unreadable: none
+                    path = ui_stores.state_file(self._store.config, LEFT_EMPTY_FILE,
+                                                LEFT_EMPTY_PATH)
+                    loaded = json.loads(path.read_text(encoding="utf-8"))
+                    self._left_empty = {k: list(v) for k, v in loaded.items()}
+        return self._left_empty
+
+    def _remember_left_empty(self, pair: str | None, asked: list[str],
+                             left: list[str]) -> None:
+        """A pause asked ``asked`` and ``left`` stayed empty: the pair's record becomes
+        (what it held minus what was asked now) + what is left now - each pause (layout,
+        before generating) updates only its own questions; an empty record is dropped."""
+        from ui.backend import stores as ui_stores
+
+        if pair is None:
+            return
+        known = self._left_empty_map()
+        before = set(known.get(pair, ()))
+        after = (before - set(asked)) | set(left)
+        if after == before:
+            return
+        if after:
+            known[pair] = sorted(after)
+        else:
+            known.pop(pair, None)
+        if ui_stores.state_is_default(self._store.config):
+            return
+        with contextlib.suppress(Exception):   # a failed write only costs the one-question view
+            path = ui_stores.state_local_path(self._store.config, LEFT_EMPTY_FILE,
+                                              LEFT_EMPTY_PATH)
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_text(json.dumps(known, indent=2, sort_keys=True) + "\n",
+                            encoding="utf-8", newline="\n")
+            ui_stores.push_state(self._store.config, LEFT_EMPTY_FILE)
+
+    def _left_empty_again(self, pair: str | None, questions: list[dict], config) -> list[str]:
+        """The questions' ids when EVERY open question was left empty by the last Proceed
+        on these documents (the page then asks one question); else [] (the full list)."""
+        if pair is None or not config.demo.layout_left_empty_prompt or not questions:
+            return []
+        ids = [self._question_id(q) for q in questions]
+        before = set(self._left_empty_map().get(pair, ()))
+        return ids if set(ids) <= before else []
+
     def _resolve_layout(self, workbook_path: Path, frd_path: Path, config,
                         vdd_path: Path | None = None):
         """cache -> synonyms -> model -> validate -> user, pausing the run in
@@ -2371,6 +2453,8 @@ class DemoRunner:
                                            "layout dialog")
         self._open_owed = []
         refresh, self.layout_refresh = self.layout_refresh, False        # one shot
+        pair = self._run_pair = self._pair_key(workbook_path, frd_path, vdd_path)
+        asked: set[str] = set()           # every layout question this run showed
         while True:
             if refresh:
                 self._stage("re-resolve layout", "cached layout profiles bypassed; the runtime "
@@ -2383,10 +2467,13 @@ class DemoRunner:
             self.layout_fills = list(result.gap_fills)
             self.last_answers = merge_answers(_empty_answers(), answers)
             if not result.questions:
+                self._remember_left_empty(pair, sorted(asked), [])   # answered: forget them
                 ui_stores.push_layout_cache(config)
                 return result
             self.layout_questions = [typed_frd_question(q.as_dict(), config)
                                      for q in result.questions]
+            asked |= {self._question_id(q) for q in self.layout_questions}
+            self.layout_left_empty = self._left_empty_again(pair, self.layout_questions, config)
             self.layout_advice = None
             self._layout_answers = None
             self._layout_event.clear()
@@ -2397,6 +2484,7 @@ class DemoRunner:
             self.state = "running"
             reply = self._layout_answers or {}
             self.layout_questions = []
+            self.layout_left_empty = []
             if reply.get("cancel"):
                 raise RunCancelled("layout resolution cancelled by the user")
             if reply.get("refresh"):
@@ -2413,6 +2501,10 @@ class DemoRunner:
                                       base_dir=REPO_ROOT, vdd_path=vdd_path)
                 self.layout_report = result.report()
                 self.layout_fills = list(result.gap_fills)
+                # post255: what stays unresolved after the Proceed was left empty
+                self._remember_left_empty(pair, sorted(asked),
+                                          [self._question_id(q.as_dict())
+                                           for q in result.questions])
                 ui_stores.push_layout_cache(config)
                 self._open_owed = self._owed_open_questions(result, config)
                 return result
@@ -2491,6 +2583,8 @@ class DemoRunner:
         (the run re-resolves with them), False = proceed without. A required
         environment value answered becomes the picker's override for the run."""
         self.layout_questions = questions
+        self.layout_left_empty = self._left_empty_again(self._run_pair, questions,
+                                                        self._store.config)
         self.layout_advice = None
         self._layout_answers = None
         self._layout_event.clear()
@@ -2504,11 +2598,17 @@ class DemoRunner:
         self.pause_kind = "layout"
         reply = self._layout_answers or {}
         self.layout_questions = []
+        self.layout_left_empty = []
         if reply.get("cancel"):
             raise RunCancelled("run cancelled by the user")
         from codegen.layout.resolve import parse_answers
 
         parsed = parse_answers(reply.get("answers") or {})
+        # post255: the questions given no value stay empty - remembered for these documents
+        self._remember_left_empty(
+            self._run_pair, [self._question_id(q) for q in questions],
+            [self._question_id(q) for q in questions
+             if not str((parsed["gaps"].get(str(q.get("key"))) or {}).get("value") or "").strip()])
         env = {key.rsplit(".", 1)[-1]: v["value"] for key, v in parsed["gaps"].items()
                if key.startswith("run.environment.") and str(v.get("value") or "").strip()}
         if env:

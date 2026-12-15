@@ -4,7 +4,7 @@ Where the work is now. Update this file at the end of a session; when a block st
 being current, move it to `docs/CLAUDE_HISTORY.md` (rules still in force go to
 `AGENTS.md`, the rules file - `CLAUDE.md` until 2026-11-03). What each version did: `CHANGELOG_ACFC.md`.
 
-## Start here (2026-12-14 close - feature = staging = post255; dev = post252, STOPPED)
+## Start here (2026-12-15 close - feature = staging = the unified agent = post257; dev = post252, STOPPED)
 
 **Who uses the agent: a data engineer, not a BSA** (AGENTS.md "Purpose").
 
@@ -16,7 +16,7 @@ Feature = **post256** (View results after a Proceed with unresolved - Soham's re
 the unified agent, pair_12); NOT deployed. post257 (a restart serves the
 live run it served before - a tester's downloads all failed after the unified agent was
 redeployed a minute after her run; her run's files were intact: Results -> Past live runs
--> Load). **staging = post257** (main 21fcc60, 2026-12-15 ~18:00 UTC; the first try failed at package install - the mirror DNS again - staging restored to 5d79058, then deployed on a retry; health post257, smoke green). `ship.sh` now survives a failed deploy (it exited under set -e before its retry / restore - BUG_FIX_LOG). The unified agent: Arjun to refresh from main 21fcc60. The unified agent: runs post252, redeployed by
+-> Load). **staging = post257** (main 21fcc60, 2026-12-15 ~18:00 UTC; the first try failed at package install - the mirror DNS again - staging restored to 5d79058, then deployed on a retry; health post257, smoke green). `ship.sh` now survives a failed deploy (it exited under set -e before its retry / restore - BUG_FIX_LOG). The unified agent = post257 (Arjun refreshed from main 21fcc60, 2026-12-15; src tree = main) and its D1 profile now has the storage account. OPEN: the D1 storage_account is still the 2026-10-21 placeholder (a container-shaped name, hyphens invalid for an account) - asked of Nikshit via Soham; fine for demos, not for deployment; when it comes: both state copies + the acfc_env.yaml provenance text + tell Arjun. The unified agent: runs post252, redeployed by
 Arjun 2026-12-15 08:32 UTC; its D1 profile states NO storage_account, so every run there
 asks it before generating - Arjun's profile to fill (asked of Soham to relay). Its logs
 answer our token 403.

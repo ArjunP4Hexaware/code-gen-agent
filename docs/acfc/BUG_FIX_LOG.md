@@ -92,7 +92,7 @@ number.
   error); the 3 guards pass either way.
 - **Verified:** suites `.venv` 3150 / `.venv-d1` 2741, ruff clean.
 - **Revert:** `git revert` the post257 code commit.
-- **Deployed:** not yet.
+- **Deployed:** staging 21fcc60 (main) 2026-12-15; the unified agent post257 2026-12-15 (Arjun); dev not yet (stopped).
 
 ## 0.5.8.post256 — Soham, 2026-12-15 (the unified agent, pair_12): Proceed with unresolved leads to a dead end
 
@@ -126,7 +126,7 @@ number.
   `ModesPage.tsx`).
 - **Verified:** suites `.venv` 3144 / `.venv-d1` 2736, frontend 319, tsc + ruff clean.
 - **Revert:** `git revert` the post256 code commit (one file + its test + dist).
-- **Deployed:** not yet.
+- **Deployed:** staging 5d79058 (main) 2026-12-15; the unified agent post256 2026-12-15 (Arjun); dev not yet (stopped).
 
 ## 0.5.8.post253 — found 2026-12-11 (RESTART item -19) + 2026-12-14: two pages scroll sideways at 390 px
 

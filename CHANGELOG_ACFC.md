@@ -13,7 +13,7 @@ downloads all failed ("No file") after a redeploy a minute after her run. Deploy
 only (a configured state role); a record or run that cannot be read starts the App as
 before. Tests: `test_served_run_restore_post257.py` (6). Pair check not run: the harness
 never uses the App's store. Suites `.venv` 3150 / `.venv-d1` 2741, ruff clean. Deployed:
-not yet.
+staging 21fcc60 (main) 2026-12-15; the unified agent 2026-12-15; dev not yet (stopped).
 
 ## 0.5.8.post256 — 2026-12-15 (View results after a Proceed with unresolved)
 
@@ -24,7 +24,7 @@ still open", each key once) and keeps the jump to them, and View results is offe
 it (secondary). Blocking lines, flags, outcome and gate are unchanged. Soham's report
 (2026-12-15, the unified agent, pair_12: a Proceed led to a loop). Tests:
 `ModesPage.test.tsx` (3 new / changed). Pair check not run: the harness never runs this
-page. Suites `.venv` 3144 / `.venv-d1` 2736, frontend 319, ruff clean. Deployed: not yet.
+page. Suites `.venv` 3144 / `.venv-d1` 2736, frontend 319, ruff clean. Deployed: staging 5d79058 (main) 2026-12-15; the unified agent 2026-12-15; dev not yet (stopped).
 
 ## 0.5.8.post255 — 2026-12-14 (asked once about what the last Proceed left empty)
 

@@ -207,6 +207,11 @@ async def lifespan(app: FastAPI):
                            output_mode=_app_default_parts(store.config))
         except Exception as exc:  # noqa: BLE001 — startup must not crash the app
             print(f"Startup generation failed — UI starts empty; POST /api/generate retries: {exc}")
+        # post257: a restart / redeploy serves the live run it served before (a page
+        # left open on it keeps its downloads); before the first request, never raises
+        from ui.backend.replay import restore_served_run
+
+        restore_served_run(store)
     yield
 
 

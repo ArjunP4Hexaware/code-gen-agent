@@ -229,6 +229,25 @@ def list_past_live_runs(store: GenerationStore, root=None) -> list[PastLiveRun]:
     return runs
 
 
+def restore_served_run(store: GenerationStore) -> str | None:
+    """post257: serve again the live run the App served before it restarted (its
+    label in the state role's ``served_run.json``). Returns the label served, or
+    None (no record, the default state role, or the run cannot be loaded - then the
+    App starts as before). Never raises: startup must not crash on it."""
+    from ui.backend.service import read_served_run
+
+    label = read_served_run(store.config)
+    if label is None:
+        return None
+    try:
+        load_past_live_run(store, label)
+    except Exception as exc:  # noqa: BLE001
+        print(f"served run {label} not restored ({type(exc).__name__}: {exc})", flush=True)
+        return None
+    print(f"served run {label} restored after the restart", flush=True)
+    return label
+
+
 def load_past_live_run(store: GenerationStore, name: str, root=None) -> None:
     """Restore a completed live run's results as LIVE state.
 

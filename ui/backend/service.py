@@ -38,6 +38,45 @@ _MODEL_CONFIG = ConfigDict(frozen=True, extra="forbid")
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 STATE_DIR = Path(__file__).resolve().parent / "state"
+# post257: the live run the App serves (its label), so a restart / redeploy serves it
+# again - a page left open on its results keeps working downloads (2026-12-15: a
+# redeploy a minute after a tester's run turned every download into "No file").
+# Kept only under a configured (non-default) state role: the deployed Apps.
+SERVED_RUN_FILE = "served_run.json"
+
+
+def record_served_run(config, label: str | None) -> None:
+    """Write the served live run's label (None = nothing served) to the state role.
+    Never fails the caller: a refused write only means a restart serves nothing."""
+    from ui.backend import stores as ui_stores
+
+    try:
+        if ui_stores.state_is_default(config):
+            return
+        path = ui_stores.state_local_path(config, SERVED_RUN_FILE, STATE_DIR / SERVED_RUN_FILE)
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(json.dumps({"label": label}) + "\n", encoding="utf-8")
+        ui_stores.push_state(config, SERVED_RUN_FILE)
+    except Exception as exc:  # noqa: BLE001 - recording must never fail a run
+        print(f"served run not recorded ({type(exc).__name__}): a restart serves nothing",
+              flush=True)
+
+
+def read_served_run(config) -> str | None:
+    """The label :func:`record_served_run` last wrote (None: none, or unreadable)."""
+    from ui.backend import stores as ui_stores
+
+    try:
+        if ui_stores.state_is_default(config):
+            return None
+        path = ui_stores.state_file(config, SERVED_RUN_FILE, STATE_DIR / SERVED_RUN_FILE)
+        if not path.is_file():
+            return None
+        label = json.loads(path.read_text(encoding="utf-8")).get("label")
+        return label if isinstance(label, str) and label else None
+    except Exception as exc:  # noqa: BLE001 - a restart must never fail on it
+        print(f"served run not read ({type(exc).__name__})", flush=True)
+        return None
 DECISIONS_PATH = STATE_DIR / "decisions.json"
 # v2: decisions are scoped per run (mock / demo_<ts> / replay set) so an
 # approval made while rehearsing one state never bleeds into another.
@@ -190,6 +229,8 @@ class GenerationStore:
             self.out_root = out_root
             self.reports_root = reports_root
             self.has_run = True
+        if mode == "live" and label:                   # post257: outside the lock (I/O)
+            record_served_run(self.config, label)
 
     def apply_layer2(self, results: dict, block: dict) -> int:
         """post76: the Layer-2 stage's results (``{feed_id: (candidates, usage)}``)
@@ -209,6 +250,7 @@ class GenerationStore:
         with self._lock:
             if self.label is None or self.label not in labels:
                 return False
+            forgotten = self.mode == "live"
             self.runs = {}
             self.failures = []
             self.mode = "mock"
@@ -219,7 +261,9 @@ class GenerationStore:
             self.out_root = REPO_ROOT / self.config.output.dir
             self.reports_root = REPO_ROOT / self.config.output.reports_dir
             self.has_run = False
-            return True
+        if forgotten:                                  # post257: its folder is gone
+            record_served_run(self.config, None)
+        return True
 
     # -- generation ---------------------------------------------------------
 

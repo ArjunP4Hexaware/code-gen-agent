@@ -29,6 +29,31 @@ number.
 
 ---
 
+## tools (no version) — 2026-12-15: a failed staging deploy left staging DOWN (no retry, no restore)
+
+- **Symptom:** twice (2026-12-14 21:43 UTC, 2026-12-15 17:52) a staging deploy failed at
+  package install and the App stayed UNAVAILABLE; `ship.sh` printed nothing after the
+  merge line.
+- **Reproduced:** the build log both times: pip could not reach the package mirror
+  (`NewConnectionError` / "Name or service not known") for the build dependency
+  `setuptools>=68` - a Databricks-side network failure; the same commit deployed fine on
+  the next try. The script side: `bash -c 'set -euo pipefail; f(){ false | cat; }; r=$(f)'`
+  exits 1.
+- **Root cause:** `tools/check/ship.sh :: deploy` - the CLI exits non-zero on a FAILED
+  deployment; under `set -euo pipefail` the `result=$(deploy ...)` assignment ended the
+  script, so its one retry and its last-good restore never ran.
+- **Change:** `ship.sh :: deploy` runs the CLI as `{ databricks apps deploy ... || true; }`
+  - the state is read from the JSON, as before; the retry and the restore now run.
+- **Reach:** staging and dev ships; no App or generated output.
+- **Side effects:** none.
+- **Unchanged:** the retry count (one), the restore of the last good commit, the stop.
+- **Tests:** none cover `ship.sh`; the construct proved in a one-line bash reproduction
+  (old exits 1, new continues). Staging restored by hand both times (8ad2fb6, then
+  5d79058), then post257 deployed on a retry (21fcc60): health post257, smoke green.
+- **Verified:** suites unchanged (no src / tests change).
+- **Revert:** `git revert` this commit.
+- **Deployed:** n/a (a tool).
+
 ## 0.5.8.post257 — a tester, 2026-12-15 (the unified agent): every download "No file" after a redeploy
 
 - **Symptom:** the tester's run finished; every download on the results page then failed in

@@ -69,7 +69,10 @@ if [ "$target" = staging ]; then
 fi
 
 deploy() {   # deploy <json>; prints "<state> <commit>"
-  databricks apps deploy "$app" -p "$PROFILE" --json "$1" -o json 2>&1 | python3 -c "
+  # 2026-12-15: a FAILED deploy exits the CLI non-zero; under set -e + pipefail that
+  # ended the script here, so the retry and the last-good restore below never ran and
+  # staging stayed down (twice, 2026-12-14 / -15). The state is read from the JSON.
+  { databricks apps deploy "$app" -p "$PROFILE" --json "$1" -o json 2>&1 || true; } | python3 -c "
 import sys, json
 t = sys.stdin.read()
 try:

@@ -16,7 +16,7 @@ Feature = **post256** (View results after a Proceed with unresolved - Soham's re
 the unified agent, pair_12); NOT deployed. post257 (a restart serves the
 live run it served before - a tester's downloads all failed after the unified agent was
 redeployed a minute after her run; her run's files were intact: Results -> Past live runs
--> Load); NOT deployed. The unified agent: runs post252, redeployed by
+-> Load). **staging = post257** (main 21fcc60, 2026-12-15 ~18:00 UTC; the first try failed at package install - the mirror DNS again - staging restored to 5d79058, then deployed on a retry; health post257, smoke green). `ship.sh` now survives a failed deploy (it exited under set -e before its retry / restore - BUG_FIX_LOG). The unified agent: Arjun to refresh from main 21fcc60. The unified agent: runs post252, redeployed by
 Arjun 2026-12-15 08:32 UTC; its D1 profile states NO storage_account, so every run there
 asks it before generating - Arjun's profile to fill (asked of Soham to relay). Its logs
 answer our token 403.

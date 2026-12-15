@@ -46,9 +46,15 @@ number.
   - the state is read from the JSON, as before; the retry and the restore now run.
 - **Reach:** staging and dev ships; no App or generated output.
 - **Side effects:** none.
-- **Unchanged:** the retry count (one), the restore of the last good commit, the stop.
+- **Then (same day, Soham: "fix it"):** `ship.sh` tries a deploy 3 times, 90 s apart
+  (`SHIP_DEPLOY_TRIES` / `SHIP_RETRY_WAIT`), and a failed restore is tried once more after
+  the wait - the outage lasts minutes, and the next try worked both times. The cause (the
+  build's mirror) is Databricks-side and not ours to fix: removing the `setuptools` fetch
+  would not help, every dependency comes from the same mirror.
+- **Unchanged:** the restore of the last good commit, the stop.
 - **Tests:** none cover `ship.sh`; the construct proved in a one-line bash reproduction
-  (old exits 1, new continues). Staging restored by hand both times (8ad2fb6, then
+  (old exits 1, new continues); the retry / restore loop run with a stub `deploy` (fail,
+  fail, succeed -> deployed; 3 fails -> restored; a failed restore -> restored again). Staging restored by hand both times (8ad2fb6, then
   5d79058), then post257 deployed on a retry (21fcc60): health post257, smoke green.
 - **Verified:** suites unchanged (no src / tests change).
 - **Revert:** `git revert` this commit.

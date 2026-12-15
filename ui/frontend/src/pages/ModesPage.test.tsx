@@ -121,24 +121,29 @@ describe("the Generate page shows every API error", () => {
   });
 });
 
-/* post80: a run that stopped at blocking questions sends the person to them (no
-   "View results"), and the layout dialog's Continue works with nothing picked. */
+/* post80: a run that ended with blocking questions open sends the person to them;
+   post256 (Soham, 2026-12-15: "useless when I said proceed with unresolved"): it also
+   offers View results - the run generated, its open cells blank and flagged. The
+   layout dialog's Continue works with nothing picked. */
 describe("blocking questions and the layout dialog", () => {
   function withStatus(extra: Record<string, unknown>) {
     ROUTES["GET /api/demo/status"] = () => json(200, { ...STATUS, ...extra });
   }
   afterEach(() => { ROUTES["GET /api/demo/status"] = () => json(200, STATUS); });
 
-  it("a run with a blocking question shows the redirect, not View results", async () => {
+  it("a run with a blocking question offers the jump AND View results (post256)",
+     async () => {
     withStatus({
-      outcome: "NEEDS_ANSWERS",
+      outcome: "NEEDS_ANSWERS", last_run_label: "demo_x",
       inputs_needed: [{ key: "run.environment.storage_account", question: "the account",
                         feed: "", scope: "run", required: true }],
     });
     await renderPage();
-    expect(host.textContent).toContain("Complete the blocking questions first.");
-    expect(host.textContent).toContain("stopped at blocking questions");
-    expect(host.textContent).not.toContain("View results");
+    expect(host.textContent).not.toContain("Complete the blocking questions first.");
+    expect(host.textContent).toContain("1 blocking question is still open");
+    expect(host.textContent).toContain("blank and flagged");
+    expect(host.textContent).toContain("Generated, with open questions");
+    expect(host.textContent).toContain("View results");
     const target = host.querySelector<HTMLElement>("#blocking-questions")!;
     target.scrollIntoView = vi.fn();
     await act(async () => { button("Go to the blocking questions").click(); });
@@ -212,7 +217,25 @@ describe("blocking lines the page lists nowhere else", () => {
     expect(note.textContent).toContain("feeds[0].src_adls_path");
     expect(note.textContent).not.toContain("storage_account");
     expect(host.textContent).toContain("Go to the blocking questions");
-    expect(host.textContent).not.toContain("View results");
+    // post256: the two keys counted once each (storage_account is in both lists)
+    expect(host.textContent).toContain("2 blocking questions are still open");
+    expect(host.textContent).toContain("View results");
+  });
+
+  it("View results on a blocked run loads it like any finished run (post256)", async () => {
+    ROUTES["GET /api/demo/status"] = () => json(200, {
+      ...STATUS, outcome: "NEEDS_ANSWERS", last_run_label: "demo_x", label: "demo_x",
+      mode: "live",
+      inputs_needed: [{ key: "run.environment.storage_account", question: "the account",
+                        feed: "", scope: "run", required: true }],
+    });
+    ROUTES["GET /api/feeds"] = () => json(200, { feeds: [], failures: [], mode: "live",
+                                                  label: "demo_x" });
+    const hide = vi.fn();
+    await renderPage(hide);
+    await act(async () => { button("View results →").click(); });
+    expect(hide).toHaveBeenCalledTimes(1);
+    delete ROUTES["GET /api/feeds"];
   });
 });
 

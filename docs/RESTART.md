@@ -13,7 +13,10 @@ being current, move it to `docs/CLAUDE_HISTORY.md` (rules still in force go to
 failed - "Name or service not known"; the coding App crashed around then, so no restore
 ran). Restored 2026-12-15 by deploying commit 8ad2fb6 again: health post255, smoke green.
 Feature = **post256** (View results after a Proceed with unresolved - Soham's report from
-the unified agent, pair_12); NOT deployed. The unified agent: runs post252, redeployed by
+the unified agent, pair_12); NOT deployed. post257 (a restart serves the
+live run it served before - a tester's downloads all failed after the unified agent was
+redeployed a minute after her run; her run's files were intact: Results -> Past live runs
+-> Load); NOT deployed. The unified agent: runs post252, redeployed by
 Arjun 2026-12-15 08:32 UTC; its D1 profile states NO storage_account, so every run there
 asks it before generating - Arjun's profile to fill (asked of Soham to relay). Its logs
 answer our token 403.

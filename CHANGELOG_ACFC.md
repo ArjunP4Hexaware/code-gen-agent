@@ -4,6 +4,17 @@ What each version marker changes for a run inside ACFC. Newest first. Values tha
 must not enter git (storage account, containers, notebook names, status sets) are
 named by field only — see `docs/acfc/OVERLAY_FIELDS.md`.
 
+## 0.5.8.post257 — 2026-12-15 (a restart serves the live run it served before)
+
+No generate-path change. After a restart / redeploy the App serves again the live run it
+was serving (its label in the state role's `served_run.json`, reloaded at startup with the
+past-run loader), so a results page left open keeps working downloads - a tester's
+downloads all failed ("No file") after a redeploy a minute after her run. Deployed Apps
+only (a configured state role); a record or run that cannot be read starts the App as
+before. Tests: `test_served_run_restore_post257.py` (6). Pair check not run: the harness
+never uses the App's store. Suites `.venv` 3150 / `.venv-d1` 2741, ruff clean. Deployed:
+not yet.
+
 ## 0.5.8.post256 — 2026-12-15 (View results after a Proceed with unresolved)
 
 No generate-path change (App UI only). A finished run with blocking questions still open

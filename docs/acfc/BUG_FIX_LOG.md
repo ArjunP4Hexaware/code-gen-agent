@@ -29,6 +29,40 @@ number.
 
 ---
 
+## 0.5.8.post257 — a tester, 2026-12-15 (the unified agent): every download "No file" after a redeploy
+
+- **Symptom:** the tester's run finished; every download on the results page then failed in
+  the browser ("Couldn't download - No file" / "Something went wrong").
+- **Reproduced:** the unified agent's records (no client text): the run completed at
+  15:45:52 UTC (1 feed, files written), the App was redeployed at 15:46:53, and afterwards
+  `/api/feeds` served 0 feeds - so `GET /api/feeds/<slug>/download` answers 404 ("no
+  generated feed named ...") for every link the open page holds.
+- **Root cause:** `ui/backend/service.py :: GenerationStore` holds the served run in memory
+  only; `main.py :: lifespan` regenerates the (empty) startup set, so a restart forgets the
+  live run the page shows. The run's folder was intact (listed complete under past runs).
+- **Change:** `service.py :: record_served_run` / `read_served_run` (state role file
+  `served_run.json`; `adopt` records a live run's label, `forget_runs` clears it);
+  `replay.py :: restore_served_run` reloads it with `load_past_live_run` (the past-run
+  "Load"); `main.py :: lifespan` calls it after the startup generate, before the first
+  request. Only under a configured (non-default) state role - the deployed Apps; a record
+  that cannot be written / read, or a run that cannot be loaded, prints one line and the
+  App starts as before.
+- **Reach:** App only (the harness never uses the store): every restart / redeploy of a
+  deployed App that was serving a live run; startup is longer by one past-run load.
+- **Side effects:** a redeploy now serves the last loaded run instead of an empty page.
+- **Unchanged:** the download routes and their 404s; the past-run loader; the runner's
+  status (idle after a restart - a paused run is still lost on a restart, as before); the
+  checkout's `ui/backend/state` (never written).
+- **Tests:** `tests/test_served_run_restore_post257.py` (6): a restart serves the run and its
+  download answers; a deleted run is forgotten; a record of a gone run / an unreadable one
+  starts empty without raising; the default state role writes nothing; the App start
+  restores it (TestClient lifespan + a download 200). The 3 behaviour tests fail with ONLY
+  the adopt / forget_runs / lifespan hooks removed (worktree; the helpers kept, so no import
+  error); the 3 guards pass either way.
+- **Verified:** suites `.venv` 3150 / `.venv-d1` 2741, ruff clean.
+- **Revert:** `git revert` the post257 code commit.
+- **Deployed:** not yet.
+
 ## 0.5.8.post256 — Soham, 2026-12-15 (the unified agent, pair_12): Proceed with unresolved leads to a dead end
 
 - **Symptom:** after "Proceed with unresolved" the run generated and finished, but the

@@ -8,6 +8,16 @@ being current, move it to `docs/CLAUDE_HISTORY.md` (rules still in force go to
 
 **Who uses the agent: a data engineer, not a BSA** (AGENTS.md "Purpose").
 
+**2026-12-15 (this session):** staging went DOWN after the 12-14 close: a second deploy of
+8ad2fb6 at 21:43 UTC failed at package install (the build's DNS to the package mirror
+failed - "Name or service not known"; the coding App crashed around then, so no restore
+ran). Restored 2026-12-15 by deploying commit 8ad2fb6 again: health post255, smoke green.
+Feature = **post256** (View results after a Proceed with unresolved - Soham's report from
+the unified agent, pair_12); NOT deployed. The unified agent: runs post252, redeployed by
+Arjun 2026-12-15 08:32 UTC; its D1 profile states NO storage_account, so every run there
+asks it before generating - Arjun's profile to fill (asked of Soham to relay). Its logs
+answer our token 403.
+
 **First check:** after a reset: `~/bootstrap` (clones `feature/multi-table`; since ea2617c
 it refreshes its own apt index under `/tmp/apt`, so Chromium installs from cold), then the
 OAuth login (recipe below: Claude starts it IN THE BACKGROUND, Soham pastes back the

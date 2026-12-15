@@ -4,6 +4,17 @@ What each version marker changes for a run inside ACFC. Newest first. Values tha
 must not enter git (storage account, containers, notebook names, status sets) are
 named by field only — see `docs/acfc/OVERLAY_FIELDS.md`.
 
+## 0.5.8.post256 — 2026-12-15 (View results after a Proceed with unresolved)
+
+No generate-path change (App UI only). A finished run with blocking questions still open
+no longer hides View results behind "Complete the blocking questions first": the heading
+reads "Generated, with open questions", a note counts them ("N blocking questions are
+still open", each key once) and keeps the jump to them, and View results is offered beside
+it (secondary). Blocking lines, flags, outcome and gate are unchanged. Soham's report
+(2026-12-15, the unified agent, pair_12: a Proceed led to a loop). Tests:
+`ModesPage.test.tsx` (3 new / changed). Pair check not run: the harness never runs this
+page. Suites `.venv` 3144 / `.venv-d1` 2736, frontend 319, ruff clean. Deployed: not yet.
+
 ## 0.5.8.post255 — 2026-12-14 (asked once about what the last Proceed left empty)
 
 No generate-path change (App UI only). A run whose open questions - the layout dialog or

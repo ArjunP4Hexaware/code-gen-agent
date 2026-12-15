@@ -29,6 +29,40 @@ number.
 
 ---
 
+## 0.5.8.post256 — Soham, 2026-12-15 (the unified agent, pair_12): Proceed with unresolved leads to a dead end
+
+- **Symptom:** after "Proceed with unresolved" the run generated and finished, but the
+  Generate page showed "Complete the blocking questions first" in place of View results; the
+  only ways on were to answer or run again, and a new run asked the same blocking questions
+  (a required environment value + the LOB per file) - a loop that read as "it refused to let
+  me pass".
+- **Reproduced:** the unified agent (post252), pair_12, live App: `/api/demo/status` captured
+  before any cancel (paused, `before_generate`, 2 questions: `run.environment.storage_account`
+  - its D1 profile states none - and `feeds[n].lob_by_file`); 2 finished runs that day.
+- **Root cause:** `ui/frontend/src/pages/ModesPage.tsx` - `blocking` (post80) hid the View
+  results actions for every finished run with a blocking line open, including the runs the
+  person had chosen to Proceed past. The backend was right: `_before_generate_questions`
+  asks once and Proceed generates (`demo.py`, unchanged).
+- **Change:** `ModesPage.tsx` only: heading "Generated, with open questions" (was "Answer the
+  blocking questions"; a `needs_answers` state keeps it); sub line says the open questions'
+  cells are blank and flagged; the alert becomes a status note "N blocking question(s) still
+  open" (`openBlocking` = the keys of `blocking` + `needs_answers` + required `inputs_needed`,
+  each once), keeps "Go to the blocking questions" and the not-answerable list; View results
+  shows for every finished run (secondary button while questions are open).
+- **Reach:** UI only - the harness never runs this page, so no pair check; every App run that
+  ends with a blocking line open (10 of 20 pairs end NEEDS_ANSWERS in the 20-pair check).
+- **Side effects:** none found; the full frontend suite passes (319).
+- **Unchanged:** the blocking lines, their flags, the outcome (NEEDS_ANSWERS) and the gate;
+  the before-generate pause; post255's left-empty card. A run with a blocking line still says so.
+- **Tests:** `ModesPage.test.tsx` :: "a run with a blocking question offers the jump AND View
+  results (post256)", "the alert names them, and still offers the jump ..." (now counts each
+  key once and offers View results), "View results on a blocked run loads it like any
+  finished run (post256)" - all 3 fail with ONLY the fix reverted (worktree, HEAD~1's
+  `ModesPage.tsx`).
+- **Verified:** suites `.venv` 3144 / `.venv-d1` 2736, frontend 319, tsc + ruff clean.
+- **Revert:** `git revert` the post256 code commit (one file + its test + dist).
+- **Deployed:** not yet.
+
 ## 0.5.8.post253 — found 2026-12-11 (RESTART item -19) + 2026-12-14: two pages scroll sideways at 390 px
 
 - **Symptom:** at a 390 px screen width (the ui/AGENTS.md rule) the Generate page scrolled

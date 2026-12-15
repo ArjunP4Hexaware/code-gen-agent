@@ -556,6 +556,12 @@ export function ModesPage({
   const listed = new Set([...(status?.needs_answers ?? []), ...(status?.inputs_needed ?? [])]
     .map((item) => item.key));
   const unlisted = (status?.blocking ?? []).filter((b) => !listed.has(b.key));
+  // post256: how many blocking questions the finished run left open (each key once)
+  const openBlocking = new Set([
+    ...(status?.blocking ?? []).map((b) => b.key),
+    ...(status?.needs_answers ?? []).map((item) => item.key),
+    ...(status?.inputs_needed ?? []).filter((item) => item.required).map((item) => item.key),
+  ]).size;
   // M2.5 layout dialog: one answer per open question (components/
   // LayoutQuestions): a column for an STTM / VDD role, a layer for a band
   // (Chunk A: source | stage | standard), a table cell for an FRD field, a
@@ -1079,7 +1085,8 @@ export function ModesPage({
               {running
                 ? status.state === "needs_layout" ? "The agent needs your answers" : "Generating…"
                 : status.state === "failed" ? "The run didn't finish"
-                  : status.state === "needs_answers" || blocking ? "Answer the blocking questions"
+                  : status.state === "needs_answers" ? "Answer the blocking questions"
+                    : blocking ? "Generated, with open questions"
                     : "Your results are ready"}
             </h2>
             {status.label ? <code className="card-count muted">{status.label}</code> : null}
@@ -1091,7 +1098,8 @@ export function ModesPage({
             {status.state === "needs_layout" && status.pause_kind !== "before_generate" &&
               "Paused — the layout needs a human decision before any value is read:"}
             {status.state === "done" && blocking &&
-              "Last run stopped at blocking questions — complete them first, then run again."}
+              "The run generated what the documents state. The questions left open keep "
+              + "their cells blank and flagged — answer them and run again to fill them."}
             {status.state === "done" && !blocking &&
               (status.set_aside?.length
                 ? `Last run completed with ${status.set_aside.length} feed(s) set aside.`
@@ -1337,8 +1345,11 @@ export function ModesPage({
             <ModelUsageList usage={status.model_usage} />
           )}
           {status.state === "done" && blocking ? (
-            <div className="note-line" role="alert">
-              <strong>Complete the blocking questions first.</strong>{" "}
+            <div className="note-line" role="status">
+              <strong>
+                {openBlocking} blocking question{openBlocking === 1 ? " is" : "s are"} still
+                open.
+              </strong>{" "}
               {unlisted.length < (status.blocking ?? []).length
                 || !(status.blocking ?? []).length ? (
                 <button
@@ -1363,11 +1374,13 @@ export function ModesPage({
               ) : null}
             </div>
           ) : null}
-          {status.state === "done" && !blocking ? (
+          {status.state === "done" ? (
             <div className="card-actions">
               <button
-                className="btn primary lg"
+                className={blocking ? "btn lg" : "btn primary lg"}
                 disabled={loadingSet !== null}
+                title={blocking ? "The files as generated - the open questions' cells are "
+                                  + "blank and flagged" : undefined}
                 onClick={async () => {
                   onViewResults?.();
                   // A just-finished run's results are ALREADY adopted in

@@ -697,6 +697,10 @@ confirmation modal** (§2.4.5).
 - Polling: after firing, poll `GET /api/demo/status` every 1000 ms until
   `done` or `failed`; on `done` refresh feeds, refresh past runs and
   re-fetch governance checks.
+- On done with blocking questions open (post256): heading "Generated, with open
+  questions", note "N blocking question(s) still open." + "Go to the blocking questions",
+  and "View results →" as a secondary button (the run generated; the open cells are blank
+  and flagged).
 - On done: primary "View results →". If the store already holds this
   run (label matches `last_run_label` and mode is live) just navigate to
   `/`; otherwise load it through the past-run loader.

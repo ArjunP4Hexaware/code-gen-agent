@@ -6746,3 +6746,78 @@ each Friday).** Each: what - my recommendation - age. Older than two weeks: re-a
 - D13 DECIDED 2026-12-09: the multi-STTM combined set is named after the FRD.
 - DONE 2026-12-09: D2 (post240), D3 Phase 0 / D4(c)(d) / D5 (post242 / 243), D11 (dev stopped).
 - Not Soham's: the DAB files (Rama, item -12); the unified agent's refresh (Arjun, item -16).
+
+## §[H46] Session 2026-12-14: setup after a reset, post253 (390 px), post254 (the shadow resolver), the unified agent's usage page, post255 (asked once), staging post255
+
+- **Setup:** `~/bootstrap` stopped at Chromium (libasound2 / libdbus-1-3 404: the image's
+  apt index was stale) - the hooks and the branch switch never ran (`set -e`). Fixed for
+  good in ea2617c (`dev_bootstrap.sh`: a user-owned apt index under `/tmp/apt`, refreshed
+  once per reset; verified from cold). **Slip:** RESTART already had the manual recipe
+  (2026-11-30) and was read only after the fix - on a failed bootstrap, read RESTART
+  "After a container reset" first.
+- **"Arjun's dashboard link"** was the unified agent's Workspace FOLDER (its code, no
+  dashboard object in 3,100 files); the dashboard = its App's `/codegen/usage` page.
+  **Slip:** the first "can't get past sign-in" came from a curl WITHOUT a token, reported as
+  if it were the token's answer; with the OAuth bearer it answered 200 (after Soham's new
+  access). Test with the bearer before saying an App refuses us.
+- **post253** (RESTART -19): Generate (a hint list's long `<code>` key) and - found the same
+  day - Results with folds open (`.card-grid` `minmax(340px, 1fr)` wider than the 358 px a
+  390 px screen gives it). CSS only; `narrowScreen.test.ts`.
+- **post254, READER_GENERALIZATION Phase 2 step 1** (Soham: "go for it" on the design):
+  `codegen.shadow` + `shadow_reader` config + `tools/check/reach/shadow_diff.py`. The first
+  20-pair diff was misleading in three ways, each fixed by using the run path's own rule:
+  frequency read by my own one-line rule (-> `metadata_template.frequency_token`, lines
+  allowed), the length cap on the whole cell (-> per line), formats compared as text
+  (-> by the format tokens named); and the contract's value was compared even where today's
+  FRD reader had flagged the field `frd_unstated` (filled from another document - its
+  provenance still names the FRD cell). Result in the doc's §5b: no value today's FRD reader
+  reads that the shadow misses; 10 rows the shadow reads that today skips; 2 FRD conflicts;
+  13 unbound section-wide cells. Decisions 4 (bind those to every feed?) and 5 (strategy or
+  cross-document next) OPEN. 20-pair check: same outcomes, 434 / 434, metadata lines only.
+- **The unified agent:** Arjun refreshed it to post252 (src tree = main). A test run there
+  (Soham: "do a test run"): its status said `mode: mock` but the confirm said "run live" -
+  the App IS live (ui/AGENTS.md: the served mode is never the provider; read
+  `/api/demo/live-available` / the badge). 0 model calls; Proceed past 5 questions ->
+  NEEDS_ANSWERS -> 1 usage record. **Slip:** I said it would be mock before reading the
+  confirm button.
+- **post255** - Soham (2026-12-14): "the easiest way is to proceed with them read as
+  empty ... just let them know that the prior layout has X/Y/Z cells empty and are you
+  fine. I think refined questions are more nice than a wall of questions ... you can ask
+  that in one." **Slip:** I first warned that a proceeded layout would be cached and reused
+  silently - wrong (a profile with unresolved roles is never saved; value questions are
+  recomputed each run); said before reading `layout/resolve.py`. Built: one card when every
+  open question (layout OR before-generate) was left empty last time on the same documents
+  (by content). Two bugs caught before the push: the first version hooked only the layout
+  pause (the user's 5 questions were before-generate ones - the local mock App check found
+  it) and `_pair_key` raised on an unreadable document (test_demo_ui's fake paths - now
+  None = no card, never a failed run).
+- **Shipped:** staging = main 8ad2fb6 (post255), health + smoke green. dev stays post252,
+  stopped.
+
+### Retired RESTART.md block (2026-12-14)
+
+## Start here (2026-12-11 close - feature = staging = dev = post252; dev STOPPED)
+
+**Who uses the agent: a data engineer, not a BSA** (AGENTS.md "Purpose").
+
+**2026-12-14 (this session), later:** feature = **post255** (post254 the shadow resolver, post255 the one-question card for what the last Proceed left empty - Soham's request); none deployed. The unified agent: Arjun refreshed it to post252 (src tree = main) and redeployed 18:52 UTC (Soham now a usage admin there); our OAuth token reaches its API (200) since Soham's access; a test run there (live App, 0 model calls) left 1 usage record. Earlier: feature = **post253** (the 390 px fix, CSS only; NOT deployed -
+staging / dev still post252) + `dev_bootstrap.sh`'s apt index under `/tmp/apt` (the image's
+went stale; Chromium now installs from cold). `npx` is missing here: `node
+node_modules/typescript/bin/tsc -b` / `node node_modules/vitest/vitest.mjs run`. Arjun's
+"dashboard" = the unified agent App's `/codegen/usage` page (the Workspace folder holds its
+code, no dashboard object); behind sign-in, so a browser check is Soham's.
+
+**First check:** after a reset: `~/bootstrap` (clones `feature/multi-table`), then the
+OAuth login (recipe below: Claude starts it IN THE BACKGROUND, Soham pastes back the
+`localhost:8020` URL at once). A restored checkout comes back on `main`: read RESTART AFTER
+the bootstrap. `git fetch` - `origin/feature/multi-table` = **post252** + docs (2026-12-11: the
+Usage page); no wip branches.
+- **staging `codegen-agent-staging` = post252** (main 79d4a41, 2026-12-11, the identical-tree
+  merge of feature 43a86f9; health 0.5.8.post252, smoke green, `/usage` 200, `/api/usage` 0
+  runs). **dev `codegen-agent` = post252** (43a86f9, 2026-12-11, smoke green; started for the
+  ship, STOPPED after it on Soham's word - starting it bills compute; right after `apps start`
+  the API needs ~1 min before `ship.sh` sees it).
+- **What 2026-12-11 did (CLAUDE_HISTORY §[H45]):** the WSR deck's CodeGen lines (Workspace
+  `AI_in_Engineering_ WSR_Dec 11.pptx`, slides 4 / 6); post252 the Usage page (one record
+  per run in the outputs role's `app_usage/`, `GET /api/usage`, `/usage`; the unified agent's
+  C26 rule built in). Suites 3102 / 2703, frontend 312.

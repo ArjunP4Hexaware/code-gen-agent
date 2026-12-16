@@ -8,6 +8,13 @@ being current, move it to `docs/CLAUDE_HISTORY.md` (rules still in force go to
 
 **Who uses the agent: a data engineer, not a BSA** (AGENTS.md "Purpose").
 
+**2026-12-16, later:** feature = **post259** - the test suite: the xdist groups never took
+effect (conftest hook order + pytest 9.2 vs xdist 3.8, #1386); fixed, the shared group =
+11 modules by trace (`tests/shared_state_modules.txt`, CI checks it), `-n 3`: suites 16 ->
+13 min. **Lift `pytest<9.2` (pyproject dev) once pytest-xdist 3.9 installs here (uv
+cooldown, from 2026-12-18), raising the xdist floor to >= 3.9.** The d1 flake (item -20):
+both CI hits on xdist 3.9 (grouping working); local hunts so far ran ungrouped - the
+grouped hunt is next (`docs/acfc/FLAKE_LOG.md`).
 **2026-12-16:** feature = **post258** (CI green again - ruff 0.17.7's new shadowing rule
 had kept CI's full job red since at least 12-11; `verify.sh` now lints with the newest ruff
 and prints the last CI result); NOT deployed (no behaviour change - ships with the next

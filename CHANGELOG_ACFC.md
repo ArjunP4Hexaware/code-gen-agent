@@ -4,6 +4,19 @@ What each version marker changes for a run inside ACFC. Newest first. Values tha
 must not enter git (storage account, containers, notebook names, status sets) are
 named by field only — see `docs/acfc/OVERLAY_FIELDS.md`.
 
+## 0.5.8.post259 — 2026-12-16 (the test suite: groups that group, -n 3)
+
+No App or generated-output change (the dev extra only: `pytest < 9.2`). The suite's xdist
+groups never took effect (conftest's hook ran after xdist's; pytest 9.2 ignores xdist 3.8's
+group rewrite, xdist #1386): `--dist loadgroup` ran as `load`. Fixed (`tryfirst`, the pytest
+cap until pytest-xdist >= 3.9 installs here, `tests/test_xdist_grouping.py`); the
+shared-state group is the 11 modules a trace shows touching repo files
+(`tests/shared_state_modules.txt`, `tools/check/repo_writes.py`, checked in CI), no longer
+72; `-n 3` (verify.sh). Suites: `.venv` 532 -> 428 s, `.venv-d1` about 445 -> 363 s; both
+one after the other 16 -> 13 min. `tools/check/suite_profile.py` replaces
+`tools/check/test_profile.py`. Pair check not run: no generate-path change. Suites `.venv`
+3151 / `.venv-d1` 2742. Deployed: not yet (nothing to deploy - no App change).
+
 ## 0.5.8.post258 — 2026-12-16 (CI green again: ruff 0.17.7's shadowing rule)
 
 No behaviour change. CI's full job installs ruff unpinned (as the App does, `ruff>=0.5`)

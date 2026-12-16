@@ -29,6 +29,32 @@ number.
 
 ---
 
+## 0.5.8.post259 — found 2026-12-16 (profiling the suite): the xdist groups never grouped
+
+- **Symptom:** none visible - the suites passed; a profile showed `test_m93_chooser` (a
+  shared-state module) on all 4 workers, and every worker equally busy.
+- **Reproduced:** a probe plugin: on a worker `item.nodeid` lacked xdist's `@<group>`
+  suffix; `--dist loadgroup` then scopes each test alone (= `--dist load`).
+- **Root cause:** two. (1) `tests/conftest.py :: pytest_collection_modifyitems` ran AFTER
+  xdist's own collection hook, which turns the marks into the suffix - the marks came too
+  late (since the groups were built, 2026-10-23). (2) pytest 9.2.0 (2026-10-27): node ids
+  ignore xdist 3.8's `_nodeid` rewrite (xdist #1386, fixed in 3.9.0 - CI has had it since
+  2026-12-11; the container's 7-day uv cooldown holds it until 12-18).
+- **Change:** `@pytest.hookimpl(tryfirst=True)` on that hook; pyproject dev extra
+  `pytest>=8.0,<9.2`; the shared group = `tests/shared_state_modules.txt` (11 modules, by a
+  trace: 7 write inside the checkout, 4 read `ui/backend/state`) instead of every module
+  mentioning `ui.backend` / `inputs` (72); `-n 3` in `verify.sh` (faster than 4 here).
+- **Reach:** tests only; no App, no generated output (pair check not run).
+- **Side effects:** module fixtures are built once per module again (test time .venv
+  2039 -> 1243 s at -n 3); the shared-state modules really run one after another now.
+- **Unchanged:** CI keeps `-n auto` (its runner was not measured); ruff / CI pins.
+- **Tests:** `tests/test_xdist_grouping.py` - fails on pytest 9.2 + xdist 3.8, fails on
+  pytest 9.1 + xdist 3.8 without `tryfirst`, passes with both fixes (all three run).
+  `repo_writes.py check` - fails naming a module removed from the list (run).
+- **Verified:** suites `.venv` 3151 / `.venv-d1` 2742 (13 min serial).
+- **Revert:** `git revert` the 2333cb1 + post259 commits (lift the pytest cap with them).
+- **Deployed:** n/a (tests only).
+
 ## 0.5.8.post258 — found 2026-12-16: CI red on every push since at least 2026-12-11
 
 - **Symptom:** the GitHub CI `pytest (full)` job failed at its ruff step on every push

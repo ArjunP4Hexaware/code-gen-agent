@@ -150,12 +150,16 @@ as the Databricks App `codegen-agent` and through the container harness (`docs/R
   `dist` (`npm run build`) — the App serves it.
 - **Tests:** run the affected files while working; run the full suite in BOTH venvs once
   on the locally committed tree and READ the result before `git push` — never chain the
-  push. In parallel: `pytest -n 4 --dist loadgroup` (one after the other: both in ≈ 24 min
-  on this 4-CPU container vs ≈ 28 at once, measured 2026-12-04 - `tools/check/verify.sh` runs
-  them serially);
-  `tests/conftest.py` groups by module and keeps the App-state modules on one worker —
-  a new test writing a checkout path outside those markers needs one). `--dist load`
-  breaks that grouping; plain `pytest` stays serial. `ruff check src/
+  push. In parallel: `pytest -n 3 --dist loadgroup` (3, not 4, on this 4-CPU container:
+  `.venv` 428 s vs 479 s, `.venv-d1` 363 s vs 402 s, measured 2026-12-16 with
+  `tools/check/suite_profile.py` - the tests' own subprocesses need the 4th CPU;
+  `tools/check/verify.sh` runs the two one after the other). `tests/conftest.py` groups by
+  module and keeps the modules listed in `tests/shared_state_modules.txt` on one worker:
+  a test that writes inside the checkout, or reads `inputs/` / `ui/backend/state/`, goes
+  on that list (CI's `repo_writes.py check` names a missing one; a write from a test's
+  subprocess is not traced - add it by hand). The groups need pytest < 9.2 or
+  pytest-xdist >= 3.9 (`tests/test_xdist_grouping.py`). `--dist load` breaks that
+  grouping; plain `pytest` stays serial. `ruff check src/
   tests/` stays clean; generated code must be ruff-clean too. Frontend: `cd ui/frontend
   && npx vitest run` (or `node node_modules/vitest/vitest.mjs run` where `npx` is
   missing).

@@ -33,6 +33,15 @@ failure of its day, not this flake).
 - `codegen._srcpath.ensure_src_first` drops only `codegen*` modules and keeps every
   `sys.path` entry.
 
+**Lead (2026-12-16): the flake needs WORKING xdist groups.** conftest's groups never took
+effect locally (its hook ran after xdist's; and pytest 9.2 ignores xdist 3.8's group
+rewrite, xdist #1386 - fixed: `tryfirst`, pytest < 9.2, `tests/test_xdist_grouping.py`).
+CI got pytest-xdist 3.9.0 (grouping works there) from 2026-12-11 10:54 UTC; both hits are on
+3.9.0 runs, none in the ~20 d1 runs on 3.8.0 before. So EVERY local attempt below dated
+2026-12-16 before the fix ran ungrouped - none could reproduce a grouped-only failure. The
+grouped worker running `test_live_run_history` now also runs `repo_shared_state`'s other
+modules (it writes `out/app_usage`; `tests/shared_state_modules.txt`).
+
 **Hypotheses still open:**
 - H1 state an EARLIER test on the same worker leaves (not found by reading). Evidence
   will come from conftest's missing-module diagnostics (since the commit adding this file):
@@ -47,4 +56,6 @@ failure of its day, not this flake).
 
 | date | tree | env | workers | venv | hits / runs | avg run | note |
 |---|---|---|---|---|---|---|---|
-| 2026-12-16 | ef9c21d | d1 | -n auto (4) | checkout's `.venv-d1` (warm .pyc), worktree | 0 / 5 | 445 s | plain repeat (by hand; every run also failed `test_edh_e2e_reader::test_cli_questions_workbook_is_refused_inside_the_repo_and_read_back` - the checkout's editable install in a worktree, not a bug) |
+| 2026-12-16 | ef9c21d | d1 | -n auto (4) | checkout's `.venv-d1` (warm .pyc), worktree | 0 / 5 | 445 s | UNGROUPED (see Lead); plain repeat (by hand; every run also failed `test_edh_e2e_reader::test_cli_questions_workbook_is_refused_inside_the_repo_and_read_back` - the checkout's editable install in a worktree, not a bug) |
+| 2026-12-16 | 401bb68 | d1 | -n auto | fresh each | 0 / 3 | 413 s | UNGROUPED (see Lead); H2: fresh venv per run (no .pyc), as on a CI runner |
+| 2026-12-16 | 401bb68 | d1 | -n 2 | fresh once | 0 / 2 | 310 s | UNGROUPED (see Lead); H3: 2 workers - another test-to-worker split |

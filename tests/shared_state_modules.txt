@@ -1,0 +1,23 @@
+# The test modules that share REPO-level files, so conftest runs them one after another on
+# ONE xdist worker (the `repo_shared_state` group); every other module is its own group.
+# Membership is by EVIDENCE, not by what a module imports (2026-12-16; until then any
+# module mentioning `ui.backend` / `inputs` - 72 of them - was put here):
+#   PYTHONPATH=tools/check .venv/bin/python -m pytest -p repo_writes -n 3 --dist loadgroup -q
+#   .venv/bin/python -I tools/check/repo_writes.py check      (CI runs both)
+# A module that writes inside the checkout, or reads inputs/ or ui/backend/state/, belongs
+# here; `check` fails when one is missing. Subprocess writes are not traced: a test whose
+# child process (the CLI) writes inside the checkout is added by hand (AGENTS.md "Tests").
+#
+# writes inside the checkout
+test_demo_ui                     # inputs/uploads, ui/backend/state, out/app_usage
+test_frd_default                 # inputs/uploads, ui/backend/state
+test_live_run_history            # out/app_usage
+test_m93_chooser                 # out/app_usage
+test_multi_sttm_app_post245      # ui/backend/state/layout_profiles (its CLI subprocess)
+test_served_run_restore_post257  # out/_pytest_served_*
+test_view_results_fix            # out/_pytest_view_results_*
+# reads ui/backend/state (another module above writes it)
+test_app_options
+test_clear_runs
+test_layout_advice
+test_pairing_content

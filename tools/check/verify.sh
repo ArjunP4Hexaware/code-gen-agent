@@ -8,8 +8,8 @@
 #   1. the tree is committed (src/ tests/ config/ scripts/ ui/frontend/src clean)
 #   2. ruff on src/ tests/ (+ the changed tools/ files), the newest ruff too, the last CI result
 #   3. ui/frontend/src changed vs <old>: vitest + tsc, and dist must be rebuilt (tracked)
-#   4. both venvs' full suites (SUITES_MODE: serial = one after the other, each -n 4 -
-#      measured faster on this 4-CPU container, 2026-12-04; parallel = both at once)
+#   4. both venvs' full suites (SUITES_MODE: serial = one after the other, each -n 3 -
+#      measured faster on this 4-CPU container, 2026-12-04; -n 3 beat -n 4, 2026-12-16; parallel = both at once)
 #   5. the pair check (pairs 1-20), alone: tools/check/pair_check.sh run <old>   (--no-pairs skips it -
 #      only for a change that cannot move output: tools / docs / UI copy)
 #   6. --rob: the robustness check - base + each named edit set on this tree, then compare
@@ -72,7 +72,7 @@ if ! git diff --quiet "$OLD" HEAD -- ui/frontend/src; then
 fi
 
 # 4 suites
-run_suite() { timeout 3600 "$1/bin/python" -m pytest -q -n 4 --dist loadgroup > "$2" 2>&1; echo "exit $?" >> "$2"; }
+run_suite() { timeout 3600 "$1/bin/python" -m pytest -q -n 3 --dist loadgroup > "$2" 2>&1; echo "exit $?" >> "$2"; }
 t0=$(date +%s)
 if [ "$MODE" = parallel ]; then
   run_suite .venv "$OUT/venv.log" & run_suite .venv-d1 "$OUT/d1.log" & wait

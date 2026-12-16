@@ -50,30 +50,34 @@ os.environ["CODEGEN_RUN_DATE"] = "2026-01-02"
 os.environ["CODEGEN_BLOCK_LIVE_MODEL"] = "1"
 
 
-# 2026-10-23 (parallel runs, `pytest -n 4 --dist loadgroup`): every test module
+# 2026-10-23 (parallel runs, `pytest -n 3 --dist loadgroup`): every test module
 # is its own xdist group (loadscope: module fixtures built once), except the
-# modules that drive the App backend or the checkout's inputs/ — they share
-# REPO-level files (ui/backend/state/, inputs/uploads/), so they form ONE group
-# and run one after another on one worker. Without xdist the marks are inert.
-_SHARED_STATE_MARKERS = ("ui.backend", '"inputs"', "inputs/uploads")
-_shared_state_by_module: dict[str, bool] = {}
+# modules that share REPO-level files (inputs/, ui/backend/state/, out/) - they form
+# ONE group and run one after another on one worker. Since 2026-12-16 that group is
+# the list in tests/shared_state_modules.txt (measured by tools/check/repo_writes.py),
+# no longer every module that mentions `ui.backend`. Without xdist the marks are inert.
+SHARED_STATE_GROUP = "repo_shared_state"
 
 
-def _uses_shared_state(path: Path) -> bool:
-    key = str(path)
-    if key not in _shared_state_by_module:
-        text = path.read_text(encoding="utf-8", errors="replace")
-        _shared_state_by_module[key] = any(m in text for m in _SHARED_STATE_MARKERS)
-    return _shared_state_by_module[key]
+def shared_state_modules() -> frozenset[str]:
+    text = (REPO / "tests" / "shared_state_modules.txt").read_text(encoding="utf-8")
+    return frozenset(line.split("#")[0].strip() for line in text.splitlines()
+                     if line.split("#")[0].strip())
 
 
+# tryfirst (2026-12-16): xdist turns the mark into the nodeid's `@group` suffix in ITS
+# collection hook, and ours ran after it - no test was ever grouped (loadgroup acted as
+# `load`: the shared-state modules ran in parallel, module fixtures rebuilt per worker).
+# It also needs pytest < 9.2 or pytest-xdist >= 3.9 (xdist #1386: pytest 9.2's node ids
+# ignore xdist 3.8's `_nodeid` rewrite); tests/test_xdist_grouping.py checks both.
+@pytest.hookimpl(tryfirst=True)
 def pytest_collection_modifyitems(config, items):
     if not config.pluginmanager.hasplugin("xdist"):
         return
+    shared = shared_state_modules()
     for item in items:
-        path = Path(str(item.fspath))
-        group = "repo_shared_state" if _uses_shared_state(path) else path.stem
-        item.add_marker(pytest.mark.xdist_group(group))
+        stem = Path(str(item.fspath)).stem
+        item.add_marker(pytest.mark.xdist_group(SHARED_STATE_GROUP if stem in shared else stem))
 
 
 # 2026-12-16: an intermittent d1 CI failure ("No module named 'databricks'" with

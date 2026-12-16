@@ -218,14 +218,38 @@ def synthetic_account(value: str) -> bool:
     return not value or value.lower().startswith("syn") or "<<" in value
 
 
+_YAML_CACHE: dict[str, dict] = {}
+
+
 def _yaml(path: Path) -> dict:
+    """The file's YAML mapping ({} when unreadable / not a mapping), parsed ONCE per
+    distinct CONTENT - 2026-12-16: `environment_accounts` / `account_patterns` re-parsed the
+    config on every call (0.15 s each; 16 of one test's 24 s). Reading is cheap, parsing is
+    not; keyed by the bytes' sha256, so a rewritten file is never served stale. Callers
+    only read the mapping."""
+    import hashlib
+
     import yaml
 
     try:
-        raw = yaml.safe_load(path.read_text(encoding="utf-8"))
-    except (OSError, yaml.YAMLError):
+        data = path.read_bytes()
+    except OSError:
         return {}
-    return raw if isinstance(raw, dict) else {}
+    key = hashlib.sha256(data).hexdigest()
+    if key not in _YAML_CACHE:
+        text = data.decode("utf-8")      # not UTF-8 raises, as read_text did - never a quiet {}
+        try:
+            raw = yaml.safe_load(text)
+        except yaml.YAMLError:
+            raw = None
+        _YAML_CACHE[key] = raw if isinstance(raw, dict) else {}
+    return _YAML_CACHE[key]
+
+
+def _src_on_path(repo: Path) -> None:
+    src = str(repo / "src")
+    if src not in sys.path:          # once - it was inserted again on every call
+        sys.path.insert(0, src)
 
 
 def _config_files(repo: Path = REPO) -> list[Path]:
@@ -242,7 +266,7 @@ def environment_accounts(repo: Path = REPO) -> dict[str, str]:
     environment profile states — the config's ``environments:`` blocks, the
     per-workspace profile files (``codegen.environments.profiles_dir()``) and the
     tracked examples (``config/environments/``) — less the synthetic ones."""
-    sys.path.insert(0, str(repo / "src"))
+    _src_on_path(repo)
     from codegen.environments import profiles_dir
 
     values = []
@@ -264,7 +288,7 @@ def environment_accounts(repo: Path = REPO) -> dict[str, str]:
 def account_patterns(repo: Path = REPO) -> list[re.Pattern[str]]:
     """Every conventions profile's ``storage_account_pattern`` (the model default
     plus any profile that states its own)."""
-    sys.path.insert(0, str(repo / "src"))
+    _src_on_path(repo)
     from codegen.config import ConventionsProfileConfig
 
     found = {ConventionsProfileConfig.model_fields["storage_account_pattern"].default}
@@ -343,7 +367,7 @@ def ledger_hit_counts(files: list[Path], deny: dict[str, str] | None = None,
                       repo: Path = REPO, ledger: Path = LEDGER) -> dict[tuple[str, str, str], int]:
     """(repo-relative file, class, term_sha256) -> hits (one per scanned text:
     an xlsx cell, a whole text file) — the ledger rows' occurrences column."""
-    sys.path.insert(0, str(repo / "src"))
+    _src_on_path(repo)
     from collections import Counter
 
     from codegen.term_hash import term_sha256

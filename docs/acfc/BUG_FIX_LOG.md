@@ -29,6 +29,31 @@ number.
 
 ---
 
+## 0.5.8.post258 — found 2026-12-16: CI red on every push since at least 2026-12-11
+
+- **Symptom:** the GitHub CI `pytest (full)` job failed at its ruff step on every push
+  (12 runs read, 2026-12-11..15); unseen because the local checks were green.
+- **Reproduced:** `uv tool run ruff@0.17.7 check src/ tests/` - 1 error (an import
+  shadowed by a loop variable); the venvs' ruff 0.17.6 / 0.17.0 report none.
+- **Root cause:** `src/codegen/extract/generic.py` :: the post249 underscore block (the
+  ColumnName-with-spaces choice) - its loop variable `text` shadowed an imported `text`;
+  a rule ruff 0.17.7 added. CI installs ruff unpinned (the base dependency `ruff>=0.5`).
+- **Change:** the loop variable is `cell_text` (both loops of that block); same values,
+  same flag text. `tools/check/verify.sh` step 2b lints with `uv tool run ruff@latest`
+  (fails the check like the venv lint), step 2c prints the branch's last CI conclusion.
+- **Reach:** none on output (a rename); pair check not run.
+- **Side effects:** none.
+- **Unchanged:** ruff stays unpinned in CI and pyproject on purpose: the App installs the
+  newest ruff and its gate runs it on generated code, so CI should meet a new rule first.
+  The second, intermittent CI failure (d1: `test_live_run_history.py ::
+  test_fmapi_chat_reports_the_response_tokens`, "No module named 'databricks'", 2 of 12
+  runs) is NOT fixed here - RESTART open item.
+- **Tests:** ruff itself: 0.17.7 fails with the old file, passes with the new.
+- **Verified:** suites `.venv` 3150 / `.venv-d1` 2741, frontend 319, ruff clean in
+  0.17.0 / 0.17.6 / 0.17.7.
+- **Revert:** `git revert` the post258 code commit.
+- **Deployed:** not yet.
+
 ## tools (no version) — 2026-12-15: a failed staging deploy left staging DOWN (no retry, no restore)
 
 - **Symptom:** twice (2026-12-14 21:43 UTC, 2026-12-15 17:52) a staging deploy failed at

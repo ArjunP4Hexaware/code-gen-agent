@@ -8,6 +8,12 @@ being current, move it to `docs/CLAUDE_HISTORY.md` (rules still in force go to
 
 **Who uses the agent: a data engineer, not a BSA** (AGENTS.md "Purpose").
 
+**2026-12-16:** feature = **post258** (CI green again - ruff 0.17.7's new shadowing rule
+had kept CI's full job red since at least 12-11; `verify.sh` now lints with the newest ruff
+and prints the last CI result); NOT deployed (no behaviour change - ships with the next
+version). The unified agent's CodeGen: 1 new user (1 live run 2026-12-15, post256,
+NEEDS_ANSWERS with 4 questions open, never answered); feedback still the 2 of 2026-12-08.
+
 **2026-12-15 (this session):** staging went DOWN after the 12-14 close: a second deploy of
 8ad2fb6 at 21:43 UTC failed at package install (the build's DNS to the package mirror
 failed - "Name or service not known"; the coding App crashed around then, so no restore
@@ -99,6 +105,12 @@ Each: what - my recommendation - age. Older than two weeks: re-ask or drop (Soha
   and pair_20 re-run (items -15 / -16); Arjun's refresh.
 
 **Open, in order:**
+-20. **The intermittent d1 CI failure** (2 of 12 runs): `test_live_run_history.py ::
+   test_fmapi_chat_reports_the_response_tokens` - "No module named 'databricks'" though CI
+   installed databricks-sdk 0.30.0. Passes alone and beside test_databricks.py (skipped in
+   d1 anyway); no test found that patches `sys.modules['databricks']`, `sys.path` or the
+   import system. Next: the d1 suite as CI runs it (`-n auto --dist loadgroup -v`), in a
+   worktree, repeated until it fails; the failing worker's earlier tests, bisected.
 -19. **DONE post253 (2026-12-14, not deployed): no sideways scroll at 390 px** - Generate
    (hint-list `<code>` keys wrap) + Results with folds open (feed-card grid floor, found the
    same day); BUG_FIX_LOG post253. Next: ship to dev / staging on Soham's word.

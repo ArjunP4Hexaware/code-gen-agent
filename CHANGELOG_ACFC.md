@@ -4,6 +4,16 @@ What each version marker changes for a run inside ACFC. Newest first. Values tha
 must not enter git (storage account, containers, notebook names, status sets) are
 named by field only — see `docs/acfc/OVERLAY_FIELDS.md`.
 
+## 0.5.8.post258 — 2026-12-16 (CI green again: ruff 0.17.7's shadowing rule)
+
+No behaviour change. CI's full job installs ruff unpinned (as the App does, `ruff>=0.5`)
+and failed on every push since at least 2026-12-11: ruff 0.17.7 flags a loop variable in
+`extract/generic.py` (the post249 underscore block) that shadowed an imported name;
+renamed. `tools/check/verify.sh` now also lints with the newest ruff and prints the
+branch's last CI result. Pair check not run: a rename cannot move output. Suites `.venv`
+3150 / `.venv-d1` 2741, ruff clean (0.17.6, 0.17.0 and 0.17.7), frontend 319. Deployed:
+not yet.
+
 ## 0.5.8.post257 — 2026-12-15 (a restart serves the live run it served before)
 
 No generate-path change. After a restart / redeploy the App serves again the live run it

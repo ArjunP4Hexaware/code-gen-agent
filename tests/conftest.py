@@ -76,6 +76,59 @@ def pytest_collection_modifyitems(config, items):
         item.add_marker(pytest.mark.xdist_group(group))
 
 
+# 2026-12-16: an intermittent d1 CI failure ("No module named 'databricks'" with
+# databricks-sdk installed; docs/acfc/FLAKE_LOG.md) cannot be reproduced locally, so a
+# failure that names a missing module carries the import state and the tests THIS
+# worker ran before it - the next CI hit then names its cause. Inert otherwise.
+_RAN_ON_THIS_WORKER: list[str] = []
+
+
+def pytest_runtest_logfinish(nodeid, location):
+    _RAN_ON_THIS_WORKER.append(nodeid)
+
+
+def _import_state(top: str) -> str:
+    import importlib.util
+    import sys
+
+    lines = [f"cwd: {_safe(os.getcwd)}", "sys.path:"]
+    lines += [f"  {p!r}" for p in sys.path]
+    mods = sorted(m for m in sys.modules if m == top or m.startswith(top + "."))
+    lines.append(f"sys.modules[{top}*]: {len(mods)}")
+    for m in mods[:15]:
+        mod = sys.modules[m]
+        lines.append(f"  {m}: {type(mod).__name__} file={getattr(mod, '__file__', None)!r} "
+                     f"path={list(getattr(mod, '__path__', []) or [])!r}")
+    lines.append(f"find_spec({top!r}): {_safe(lambda: importlib.util.find_spec(top))}")
+    lines.append(f"meta_path: {[type(f).__name__ for f in sys.meta_path]}")
+    return "\n".join(lines)
+
+
+def _safe(fn):
+    try:
+        return fn()
+    except Exception as exc:  # noqa: BLE001 - a diagnostic never raises
+        return f"<{type(exc).__name__}: {exc}>"
+
+
+@pytest.hookimpl(hookwrapper=True)
+def pytest_runtest_makereport(item, call):
+    outcome = yield
+    report = outcome.get_result()
+    if not report.failed or call.excinfo is None:
+        return
+    import re
+
+    found = re.search(r"No module named '([A-Za-z0-9_]+)", str(call.excinfo.value))
+    if found is None:
+        return
+    report.sections.append(("missing-module diagnostics (FLAKE_LOG.md)",
+                            _import_state(found.group(1))))
+    earlier = _RAN_ON_THIS_WORKER[-400:]
+    report.sections.append((f"tests this worker ran before ({len(_RAN_ON_THIS_WORKER)})",
+                            "\n".join(earlier)))
+
+
 # post68: EVERY notebook a test emits is validated (nbformat.validate) as it is
 # built or resynced; an invalid one fails that test. Counted per session for
 # tests/test_notebook_validation.py. Without nbformat (an install that predates

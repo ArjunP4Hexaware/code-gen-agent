@@ -13,8 +13,10 @@ effect (conftest hook order + pytest 9.2 vs xdist 3.8, #1386); fixed, the shared
 11 modules by trace (`tests/shared_state_modules.txt`, CI checks it), `-n 3`: suites 16 ->
 13 min. **Lift `pytest<9.2` (pyproject dev) once pytest-xdist 3.9 installs here (uv
 cooldown, from 2026-12-18), raising the xdist floor to >= 3.9.** The d1 flake (item -20):
-both CI hits on xdist 3.9 (grouping working); local hunts so far ran ungrouped - the
-grouped hunt is next (`docs/acfc/FLAKE_LOG.md`).
+both CI hits on xdist 3.9; with CI's exact versions 0 hits in 10 local runs
+(`docs/acfc/FLAKE_LOG.md`; the conftest diagnostics wait for CI's next hit).
+`flake_hunt.sh` had built its venv outside the uv cooldown (got xdist 3.9) - it passes
+the cooldown on now.
 **2026-12-16:** feature = **post258** (CI green again - ruff 0.17.7's new shadowing rule
 had kept CI's full job red since at least 12-11; `verify.sh` now lints with the newest ruff
 and prints the last CI result); NOT deployed (no behaviour change - ships with the next

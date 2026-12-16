@@ -38,6 +38,19 @@ git -C "$REPO" worktree remove --force "$WT" 2>/dev/null
 git -C "$REPO" worktree add -q --detach "$WT" HEAD || exit 1
 trap 'git -C "$REPO" worktree remove --force "$WT" 2>/dev/null; rm -rf "$VENV"' EXIT
 
+# The container's uv supply-chain cooldown (`[tool.uv] exclude-newer` in a pyproject ABOVE the
+# repo) applies only to uv runs inside that directory; this venv is built from /tmp, so the
+# cooldown is passed on explicitly (2026-12-16: without it the hunt got pytest-xdist 3.9.0,
+# 5 days old, past the 7-day cooldown).
+if [ -z "${UV_EXCLUDE_NEWER:-}" ]; then
+  d="$REPO"
+  while [ "$d" != / ]; do
+    d=$(dirname "$d")
+    v=$(sed -n 's/^exclude-newer *= *"\(.*\)"/\1/p' "$d/pyproject.toml" 2>/dev/null | head -1)
+    [ -n "$v" ] && { export UV_EXCLUDE_NEWER="$v"; echo "flake_hunt: uv cooldown $v (from $d/pyproject.toml)"; break; }
+  done
+fi
+
 make_venv() {
   rm -rf "$VENV"
   ( cd "$WT" && uv venv -q --python 3.12 "$VENV" \

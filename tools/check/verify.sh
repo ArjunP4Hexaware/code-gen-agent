@@ -6,7 +6,7 @@
 #   tools/check/verify.sh [--old <ref>] [--rob <edit>[,<edit>...]] [--no-pairs]
 #
 #   1. the tree is committed (src/ tests/ config/ scripts/ ui/frontend/src clean)
-#   2. ruff on src/ tests/ (+ the changed tools/ files)
+#   2. ruff on src/ tests/ (+ the changed tools/ files), the newest ruff too, the last CI result
 #   3. ui/frontend/src changed vs <old>: vitest + tsc, and dist must be rebuilt (tracked)
 #   4. both venvs' full suites (SUITES_MODE: serial = one after the other, each -n 4 -
 #      measured faster on this 4-CPU container, 2026-12-04; parallel = both at once)
@@ -50,6 +50,16 @@ say "verify $(git log --oneline -1 HEAD | cut -c1-8) vs $(git rev-parse --short 
 # 2 lint
 if .venv/bin/ruff check src/ tests/ > "$OUT/ruff.log" 2>&1; then say "ruff: clean"
 else say "ruff: FAILED (see $OUT/ruff.log)"; exit 1; fi
+# 2b the NEWEST ruff: CI and the App install ruff unpinned (`ruff>=0.5`), so a new release
+# can add a rule the venv's ruff lacks (2026-12-16: ruff 0.17.7 kept CI red for 5+ days)
+if latest=$(timeout 120 uv tool run ruff@latest --version 2>/dev/null); then
+  if timeout 120 uv tool run ruff@latest check src/ tests/ > "$OUT/ruff_latest.log" 2>&1; then
+    say "ruff latest ($latest): clean"
+  else say "ruff latest ($latest): FAILED - CI will fail too (see $OUT/ruff_latest.log)"; exit 1; fi
+else say "ruff latest: not checked (no network for uv)"; fi
+# 2c the branch's last CI result (red CI went unseen 2026-12-11..16)
+ci=$(gh run list -b "$(git branch --show-current)" -L 1 --json conclusion,headSha \
+       -q '.[0] | "\(.conclusion) on \(.headSha[:7])"' 2>/dev/null) && say "CI last push: $ci"
 
 # 3 frontend
 if ! git diff --quiet "$OLD" HEAD -- ui/frontend/src; then

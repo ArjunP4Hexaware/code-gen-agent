@@ -1433,14 +1433,15 @@ def _build_feed(sheet: SheetData, ir: GenericIR, frd: FrdContract, config: Confi
         key = prefix + "column_names"
         if token and (cell_answers or {}).get(key) == token:
             by_row: dict[int, dict[str, str]] = {}
-            for row, role, text in spaced:
-                by_row.setdefault(row.row, {})[role] = underscored(text)
+            for row, role, cell_text in spaced:
+                by_row.setdefault(row.row, {})[role] = underscored(cell_text)
             sheet = replace(sheet, fields=[
                 replace(r, values={**r.values, **by_row[r.row]}) if r.row in by_row else r
                 for r in sheet.fields])
             for layer in ("stage", "standard"):
-                cells = [f"{_cell_ref(sp, row.row, role)} {text!r} -> {underscored(text)!r}"
-                         for row, role, text in spaced if role.startswith(layer + ".")]
+                cells = [f"{_cell_ref(sp, row.row, role)} {cell_text!r} -> "
+                         f"{underscored(cell_text)!r}"
+                         for row, role, cell_text in spaced if role.startswith(layer + ".")]
                 if cells:
                     flags.append(f"sttm_column_name_underscored:{layer} — {len(cells)} STTM "
                                  f"ColumnName cell(s) stated with spaces, written with '_' "

@@ -43,6 +43,23 @@ step() { printf '\n== %s ==\n' "$1"; }
 ok() { summary+=("ok    $1"); }
 todo() { summary+=("TODO  $1"); }
 
+# -- work branch: a restored checkout comes back on main (the staging App's branch) --
+# Only from a clean main: never moves a checkout with local changes or on another branch.
+# FIRST, before the venvs (2026-12-17): they install from this tree's pyproject, and main's
+# lacked feature's pytest pin - the venvs came up with the versions post259 rules out.
+WORK_BRANCH=feature/multi-table
+step "work branch"
+current=$(git rev-parse --abbrev-ref HEAD)
+if [ "$current" = main ] && [ -z "$(git status --porcelain)" ]; then
+    git fetch -q origin "$WORK_BRANCH" && git switch -q "$WORK_BRANCH" \
+        && git merge -q --ff-only "origin/$WORK_BRANCH" && ok "switched main -> $WORK_BRANCH" \
+        || todo "work branch: could not switch to $WORK_BRANCH (see output above)"
+elif [ "$current" = "$WORK_BRANCH" ]; then
+    ok "on $WORK_BRANCH"
+else
+    ok "on $current (left as is)"
+fi
+
 # -- venvs (uv: pip's isolated pyspark build failed on 2026-10-23) --------------
 venv() {   # <dir> <extras> [constraints]
     local dir=$1 extras=$2 constraints=${3:-}
@@ -145,21 +162,6 @@ EOF
     ok "git hooks: $(echo "$names" | tr '\n' ' ')-> $LOCAL_HOOKS (repo first, then ${GLOBAL_HOOKS:-no global})"
 }
 [ "$DO_HOOKS" = 1 ] && hooks
-
-# -- work branch: a restored checkout comes back on main (the staging App's branch) --
-# Only from a clean main: never moves a checkout with local changes or on another branch.
-WORK_BRANCH=feature/multi-table
-step "work branch"
-current=$(git rev-parse --abbrev-ref HEAD)
-if [ "$current" = main ] && [ -z "$(git status --porcelain)" ]; then
-    git fetch -q origin "$WORK_BRANCH" && git switch -q "$WORK_BRANCH" \
-        && git merge -q --ff-only "origin/$WORK_BRANCH" && ok "switched main -> $WORK_BRANCH" \
-        || todo "work branch: could not switch to $WORK_BRANCH (see output above)"
-elif [ "$current" = "$WORK_BRANCH" ]; then
-    ok "on $WORK_BRANCH"
-else
-    ok "on $current (left as is)"
-fi
 
 # -- git push login --------------------------------------------------------------
 step "git push"

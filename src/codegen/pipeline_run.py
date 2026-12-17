@@ -264,12 +264,12 @@ def _clear(root: Path) -> None:
         (root / name).unlink(missing_ok=True)
 
 
-def run_pair(frd: Path | None, sttm: Path, root: Path, *, vdd: Path | None = None,
-             answers: list[Path] | None = None, opts: StageOptions | None = None,
-             timeout_sec: float | None = None) -> dict:
-    """Run one pair into ``root``; write and return the RUN_RESULT."""
+def run_pair(frd: Path | None, sttm: Path | list[Path], root: Path, *,
+             vdd: Path | None = None, answers: list[Path] | None = None,
+             opts: StageOptions | None = None, timeout_sec: float | None = None) -> dict:
+    """Run one FRD with one STTM - or several (:func:`_run_multi`) - into ``root``;
+    write and return the RUN_RESULT."""
     from codegen.build_info import codegen_version
-    from codegen.run_errors import first_error_line
     from codegen.run_stages import pair_outcome, read_stage_manifest
 
     root = Path(root).resolve()
@@ -285,52 +285,45 @@ def run_pair(frd: Path | None, sttm: Path, root: Path, *, vdd: Path | None = Non
     template = root / "answers_template.yaml"
     opts = opts or StageOptions()
     opts = StageOptions(**{**opts.__dict__, "answers_template": template})
-    docs = PairInputs(sttm=Path(sttm).resolve(), frd=Path(frd).resolve() if frd else None,
+    first = sttm if isinstance(sttm, (str, Path)) else list(sttm)[0]
+    docs = PairInputs(sttm=Path(first).resolve(), frd=Path(frd).resolve() if frd else None,
                       vdd=Path(vdd).resolve() if vdd else None, answers=answers_file)
     env = _child_env(output_overlay(work, out), out)
-    stages = {name: StageResult() for name in STAGES}
-    steps: dict[str, int] = {}
     deadline = time.monotonic() + timeout_sec if timeout_sec else None
-    for name, args in stage_plan(docs, work, opts):
-        stage = stages[name]
-        timeout = max(1.0, deadline - time.monotonic()) if deadline else None
-        try:
-            done = subprocess.run([sys.executable, "-m", "codegen.cli", *args], env=env,
-                                  capture_output=True, text=True, timeout=timeout,
-                                  encoding="utf-8", errors="replace")
-            rc, stdout, stderr = done.returncode, done.stdout, done.stderr
-        except subprocess.TimeoutExpired as exc:
-            rc = -1
-            stdout = exc.stdout if isinstance(exc.stdout, str) else ""
-            stderr = exc.stderr if isinstance(exc.stderr, str) else ""
-        (work / f"{name}.log").write_text(f"$ codegen {' '.join(args[:1])}\n--- stdout\n"
-                                          f"{stdout}\n--- stderr\n{stderr}", encoding="utf-8")
-        stage.exit = rc
-        stage.status = ("TIMEOUT" if rc == -1 else "PASS" if rc == 0
-                        else "NEEDS_ANSWERS" if rc == NEEDS_ANSWERS else "FAIL")
-        stage.error = first_error_line(rc, stderr, stdout) if rc not in (0, -1) else None
-        stage.lines = open_lines(stdout)
-        steps[args[0]] = rc
-        if rc != 0:
-            break                                   # exit 3 or a failure ends the run
+    sttm_list = [Path(p).resolve() for p in ([sttm] if isinstance(sttm, (str, Path)) else sttm)]
+    if len(sttm_list) == 1:
+        stages = {name: StageResult() for name in STAGES}
+        steps: dict[str, int] = {}
+        for name, args in stage_plan(docs, work, opts):
+            stages[name] = _exec(name, args, env, work, deadline)
+            steps[args[0]] = stages[name].exit
+            if stages[name].exit != 0:
+                break                               # exit 3 or a failure ends the run
+        held = 0
+    else:
+        stages, steps, held = _run_multi(docs, sttm_list, work, opts, env, deadline,
+                                         template)
     manifest = (read_stage_manifest(out) or {}) if "generate" in steps else {}
     outcome = pair_outcome(steps, out) if "generate" in steps else pair_outcome(steps)
+    if held:                    # an STTM held back for answers: its feeds wait
+        outcome = worst(outcome, "NEEDS_ANSWERS")
     if any(s.status == "TIMEOUT" for s in stages.values()):
         outcome = "FAIL"
-    questions: dict[str, dict] = {}
-    for name in STAGES:
-        for line in stages[name].lines:
-            questions.setdefault(line["key"], {**line, "stage": name})
+    questions: dict[tuple, dict] = {}
+    for name, stage in stages.items():
+        for line in stage.lines:
+            sttm_n = _sttm_of(name)
+            questions.setdefault((line["key"], sttm_n),
+                                 {**line, "stage": name, **({"sttm": sttm_n} if sttm_n else {})})
+    ambiguous = _ambiguous(template) if len(sttm_list) > 1 else []
     result = {
         "schema_version": SCHEMA_VERSION,
         "codegen_version": codegen_version(),
         "outcome": outcome,
         "exit_code": exit_code_for(outcome),
-        "inputs": sorted(
-            ({"role": role, "name": p.name, "sha256": _sha256(p)}
-             for role, p in (("frd", docs.frd), ("sttm", docs.sttm), ("vdd", docs.vdd))
-             if p is not None),
-            key=lambda i: i["role"]),
+        "inputs": [{"role": role, "name": p.name, "sha256": _sha256(p)}
+                   for role, p in (("frd", docs.frd), *(("sttm", w) for w in sttm_list),
+                                   ("vdd", docs.vdd)) if p is not None],
         "answers_given": bool(merged),
         "stages": {name: {"status": s.status, "exit": s.exit,
                           **({"error": s.error} if s.error else {})}
@@ -338,12 +331,161 @@ def run_pair(frd: Path | None, sttm: Path, root: Path, *, vdd: Path | None = Non
         "questions": sorted(questions.values(),
                             key=lambda q: (not q["blocking"], q["stage"], q["key"])),
         "answers_template": template.name if template.is_file() else None,
+        **({"sttm_count": len(sttm_list), "sttms_held": held,
+            "ambiguous_keys": ambiguous} if len(sttm_list) > 1 else {}),
         "feeds": _feeds(manifest),
         "artefacts": _artefacts(root, out, manifest),
     }
     (root / RESULT_NAME).write_text(json.dumps(result, indent=2, ensure_ascii=False) + "\n",
                                     encoding="utf-8", newline="\n")
     return result
+
+
+def _exec(name: str, args: list[str], env: dict, logs: Path, deadline: float | None
+          ) -> StageResult:
+    """One stage: a ``codegen`` child, its log under ``logs``, its open lines read."""
+    from codegen.run_errors import first_error_line
+
+    timeout = max(1.0, deadline - time.monotonic()) if deadline else None
+    try:
+        done = subprocess.run([sys.executable, "-m", "codegen.cli", *args], env=env,
+                              capture_output=True, text=True, timeout=timeout,
+                              encoding="utf-8", errors="replace")
+        rc, stdout, stderr = done.returncode, done.stdout, done.stderr
+    except subprocess.TimeoutExpired as exc:
+        rc = -1
+        stdout = exc.stdout if isinstance(exc.stdout, str) else ""
+        stderr = exc.stderr if isinstance(exc.stderr, str) else ""
+    log_name = name.replace("[", "_").replace("]", "")
+    (logs / f"{log_name}.log").write_text(f"$ codegen {args[0]}\n--- stdout\n{stdout}\n"
+                                          f"--- stderr\n{stderr}", encoding="utf-8")
+    return StageResult(exit=rc,
+                       status=("TIMEOUT" if rc == -1 else "PASS" if rc == 0
+                               else "NEEDS_ANSWERS" if rc == NEEDS_ANSWERS else "FAIL"),
+                       error=first_error_line(rc, stderr, stdout) if rc not in (0, -1) else None,
+                       lines=open_lines(stdout))
+
+
+_STTM_STAGE = re.compile(r"\[(\d+)\]$")
+
+
+def _sttm_of(stage: str) -> int | None:
+    m = _STTM_STAGE.search(stage)
+    return int(m.group(1)) if m else None
+
+
+def worst(a: str, b: str) -> str:
+    """The more severe of two run outcomes (``run_stages.OUTCOMES``, most severe first)."""
+    from codegen.run_stages import OUTCOMES
+
+    order = list(OUTCOMES)
+    return min((a, b), key=lambda o: order.index(o) if o in order else -1)
+
+
+def _run_multi(docs: PairInputs, sttms: list[Path], work: Path, opts: StageOptions,
+               env: dict, deadline: float | None, template: Path
+               ) -> tuple[dict[str, StageResult], dict[str, int], int]:
+    """One FRD + several STTMs (``docs/acfc/MULTI_STTM_DESIGN.md``, the App's post245
+    flow): per STTM ``layout`` + ``extract-sttm --frd-feeds-elsewhere`` into
+    ``work/sttm_<k>/``; an STTM that stops for answers (exit 3) holds back its own feeds
+    and the others go on; any other failure ends the run. Then ``extract-vdd`` once and
+    ONE ``generate`` over every extracted pair (one combined IIG + DDL, named after the
+    FRD). Every stage's questions go into ONE ``template`` (:func:`_combine_templates`)."""
+    stages: dict[str, StageResult] = {}
+    steps: dict[str, int] = {}
+    ready: list[Path] = []
+    held = 0
+    for k, workbook in enumerate(sttms, start=1):
+        sub = work / f"sttm_{k}"
+        sub.mkdir(parents=True, exist_ok=True)
+        plan = stage_plan(PairInputs(sttm=workbook, frd=docs.frd, vdd=docs.vdd,
+                                     answers=docs.answers), sub,
+                          StageOptions(**{**opts.__dict__,
+                                          "answers_template": sub / "answers_template.yaml"}))
+        stopped, command = None, None
+        for name, args in plan[:2]:                 # layout, extract-sttm
+            if name == "frd_extract":
+                args = [*args, "--frd-feeds-elsewhere"]
+            result = _exec(f"{name}[{k}]", args, env, work, deadline)
+            stages[f"{name}[{k}]"] = result
+            if result.exit != 0:
+                stopped, command = result.exit, args[0]
+                break
+        if stopped == NEEDS_ANSWERS:
+            held += 1
+            continue
+        if stopped is not None:                     # a real failure ends the run
+            _combine_templates(work, len(sttms), template)
+            return stages, {command: stopped}, held
+        ready.append(sub)
+    steps["layout"] = 0
+    if not ready:
+        _combine_templates(work, len(sttms), template)
+        return stages, {"layout": NEEDS_ANSWERS}, held
+    if docs.vdd:
+        result = _exec("vdd_crosscheck", ["extract-vdd", "--vdd", str(docs.vdd),
+                                          "--out", str(work / "vdd.contract.json")],
+                       env, work, deadline)
+        stages["vdd_crosscheck"] = result
+        steps["extract-vdd"] = result.exit
+        if result.exit != 0:
+            _combine_templates(work, len(sttms), template)
+            return stages, steps, held
+    gen_template = work / "generate_answers_template.yaml"
+    args = ["generate",
+            *[a for sub in ready for a in ("--frd-contract", str(sub / "frd.contract.json"),
+                                           "--sttm-contract", str(sub / "sttm.contract.json"))],
+            *(["--vdd", str(work / "vdd.contract.json")] if docs.vdd else []),
+            *[a for mode in opts.output_modes for a in ("--output-mode", mode)],
+            "--skip-tests", "--profile", opts.profile, "--iig-template", opts.iig_template,
+            *(["--environment", opts.environment] if opts.environment else []),
+            *(["--orchestrator", opts.orchestrator] if opts.orchestrator else []),
+            *(["--dry-run"] if opts.dry_run else []),
+            *(["--answers", str(docs.answers)] if docs.answers else []),
+            "--answers-template", str(gen_template)]
+    stages["generate"] = _exec("generate", args, env, work, deadline)
+    steps["generate"] = stages["generate"].exit
+    _combine_templates(work, len(sttms), template)
+    return stages, steps, held
+
+
+def _combine_templates(work: Path, n: int, target: Path) -> None:
+    """Every stage's template -> ONE file. A column placement asked as ``sheets[<i>]``
+    is written with the sheet's name as written (the answers file reads both), so an
+    answer reaches the STTM whose sheet it is - several STTMs all have a ``sheets[0]``.
+    Other keys are FRD-level and shared; a key two STTMs still share is listed by
+    :func:`_ambiguous` (never answered for one and applied to both silently)."""
+    from dataclasses import replace
+
+    from codegen.layout.answers_template import read_template, write_answers_template
+
+    items, origin = [], {}
+    sources = [(k, work / f"sttm_{k}" / "answers_template.yaml") for k in range(1, n + 1)]
+    sources.append((None, work / "generate_answers_template.yaml"))
+    for k, path in sources:
+        for item in read_template(path):
+            if item.section == "answers" and item.sheet_name and item.key.startswith("sheets["):
+                item = replace(item, key=item.sheet_name + item.key[item.key.index("/"):],
+                               sheet_name="")
+            if item.key in origin and origin[item.key] != k and item.section == "answers":
+                origin[item.key] = "several"
+            origin.setdefault(item.key, k)
+            items.append(item)
+    if items:
+        write_answers_template(target, items, stage="codegen run")
+        (work / "template_origin.json").write_text(
+            json.dumps({k: v for k, v in origin.items() if v == "several"}, indent=2),
+            encoding="utf-8")
+
+
+def _ambiguous(template: Path) -> list[str]:
+    """Column-placement keys two STTMs ask with the SAME sheet name: one answer cannot
+    say which workbook it means - the run lists them, the person resolves it (rename a
+    sheet, or run the STTMs separately)."""
+    origin = template.parent / "work" / "template_origin.json"
+    if not origin.is_file():
+        return []
+    return sorted(json.loads(origin.read_text(encoding="utf-8")))
 
 
 def exit_code_for(outcome: str) -> int:
@@ -357,7 +499,9 @@ def add_parser(subparsers) -> None:
     run = subparsers.add_parser(
         "run", help="one pair end to end -> <out>/RUN_RESULT.json (for a calling program)")
     run.add_argument("--frd", type=Path, required=True)
-    run.add_argument("--sttm", type=Path, required=True)
+    run.add_argument("--sttm", type=Path, action="append", required=True,
+                     help="the STTM workbook; repeat for one FRD mapped by several STTMs "
+                          "(ONE combined IIG + DDL, named after the FRD)")
     run.add_argument("--vdd", type=Path, default=None)
     run.add_argument("--answers", type=Path, action="append", default=None,
                      help="an answers file; repeat to merge (later filled entries win)")
@@ -375,7 +519,7 @@ def add_parser(subparsers) -> None:
 
 def main(args) -> int:
     """``codegen run``: prints one OUTCOME line and the result path."""
-    missing = [f"--{role}" for role, p in (("frd", args.frd), ("sttm", args.sttm),
+    missing = [f"--{role}" for role, p in (("frd", args.frd), *[("sttm", w) for w in args.sttm],
                                            ("vdd", args.vdd), *[("answers", a) for a in
                                                                 args.answers or []])
                if p is not None and not Path(p).is_file()]
@@ -388,7 +532,8 @@ def main(args) -> int:
                             environment=args.environment, dry_run=args.dry_run,
                             profile=args.profile, iig_template=args.iig_template,
                             orchestrator=args.orchestrator)
-        result = run_pair(args.frd, args.sttm, args.out, vdd=args.vdd, answers=args.answers,
+        sttm = args.sttm if len(args.sttm) > 1 else args.sttm[0]
+        result = run_pair(args.frd, sttm, args.out, vdd=args.vdd, answers=args.answers,
                           opts=opts, timeout_sec=args.timeout_min * 60 if args.timeout_min
                           else None)
     except (ValueError, yaml.YAMLError) as exc:

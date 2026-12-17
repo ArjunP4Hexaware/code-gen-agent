@@ -178,3 +178,128 @@ def test_the_child_stages_inherit_the_callers_overlays(tmp_path, monkeypatch):
     assert env["CODEGEN_CONFIG_OVERLAYS"] == f"/x/caller.yaml;{tmp_path / 'o.yaml'}"
     assert env["CODEGEN_STORAGE_OUTPUTS"] == f"local:{(tmp_path / 'out').as_posix()}"
     assert os.environ["CODEGEN_CONFIG_OVERLAYS"] == "/x/caller.yaml"   # the caller's untouched
+
+
+# ------------------------------------------------------------------ several STTMs
+
+CV_STTM = REPO / "fixtures" / "workbooks" / "demo_sttm_cv_golden.xlsx"
+CV_FRD = REPO / "fixtures" / "contracts" / "FRD_demo_cv_golden.contract.json"
+SFMC = ("--profile", "edo_sfmc", "--iig-template", "iig_v1")
+
+
+def _cv_part(tmp: Path, name: str, keep: slice) -> Path:
+    import openpyxl
+
+    wb = openpyxl.load_workbook(CV_STTM)
+    maps = [s for s in wb.sheetnames if s.startswith("MAPPING-")]
+    for sheet in maps:
+        if sheet not in maps[keep]:
+            del wb[sheet]
+    wb.save(tmp / name)
+    return tmp / name
+
+
+def _iig_cells(path: Path) -> dict:
+    import openpyxl
+
+    wb = openpyxl.load_workbook(path, read_only=True)
+    out = {ws.title: [tuple(v for v in row if not (isinstance(v, str) and (
+        "sha256" in v or "contract" in v.lower() or ".xlsx" in v)))
+        for row in ws.iter_rows(values_only=True)] for ws in wb.worksheets}
+    wb.close()
+    return out
+
+
+def test_two_sttms_give_one_combined_set_with_the_one_sttm_runs_cells(env):
+    if not (CV_STTM.is_file() and CV_FRD.is_file()):
+        pytest.skip("synthetic CV golden absent")
+    one, two = env / "one", env / "two"
+    assert _run("--frd", str(CV_FRD), "--sttm", str(CV_STTM), "--out", str(one), *SFMC) == 0
+    parts = [_cv_part(env, "STTM_part_a.xlsx", slice(0, 1)),
+             _cv_part(env, "STTM_part_b.xlsx", slice(1, None))]
+    assert _run("--frd", str(CV_FRD), "--sttm", str(parts[0]), "--sttm", str(parts[1]),
+                "--out", str(two), *SFMC) == 0
+    result = _result(two)
+    assert result["outcome"] == "PASS" and result["sttm_count"] == 2
+    assert result["sttms_held"] == 0 and result["ambiguous_keys"] == []
+    assert [i["name"] for i in result["inputs"] if i["role"] == "sttm"] == [
+        "STTM_part_a.xlsx", "STTM_part_b.xlsx"]
+    assert set(result["stages"]) == {"sttm_parse[1]", "frd_extract[1]", "sttm_parse[2]",
+                                     "frd_extract[2]", "generate"}
+    combined = sorted(a["path"].rsplit("/", 1)[-1] for a in result["artefacts"]
+                      if a["kind"] == "combined")
+    assert combined == ["demo_IIG.xlsx", "demo_IIG_REVIEW.xlsx", "demo_LOG.md"]
+    single = next((one / "out" / "combined").glob("*_IIG.xlsx"))
+    assert _iig_cells(single) == _iig_cells(two / "out" / "combined" / "demo_IIG.xlsx")
+    assert len(result["feeds"]) == len(_result(one)["feeds"]) == 3
+
+
+def test_an_sttm_held_for_answers_waits_and_the_others_generate(tmp_path, monkeypatch):
+    from codegen import pipeline_run as pr
+
+    seen = []
+
+    def fake(name, args, env, logs, deadline):
+        seen.append((name, args))
+        rc = 3 if name == "frd_extract[2]" else 0
+        lines = ([{"label": "QUESTION", "key": "feeds[1].audit_columns", "reason": "r",
+                   "blocking": True}] if rc else [])
+        return pr.StageResult(exit=rc, status="NEEDS_ANSWERS" if rc else "PASS", lines=lines)
+
+    monkeypatch.setattr(pr, "_exec", fake)
+    docs = PairInputs(sttm=Path("A.xlsx"), frd=Path("F.docx"))
+    stages, steps, held = pr._run_multi(docs, [Path("A.xlsx"), Path("B.xlsx"),
+                                               Path("C.xlsx")], tmp_path, StageOptions(),
+                                        {}, None, tmp_path / "answers_template.yaml")
+    assert held == 1 and steps["generate"] == 0
+    extract = [a for n, a in seen if n.startswith("frd_extract")]
+    assert all("--frd-feeds-elsewhere" in a for a in extract)
+    generate = next(a for n, a in seen if n == "generate")
+    sttm_contracts = [generate[i + 1] for i, a in enumerate(generate) if a == "--sttm-contract"]
+    assert sttm_contracts == [str(tmp_path / "sttm_1" / "sttm.contract.json"),
+                              str(tmp_path / "sttm_3" / "sttm.contract.json")]
+    assert pr.worst("PASS", "NEEDS_ANSWERS") == "NEEDS_ANSWERS"
+    assert pr.worst("GATE_FAIL", "NEEDS_ANSWERS") == "GATE_FAIL"
+
+
+def test_every_sttm_held_runs_no_generate(tmp_path, monkeypatch):
+    from codegen import pipeline_run as pr
+
+    names = []
+    monkeypatch.setattr(pr, "_exec", lambda name, *a: names.append(name) or pr.StageResult(
+        exit=3 if name.startswith("frd_extract") else 0))
+    stages, steps, held = pr._run_multi(PairInputs(sttm=Path("A.xlsx"), frd=Path("F.docx")),
+                                        [Path("A.xlsx"), Path("B.xlsx")], tmp_path,
+                                        StageOptions(), {}, None, tmp_path / "t.yaml")
+    assert held == 2 and "generate" not in names and steps == {"layout": 3}
+
+
+def test_one_sttms_column_questions_are_written_by_sheet_name(tmp_path):
+    from codegen.layout.answers_template import TemplateItem, write_answers_template
+    from codegen.pipeline_run import _combine_templates
+
+    for k, sheet in ((1, "MAPPING-A"), (2, "MAPPING-B")):
+        write_answers_template(tmp_path / f"sttm_{k}" / "answers_template.yaml", [
+            TemplateItem("sheets[0]/stage/table", "which column", ["C"], "answers",
+                         sheet_name=sheet),
+            TemplateItem("feeds[0].audit_columns", "audit", [])], stage="extract-sttm")
+    target = tmp_path / "answers_template.yaml"
+    _combine_templates(tmp_path, 2, target)
+    written = yaml.safe_load(target.read_text(encoding="utf-8"))
+    assert sorted(e["sheet"] for e in written["answers"]) == ["MAPPING-A", "MAPPING-B"]
+    assert list(written["gaps"]) == ["feeds[0].audit_columns"]     # FRD-level: asked once
+    assert json.loads((tmp_path / "template_origin.json").read_text()) == {}
+
+
+def test_the_same_sheet_name_in_two_sttms_is_listed_never_guessed(tmp_path):
+    from codegen.layout.answers_template import TemplateItem, write_answers_template
+    from codegen.pipeline_run import _ambiguous, _combine_templates
+
+    work = tmp_path / "work"
+    for k in (1, 2):
+        write_answers_template(work / f"sttm_{k}" / "answers_template.yaml", [
+            TemplateItem("sheets[0]/stage/table", "which column", [], "answers",
+                         sheet_name="MAPPING")], stage="extract-sttm")
+    target = tmp_path / "answers_template.yaml"
+    _combine_templates(work, 2, target)
+    assert _ambiguous(target) == ["MAPPING/stage/table"]

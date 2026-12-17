@@ -192,8 +192,10 @@ Each: what - my recommendation - age. Older than two weeks: re-ask or drop (Soha
 12. **`codingapp` deploy** (bootstrap patch imported) - on Soham's word, last in a session.
 13. The STTM cell locator step 3; BSA questions (pairs 05 / 11 DQ sheet, pair_12 recycle);
    the Apps stop / start schedule.
-14. **AGENTS.md is ~330 lines** (target ~200): move procedures to skills / `.claude/rules/`
-   in a quiet session.
+14. **DONE 2026-12-17: AGENTS.md trimmed in place** (Soham's choice - every rule kept, the
+   November split test's reasoning stands): 340 -> 325 lines, -8% words; the 42 removed
+   back-stories verbatim in CLAUDE_HISTORY "AGENTS.md trim 2026-12-17". ~200 is not
+   reachable without moving rules out - not to be re-raised without a new reason.
 
 ## Recipes (tracked since 2026-11-10 - `tools/check/`, `/tmp` holds only copies)
 

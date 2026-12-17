@@ -2573,6 +2573,9 @@ def _parser() -> argparse.ArgumentParser:
     layer2.add_argument("--feed", default=None, help="only this feed_id")
     layer2.add_argument("--dry-run", action="store_true",
                         help="force the mock Layer-2 provider (no network)")
+    from codegen.pipeline_run import add_parser as add_run_parser
+
+    add_run_parser(subparsers)
     shapes = subparsers.add_parser(
         "shapes-report", help="post173: the shapes the readers could not place, added up "
                               "across runs (coordinates and vocabulary only)")
@@ -2619,6 +2622,12 @@ def _main(argv: list[str] | None = None) -> int:
         parser.error(f"--provider {provider_flag!r}: expected mock | live")
     set_flag(provider_flag)
     args = parser.parse_args(argv)
+    if args.command == "run":
+        # 2026-12-17: one pair end to end for a calling program; every stage is its
+        # own `codegen` child (codegen.pipeline_run) - nothing to configure here
+        from codegen.pipeline_run import main as run_main
+
+        return run_main(args)
     if getattr(args, "config", None) is not None:
         args.config = config_argument(args.config)
     load_dotenv()

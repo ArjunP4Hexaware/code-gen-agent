@@ -1848,6 +1848,43 @@ inputs:
 # consumption table) -> a gold contract (dialect hedis_h4; `codegen read-hedis`).
 # Header labels as the shape doc spells them (matched lower-cased, whitespace
 # collapsed). Unset target catalog / schema = one QUESTION per table (overlay values).
+edh_sttm:
+  # post264: the EDH 2.0 gold STTM family read without an FRD (docs/acfc/GOLD_STTM_SHAPE.md
+  # §1; codegen edh-ddl). Labels as the shape doc spells them, matched case / space blind.
+  source_headers:
+    source_table: ["Table / Segment"]
+    source_column: ["Column"]
+    description: ["Business Definition"]
+    criteria: ["Data selection criteria"]
+  target_headers:
+    target_table: ["Target Table Name", "Table Name"]
+    target_column: ["Column Name"]
+    data_type: ["Datatype", "Data Type"]
+    nullable: ["Nullable"]
+    length: ["Length"]
+    logical_name: ["Logical Name"]
+  location_headers:
+    catalog: ["Catalog Name"]
+    schema: ["Schema Name"]
+  target_band_words: ["target"]
+  header_search_rows: 6
+  blank_rows_end: 3
+  nullable_true: ["nullable", "null"]
+  nullable_false: ["notnull"]
+  spark_types: ["string", "bigint", "int", "integer", "smallint", "tinyint", "float",
+                "double", "decimal", "numeric", "boolean", "date", "timestamp",
+                "timestamp_ntz", "binary", "varchar", "char"]
+  parameterised_types: ["decimal", "numeric", "varchar", "char"]
+  target_catalog: null
+  target_schema: null
+  ddl:
+    create_statement: "CREATE TABLE IF NOT EXISTS"
+    column_comments: true
+    # the EDO coding standard: Liquid Clustering for new tables (templates/ddl)
+    cluster_by_auto: true
+    tblproperties: {}
+    file_suffix: "_EDH_DDL.txt"
+    log_suffix: "_EDH_LOG.md"
 hedis_consumption:
   contents_sheet_names: ["contents"]
   contents_headers:

@@ -24,6 +24,10 @@ a stage exiting 3 ends the run as NEEDS_ANSWERS, any other non-zero exit ends it
 - ``out/`` - generate's outputs (``CODEGEN_STAGES.json``, the feeds, ``combined/``);
   ``work/`` - the contracts, the layout profile, the merged answers, each stage's log.
 
+**STTM only** (post264, no ``--frd``): an EDH 2.0 gold STTM gives its target tables' DDL
+- one ``codegen edh-ddl`` stage per STTM (``edh_ddl`` / ``edh_ddl[<k>]``), its DDL and
+LOG.md under ``out/``; a table with an open question is held back, the rest written.
+
 Nothing is decided here: every value still comes from a document, a cited constant or an
 answer, and the questions are the lines the stages print. Exit: generate's codes (0 / 3 /
 1, ``docs/ACFC_DEPLOY.md``); 2 when the inputs are unusable (nothing ran).
@@ -219,7 +223,8 @@ def _sha256(path: Path) -> str:
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
-def _artefacts(root: Path, out: Path, manifest: dict) -> list[dict]:
+def _artefacts(root: Path, out: Path, manifest: dict, default_kind: str | None = None
+               ) -> list[dict]:
     """Every file generate left under ``out``, with the emit stage the manifest names
     for it (``combined`` for the run's combined set; else ``other``)."""
     if not out.is_dir():
@@ -232,7 +237,8 @@ def _artefacts(root: Path, out: Path, manifest: dict) -> list[dict]:
     items = []
     for path in sorted(p for p in out.rglob("*") if p.is_file()):
         rel = path.relative_to(out).as_posix()
-        kind = stage_of.get(rel) or ("combined" if rel.startswith("combined/") else "other")
+        kind = stage_of.get(rel) or default_kind or (
+            "combined" if rel.startswith("combined/") else "other")
         items.append({"path": path.relative_to(root).as_posix(), "kind": kind,
                       "sha256": _sha256(path)})
     return items
@@ -291,7 +297,12 @@ def run_pair(frd: Path | None, sttm: Path | list[Path], root: Path, *,
     env = _child_env(output_overlay(work, out), out)
     deadline = time.monotonic() + timeout_sec if timeout_sec else None
     sttm_list = [Path(p).resolve() for p in ([sttm] if isinstance(sttm, (str, Path)) else sttm)]
-    if len(sttm_list) == 1:
+    sttm_only = docs.frd is None
+    if sttm_only:
+        stages, steps = _run_sttm_only(sttm_list, work, out, answers_file, env, deadline,
+                                       template)
+        held = 0
+    elif len(sttm_list) == 1:
         stages = {name: StageResult() for name in STAGES}
         steps: dict[str, int] = {}
         for name, args in stage_plan(docs, work, opts):
@@ -304,7 +315,13 @@ def run_pair(frd: Path | None, sttm: Path | list[Path], root: Path, *,
         stages, steps, held = _run_multi(docs, sttm_list, work, opts, env, deadline,
                                          template)
     manifest = (read_stage_manifest(out) or {}) if "generate" in steps else {}
-    outcome = pair_outcome(steps, out) if "generate" in steps else pair_outcome(steps)
+    if sttm_only:
+        outcome = "PASS"
+        for stage in stages.values():
+            outcome = worst(outcome, {0: "PASS", NEEDS_ANSWERS: "NEEDS_ANSWERS"}.get(
+                stage.exit, "FAIL"))
+    else:
+        outcome = pair_outcome(steps, out) if "generate" in steps else pair_outcome(steps)
     if held:                    # an STTM held back for answers: its feeds wait
         outcome = worst(outcome, "NEEDS_ANSWERS")
     if any(s.status == "TIMEOUT" for s in stages.values()):
@@ -315,7 +332,7 @@ def run_pair(frd: Path | None, sttm: Path | list[Path], root: Path, *,
             sttm_n = _sttm_of(name)
             questions.setdefault((line["key"], sttm_n),
                                  {**line, "stage": name, **({"sttm": sttm_n} if sttm_n else {})})
-    ambiguous = _ambiguous(template) if len(sttm_list) > 1 else []
+    ambiguous = _ambiguous(template) if len(sttm_list) > 1 and not sttm_only else []
     result = {
         "schema_version": SCHEMA_VERSION,
         "codegen_version": codegen_version(),
@@ -332,9 +349,11 @@ def run_pair(frd: Path | None, sttm: Path | list[Path], root: Path, *,
                             key=lambda q: (not q["blocking"], q["stage"], q["key"])),
         "answers_template": template.name if template.is_file() else None,
         **({"sttm_count": len(sttm_list), "sttms_held": held,
-            "ambiguous_keys": ambiguous} if len(sttm_list) > 1 else {}),
+            "ambiguous_keys": ambiguous} if len(sttm_list) > 1 and not sttm_only else {}),
+        **({"mode": "sttm_only", "sttm_count": len(sttm_list)} if sttm_only else {}),
         "feeds": _feeds(manifest),
-        "artefacts": _artefacts(root, out, manifest),
+        "artefacts": _artefacts(root, out, manifest,
+                                default_kind="edh_ddl" if sttm_only else None),
     }
     (root / RESULT_NAME).write_text(json.dumps(result, indent=2, ensure_ascii=False) + "\n",
                                     encoding="utf-8", newline="\n")
@@ -449,6 +468,34 @@ def _run_multi(docs: PairInputs, sttms: list[Path], work: Path, opts: StageOptio
     return stages, steps, held
 
 
+def _run_sttm_only(sttms: list[Path], work: Path, out: Path, answers: Path | None,
+                   env: dict, deadline: float | None, template: Path
+                   ) -> tuple[dict[str, StageResult], dict[str, int]]:
+    """No FRD: one ``edh-ddl`` per STTM into ``out``; their answers templates merged into
+    ``template`` (a key two STTMs ask - the run-level target catalog - once)."""
+    stages: dict[str, StageResult] = {}
+    steps: dict[str, int] = {}
+    gaps: dict = {}
+    for k, sttm in enumerate(sttms, 1):
+        name = "edh_ddl" if len(sttms) == 1 else f"edh_ddl[{k}]"
+        own = work / f"edh_answers_template_{k}.yaml"
+        args = ["edh-ddl", "--sttm", str(sttm), "--out", str(out),
+                "--answers-template", str(own)]
+        if answers is not None:
+            args += ["--answers", str(answers)]
+        stages[name] = _exec(name, args, env, work, deadline)
+        steps[name] = stages[name].exit
+        if own.is_file():
+            for key, entry in ((yaml.safe_load(own.read_text(encoding="utf-8")) or {})
+                               .get("gaps") or {}).items():
+                gaps.setdefault(key, entry)
+    if gaps:
+        template.write_text(yaml.safe_dump({"gaps": gaps}, sort_keys=False,
+                                           allow_unicode=True, width=100),
+                            encoding="utf-8", newline="\n")
+    return stages, steps
+
+
 def _combine_templates(work: Path, n: int, target: Path) -> None:
     """Every stage's template -> ONE file. A column placement asked as ``sheets[<i>]``
     is written with the sheet's name as written (the answers file reads both), so an
@@ -498,7 +545,8 @@ def exit_code_for(outcome: str) -> int:
 def add_parser(subparsers) -> None:
     run = subparsers.add_parser(
         "run", help="one pair end to end -> <out>/RUN_RESULT.json (for a calling program)")
-    run.add_argument("--frd", type=Path, required=True)
+    run.add_argument("--frd", type=Path, default=None,
+                     help="the FRD; omit it for an EDH 2.0 gold STTM alone (its target DDL)")
     run.add_argument("--sttm", type=Path, action="append", required=True,
                      help="the STTM workbook; repeat for one FRD mapped by several STTMs "
                           "(ONE combined IIG + DDL, named after the FRD)")
@@ -525,6 +573,10 @@ def main(args) -> int:
                if p is not None and not Path(p).is_file()]
     if missing:
         print(f"{'FAILED':<15}run — input not found: {', '.join(sorted(set(missing)))}",
+              file=sys.stderr)
+        return BAD_INPUT
+    if args.frd is None and args.vdd is not None:
+        print(f"{'FAILED':<15}run — --vdd needs --frd (an STTM-only run reads the STTM alone)",
               file=sys.stderr)
         return BAD_INPUT
     try:

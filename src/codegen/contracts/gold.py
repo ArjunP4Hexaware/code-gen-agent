@@ -214,8 +214,10 @@ class GoldContract(BaseModel):
 
     contract_name: str
     # post161: "hedis_h4" = the HEDIS Stage -> Consumption STTM (codegen.layouts
-    # .hedis_consumption). There a feed's manifest_index / blocks are the mapping
-    # sheet's 0-based workbook position and json_file is "<workbook>#sheets[<i>]".
-    dialect: Literal["edh_e2e", "hedis_h4"] = "edh_e2e"
+    # .hedis_consumption); post264: "edh_sttm" = the EDH 2.0 gold STTM read with no
+    # FRD (codegen.layouts.edh_sttm, one feed per target table). There a feed's
+    # manifest_index / blocks are the mapping sheet's 0-based workbook position and
+    # json_file is "<workbook>#sheets[<i>]".
+    dialect: Literal["edh_e2e", "hedis_h4", "edh_sttm"] = "edh_e2e"
     extractor_version: str | None
     feeds: list[GoldFeed] = Field(min_length=1)

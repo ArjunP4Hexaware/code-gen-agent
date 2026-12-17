@@ -8,6 +8,8 @@ being current, move it to `docs/CLAUDE_HISTORY.md` (rules still in force go to
 
 **Who uses the agent: a data engineer, not a BSA** (AGENTS.md "Purpose").
 
+**2026-12-17, later:** feature = **post261** (the pytest cap lifted, xdist >= 3.9) and
+AGENTS.md trimmed in place (item 14).
 **2026-12-17:** feature = **post260** - the d1 CI flake (item -20) FOUND and fixed: the
 document parser's background thread called `ensure_src_first`, which removed duplicate
 `src` entries from `sys.path`; an import on the main thread then skipped site-packages.
@@ -21,8 +23,9 @@ bootstrap.
 **2026-12-16, later:** feature = **post259** - the test suite: the xdist groups never took
 effect (conftest hook order + pytest 9.2 vs xdist 3.8, #1386); fixed, the shared group =
 11 modules by trace (`tests/shared_state_modules.txt`, CI checks it), `-n 3`: suites 16 ->
-13 min. **Lift `pytest<9.2` (pyproject dev) once pytest-xdist 3.9 installs here (uv
-cooldown, from 2026-12-18), raising the xdist floor to >= 3.9.** The d1 flake (item -20):
+13 min. **DONE post261 (2026-12-17): the cap lifted - `pytest-xdist>=3.9`** (installed a day
+early, xdist only, `--exclude-newer-package`; a fresh venv build before 2026-12-18 needs
+the same flag). The d1 flake (item -20):
 both CI hits on xdist 3.9; with CI's exact versions 0 hits in 10 local runs
 (`docs/acfc/FLAKE_LOG.md`; the conftest diagnostics wait for CI's next hit).
 `flake_hunt.sh` had built its venv outside the uv cooldown (got xdist 3.9) - it passes

@@ -4,6 +4,17 @@ What each version marker changes for a run inside ACFC. Newest first. Values tha
 must not enter git (storage account, containers, notebook names, status sets) are
 named by field only — see `docs/acfc/OVERLAY_FIELDS.md`.
 
+## 0.5.8.post261 — 2026-12-17 (the pytest cap lifted: pytest-xdist >= 3.9)
+
+No App or generated-output change (the dev extra only). post259's `pytest < 9.2` cap is
+replaced by `pytest-xdist >= 3.9` (3.9 reads pytest 9.2's node ids - xdist #1386).
+Installed here a day before the container's 7-day uv cooldown allowed it, for
+pytest-xdist only (`--exclude-newer-package pytest-xdist=2026-12-17T00:00:00Z`, Soham's
+call; the cooldown file's own route for an intentional newer release); CI has had 3.9
+since 2026-12-11. `tests/test_xdist_grouping.py` passes on pytest 9.2.0 + xdist 3.9.0 in
+both venvs. Until 2026-12-18 a fresh venv build here needs that same flag. Suites
+`.venv` 3152 / `.venv-d1` 2743, ruff clean. Deployed: not yet (nothing to deploy).
+
 ## 0.5.8.post260 — 2026-12-17 (the d1 CI flake: a sys.path entry skipped)
 
 `codegen._srcpath.ensure_src_first` no longer removes `sys.path` entries: already first =

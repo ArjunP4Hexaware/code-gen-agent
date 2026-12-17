@@ -7,7 +7,17 @@ fixed: its root cause and the BUG_FIX_LOG entry here, then the section stays as 
 
 ## F1 — d1: `test_live_run_history.py::test_fmapi_chat_reports_the_response_tokens`
 
-**Status:** OPEN (found 2026-12-16; RESTART open item -20).
+**Status:** FIXED post260 (2026-12-17) - cause FOUND, H1 in a form not read before: a
+background thread, not an earlier test's leftover state. `ui/backend/docindex.py ::
+ParserProcess._start` (the document parser's start, on its `document-index` thread)
+called `codegen._srcpath.ensure_src_first`, whose `sys.path[:] = [src, *others]` removed
+duplicate `src` entries; an import walking `sys.path` on the main thread had
+site-packages shifted out from under it. Seen by a sys.path audit probe (every mutation
+logged with its thread and the running test; one d1 run, `-n 4 --dist loadgroup`): a
+`document-index` thread moved site-packages 26 -> 25 during an unrelated test. Why on
+grouped runs only: the shared-state group puts `test_live_run_history` behind the App
+tests whose parser threads are still alive. Fix + test: BUG_FIX_LOG post260. If CI hits
+it again, the conftest diagnostics stay in place.
 
 **Symptom (CI `pytest (d1)`, `-n auto --dist loadgroup`, 4 vCPU runner):**
 `DatabricksTransportError: serving_endpoints.query('e') failed: No module named 'databricks'`,
@@ -61,3 +71,4 @@ The script now passes the cooldown on (`UV_EXCLUDE_NEWER`), so later hunts get 3
 | 2026-12-16 | 401bb68 | d1 | -n auto | fresh each | 0 / 3 | 413 s | pytest 9.2 + xdist 3.9 (grouped, as CI); H2: fresh venv per run (no .pyc), as on a CI runner |
 | 2026-12-16 | 401bb68 | d1 | -n 2 | fresh once | 0 / 2 | 310 s | pytest 9.2 + xdist 3.9 (grouped); H3: 2 workers - another test-to-worker split |
 | 2026-12-16 | 13e065b | d1 | -n 4 | fresh once | 0 / 5 | 407 s | pytest 9.1 + xdist 3.9 (grouped; the 11-module shared group); -n 4 as CI (each run also failed the OLD suffix guard - c54d6f2 replaced it) |
+| 2026-12-17 | a1aa373 | d1 | -n 4 | checkout's `.venv-d1` | 0 / 1 | 469 s | pytest 9.2 + xdist 3.8 (ungrouped); sys.path audit probe (plugin outside the repo): 1 background-thread mutation (`document-index`, ensure_src_first) moved site-packages left - the cause |

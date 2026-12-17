@@ -4,6 +4,16 @@ What each version marker changes for a run inside ACFC. Newest first. Values tha
 must not enter git (storage account, containers, notebook names, status sets) are
 named by field only — see `docs/acfc/OVERLAY_FIELDS.md`.
 
+## 0.5.8.post260 — 2026-12-17 (the d1 CI flake: a sys.path entry skipped)
+
+`codegen._srcpath.ensure_src_first` no longer removes `sys.path` entries: already first =
+no change, else one insert at the front. It runs on the document parser's background
+thread; removing a duplicate `src` shifted site-packages left under another thread's
+import, which then failed with "No module named 'databricks'" (d1 CI, 2 of 40 runs -
+FLAKE_LOG F1, BUG_FIX_LOG post260). Found with a sys.path audit probe on one run, after
+15 plain repeats found nothing. No generated-output change (pair check not run). Suites
+`.venv` 3152 / `.venv-d1` 2743, ruff clean. Deployed: not yet.
+
 ## 0.5.8.post259 — 2026-12-16 (the test suite: groups that group, -n 3)
 
 No App or generated-output change (the dev extra only: `pytest < 9.2`). The suite's xdist

@@ -4,10 +4,20 @@ Where the work is now. Update this file at the end of a session; when a block st
 being current, move it to `docs/CLAUDE_HISTORY.md` (rules still in force go to
 `AGENTS.md`, the rules file - `CLAUDE.md` until 2026-11-03). What each version did: `CHANGELOG_ACFC.md`.
 
-## Start here (2026-12-15 close - feature = staging = the unified agent = post257; dev = post252, STOPPED)
+## Start here (2026-12-15 close - feature = staging = the unified agent = post257; dev = post252, STOPPED; feature post260 on 2026-12-17)
 
 **Who uses the agent: a data engineer, not a BSA** (AGENTS.md "Purpose").
 
+**2026-12-17:** feature = **post260** - the d1 CI flake (item -20) FOUND and fixed: the
+document parser's background thread called `ensure_src_first`, which removed duplicate
+`src` entries from `sys.path`; an import on the main thread then skipped site-packages.
+Seen with a sys.path audit probe (FLAKE_LOG F1, BUG_FIX_LOG post260). NOT deployed (no
+behaviour change; ships with the next version). Also: `scripts/dev_bootstrap.sh` built
+the venvs BEFORE switching main -> feature, so a restored checkout's venvs came from
+main's pyproject (pytest 9.2 + xdist 3.8: the groups off again) - the branch step now
+runs first; it takes effect after a reset only once `main` carries it (the restored
+checkout runs main's copy) - until then re-run the two `uv pip install` lines after the
+bootstrap.
 **2026-12-16, later:** feature = **post259** - the test suite: the xdist groups never took
 effect (conftest hook order + pytest 9.2 vs xdist 3.8, #1386); fixed, the shared group =
 11 modules by trace (`tests/shared_state_modules.txt`, CI checks it), `-n 3`: suites 16 ->
@@ -114,7 +124,7 @@ Each: what - my recommendation - age. Older than two weeks: re-ask or drop (Soha
   and pair_20 re-run (items -15 / -16); Arjun's refresh.
 
 **Open, in order:**
--20. **The intermittent d1 CI failure** (2 of 12 runs): `test_live_run_history.py ::
+-20. **DONE post260 (2026-12-17): the intermittent d1 CI failure** (FLAKE_LOG F1 - watch CI for a recurrence): `test_live_run_history.py ::
    test_fmapi_chat_reports_the_response_tokens` - "No module named 'databricks'" though CI
    installed databricks-sdk 0.30.0. Passes alone and beside test_databricks.py (skipped in
    d1 anyway); no test found that patches `sys.modules['databricks']`, `sys.path` or the

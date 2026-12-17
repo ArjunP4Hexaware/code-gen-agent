@@ -29,6 +29,44 @@ number.
 
 ---
 
+## 0.5.8.post260 — FLAKE_LOG F1 (found 2026-12-16 in CI): d1 "No module named 'databricks'"
+
+- **Symptom:** d1 CI (2 of 40 runs, both on worker gw0):
+  `test_live_run_history.py::test_fmapi_chat_reports_the_response_tokens` failed with
+  `No module named 'databricks'` though databricks-sdk 0.30.0 was installed.
+- **Reproduced:** not by repetition (0 hits in 15 local runs). Found with a sys.path audit
+  probe (a pytest plugin outside the repo: `sys.path` replaced by a list that logs every
+  mutation with its thread and the running test) on one d1 run, `-n 4 --dist loadgroup`:
+  a `document-index` thread rewrote `sys.path` while an unrelated test ran on the main
+  thread, moving site-packages one place left (26 -> 25).
+- **Root cause:** `src/codegen/_srcpath.py :: ensure_src_first` set
+  `sys.path[:] = [src, *others]`, which also REMOVED duplicate `src` entries; it is
+  called on a background thread by `ui/backend/docindex.py :: ParserProcess._start` (the
+  document parser's start, from the index's background lane). An import on another thread
+  walks `sys.path` by index; entries shifted left under it, so it skipped site-packages.
+  Duplicates exist in the suite (pytest's `pythonpath`, the editable `.pth`, tests and
+  tools that insert `src`). Why only on CI's grouped runs: since xdist 3.9 (CI from
+  2026-12-11) the shared-state group really runs on one worker, so `test_live_run_history`
+  follows the App tests whose parser threads are still alive.
+- **Change:** `ensure_src_first`: `src` already first = no change; else ONE
+  `sys.path.insert(0, src)` - entries only shift right (an entry may be seen twice, never
+  skipped). The stale-`codegen` drop from `sys.modules` is unchanged.
+- **Reach:** tests and the import path only; no generated output can move (pair check not
+  run). The App: possible only with a duplicate `src` ahead of site-packages while a
+  request thread imports - not observed.
+- **Side effects:** a duplicate `src` further down `sys.path` now stays (harmless; it was
+  never relied on).
+- **Unchanged:** the document parser's thread outliving the test that started it (the
+  App's design); tests that insert / pop `sys.path` entries on the main thread (same
+  thread, no race; `test_shadow.py::test_the_diff_tool_loads` pops by position and leaves
+  two `tools/` entries behind - left for a tidy-up).
+- **Tests:** `tests/test_srcpath_threads.py ::
+  test_ensure_src_first_never_moves_an_entry_left` (no fastapi: runs in d1) - fails with
+  ONLY the old `_srcpath.py` restored (run), passes with the fix.
+- **Verified:** suites `.venv` 3152 / `.venv-d1` 2743 (13 min serial), ruff clean (0.17.0 + 0.17.7); pair check not run (no output path).
+- **Revert:** `git revert` the post260 code commit.
+- **Deployed:** not yet.
+
 ## 0.5.8.post259 — found 2026-12-16 (profiling the suite): the xdist groups never grouped
 
 - **Symptom:** none visible - the suites passed; a profile showed `test_m93_chooser` (a

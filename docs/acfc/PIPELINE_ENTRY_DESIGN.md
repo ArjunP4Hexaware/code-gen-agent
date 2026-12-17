@@ -112,6 +112,8 @@ UI session. Not built until a caller needs it.
    `tests/test_pipeline_run.py` (a PASS with hashed artefacts, byte-stable; NEEDS_ANSWERS ->
    one answer filled in place -> that question gone); the 20-pair check (harness old vs new)
    and `codegen run` vs the harness per pair (outcomes).
+   post264: no `--frd` = STTM only (an EDH 2.0 gold STTM -> its target DDL; one
+   `edh_ddl` stage per STTM, `RUN_RESULT.json` `mode: sttm_only`; GOLD_STTM_SHAPE.md §9).
 2. The job task + an example job YAML (docs only until the DAB access item lands).
 3. The HTTP endpoint - on a caller's ask.
 

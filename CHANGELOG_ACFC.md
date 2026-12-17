@@ -4,6 +4,29 @@ What each version marker changes for a run inside ACFC. Newest first. Values tha
 must not enter git (storage account, containers, notebook names, status sets) are
 named by field only — see `docs/acfc/OVERLAY_FIELDS.md`.
 
+## 0.5.8.post264 — 2026-12-17 (STTM only: an EDH 2.0 gold STTM -> its target DDL)
+
+The EDH 2.0 ask (via Soham): CodeGen takes an EDH (gold) or BSL (consumption) STTM
+ALONE, no FRD; Soham's scope: the target DDL first. `codegen edh-ddl --sttm X.xlsx --out
+DIR` - or `codegen run --sttm X.xlsx --out DIR` with no `--frd` (one `edh_ddl` stage per
+STTM, `RUN_RESULT.json` `mode: sttm_only`, one merged answers template) - writes
+`<stem>_EDH_DDL.txt` + `<stem>_EDH_LOG.md`. The reader (`codegen.layouts.edh_sttm`,
+config `edh_sttm:`) reads the GOLD_STTM_SHAPE family from the workbook, one feed per
+target table; the DDL is `CREATE TABLE IF NOT EXISTS`, the types as stated, `NOT NULL`
+from Nullable, the Business Definition as COMMENT, `CLUSTER BY AUTO`, no properties
+unless an overlay names them, through the sqlglot parse gate. Asked, never guessed: the
+target catalog / schema when no target-band cell states them (ONE run-level question
+each), a non-Spark type or rows disagreeing on it, an unknown Nullable word, a name that
+is no SQL identifier - such a table is held back, the rest written. On the 19 EDH 2.0
+workbooks (mock, /tmp, counts only): one family, none reads as BSL (every one maps
+standard-layer sources to `dim_` / `fact_` targets); 179 tables; with the two run-level
+answers 175 written and parsing, 4 held on 120 document questions (93 digit-first column
+names, 25 type disagreements across source sheets, 1 line break in a name, 1 unknown
+Nullable word). Not built: load SQL, IIG rows for gold, a BSL reader, the App screen.
+The ingestion path is untouched (no pair-check needed: no stage it runs changed; `codegen
+run` with `--frd` unchanged). Suites `.venv` 3171 / `.venv-d1` 2762, ruff clean.
+Deployed: not yet.
+
 ## 0.5.8.post263 — 2026-12-17 (`codegen run`: several STTMs for one FRD)
 
 `--sttm` repeats - the App's post245 flow for one FRD mapped by several STTMs: each STTM

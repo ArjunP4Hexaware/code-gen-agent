@@ -8,6 +8,13 @@ being current, move it to `docs/CLAUDE_HISTORY.md` (rules still in force go to
 
 **Who uses the agent: a data engineer, not a BSA** (AGENTS.md "Purpose").
 
+**2026-12-17, night:** feature = **post264** - STTM only (Krishna Veni's EDH 2.0 ask via
+Soham; scope: target DDL first): `codegen edh-ddl` / `codegen run` without `--frd` -> the
+gold tables' DDL + a log; questions for catalog / schema (one each per run) and odd cells.
+On the 19 EDH 2.0 workbooks: 175 of 179 tables written once catalog + schema are answered.
+None of the 19 reads as BSL - ask which files are BSL, and for one BSL STTM. Next asks for
+Soham: backtick digit-first column names (93 today = questions)? the load SQL needs
+GOLD_STTM_SHAPE §7's SCD2 / SK / join answers; the App screen. NOT deployed.
 **2026-12-17, late:** feature = **post263** - `codegen run --sttm A --sttm B`: one FRD +
 several STTMs -> one combined set (the App's post245 flow; questions in one template,
 column placements by sheet name, `ambiguous_keys` when two STTMs share a sheet name).

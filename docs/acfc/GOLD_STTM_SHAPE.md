@@ -315,3 +315,51 @@ The dialect, with field counts, the three placeholder grammars and their coverag
 `EDH_E2E_JSON_SCHEMA.md`. The defects, split by origin (extractor vs source workbook), are
 in `EDH_E2E_EXTRACTION_DEFECTS.md`. The fabricated fixtures are in
 `tests/fixtures/edh_gold_synthetic/`.
+
+---
+
+## 9. STTM only: the target DDL (post264, 2026-12-17)
+
+The EDH 2.0 ask (via Soham): CodeGen takes an EDH (gold) or BSL (consumption) STTM ALONE,
+no FRD. Soham's scope: the target DDL first. `codegen edh-ddl --sttm <xlsx> --out <dir>`
+(or `codegen run --sttm <xlsx> --out <dir>` with no `--frd`) reads this family with
+`codegen.layouts.edh_sttm` and writes `<stem>_EDH_DDL.txt` + `<stem>_EDH_LOG.md`
+(`codegen.emit.edh_ddl`).
+
+**What is read.** A mapping sheet is one whose first rows name a target table, a target
+column AND a source table + column (a table list or a model sheet is skipped). The target
+side starts at `Target Table Name` / `Table Name`; a label used on both sides (`Datatype`,
+`Length`) is told apart by that position. One feed per target table; the rows mapping one
+target column from several sources are one column when they agree.
+
+**What the DDL carries:** the column names, the type as written (a Spark type), `NOT NULL`
+where Nullable says so, the Business Definition as the COMMENT; `CREATE TABLE IF NOT
+EXISTS`, `CLUSTER BY AUTO` (the EDO standard for new tables), no table properties (none
+stated; `edh_sttm.ddl.tblproperties` in an overlay adds them). The sqlglot parse gate runs
+on it.
+
+**What is asked (QUESTION, never guessed):** the target catalog / schema when no cell
+under the target band states them - ONE run-level question each (`target_catalog`,
+`target_schema`; `<table>.target_catalog` answers one table), the values seen under
+another band offered as candidates; a type that is no Spark type, or rows of one column
+that disagree on it; a Nullable word the config does not know, or rows that disagree; a
+column name that is no SQL identifier (a digit first, a line break). A table with an open
+question is held back; the others are written.
+
+**Reach on the EDH 2.0 folder** (19 workbooks, read in place 2026-12-17, counts only):
+all 19 are this family; no workbook names a BSL layer, and every one maps
+standard-layer sources to `dim_` / `fact_` targets (0-65 source rows per workbook come
+from another workbook's target table), so none reads as a consumption STTM. 179 target
+tables, 5,769 target columns (6,090 mapping rows). Catalog / schema: stated under the
+target band for 1 table; under the source band in 2 more workbooks (asked, offered as
+candidates). With the two run-level answers given, 175 of 179 tables are written and
+parse; the 4 held back carry 120 column questions in all - 93 column names starting with
+a digit (two tables), 25 columns whose source sheets disagree on the type (one table), 1
+name with a line break, 1 unknown Nullable word.
+
+**Not built** (each needs a document or a decision first): the load SQL / notebook (§7's
+SCD2 / SK / join questions), IIG rows for a gold table (does the framework load gold
+through IIG?), a BSL-specific reader (no BSL STTM seen yet), backtick-quoting digit-first
+names (Soham's call: today a question per column), the App screen (CLI + `codegen run`
+only).
+

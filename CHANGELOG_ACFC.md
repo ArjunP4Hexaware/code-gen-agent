@@ -4,6 +4,22 @@ What each version marker changes for a run inside ACFC. Newest first. Values tha
 must not enter git (storage account, containers, notebook names, status sets) are
 named by field only — see `docs/acfc/OVERLAY_FIELDS.md`.
 
+## 0.5.8.post263 — 2026-12-17 (`codegen run`: several STTMs for one FRD)
+
+`--sttm` repeats - the App's post245 flow for one FRD mapped by several STTMs: each STTM
+gets its own layout + `extract-sttm --frd-feeds-elsewhere`, then ONE generate gives ONE
+combined IIG + DDL named after the FRD. An STTM that stops for answers holds back only
+its own feeds (the outcome is then at least NEEDS_ANSWERS); any other failure ends the
+run. One answers template for all: a column placement asked as `sheets[<i>]` is written
+with the sheet's name as written, so the answer reaches the right workbook; the FRD's
+`feeds[<i>]` keys are asked once; the same sheet name asked in two STTMs is listed in
+`RUN_RESULT.json` `ambiguous_keys`, never guessed. One `--sttm` = post262 unchanged.
+Checked on the synthetic CV-golden split (1 + 2 mapping sheets): one combined set, IIG
+cells equal to the one-STTM run's; each STTM's FRD contract keeps the FRD's feeds in
+order. No real multi-STTM pair exists yet (Aruna's example still awaited); the 20-pair
+check was not re-run (the harness and the App are untouched; every real pair is one
+STTM). Suites `.venv` 3165 / `.venv-d1` 2756, ruff clean. Deployed: not yet.
+
 ## 0.5.8.post262 — 2026-12-17 (`codegen run`: one pair, one call, one result file)
 
 For a calling program / automated pipeline (`docs/acfc/PIPELINE_ENTRY_DESIGN.md`, step 1;

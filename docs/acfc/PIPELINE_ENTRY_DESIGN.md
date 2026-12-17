@@ -1,4 +1,4 @@
-# Driving CodeGen from another program — design (2026-12-17; step 1 BUILT post262)
+# Driving CodeGen from another program — design (2026-12-17; step 1 BUILT post262, several STTMs post263)
 
 **Ask (Soham, 2026-12-17):** a way for another program / app to drive CodeGen as one step
 of a broader automated pipeline. **Decided:** the caller is not fixed yet, so the first
@@ -20,7 +20,7 @@ run that stops for answers hands its questions to a PERSON and is re-submitted w
 ### 1. `codegen run` — one pair, one call, one result file
 
 ```
-codegen run --frd F.docx --sttm S.xlsx [--vdd V.xlsx]
+codegen run --frd F.docx --sttm S.xlsx [--sttm S2.xlsx ...] [--vdd V.xlsx]
             [--answers answers.yaml ...] --out DIR
             [--environment D1] [--orchestrator adf|workflow] [--output-mode framework]
             [--provider mock|live]
@@ -29,9 +29,22 @@ codegen run --frd F.docx --sttm S.xlsx [--vdd V.xlsx]
 Runs the four stages, each its own `python -m codegen.cli` child exactly as the harness
 runs them (`codegen.pipeline_run.stage_plan` - the harness builds its plan from it too),
 with the harness's stop rule, then writes `DIR/RUN_RESULT.json` and exits 0 / 3 / 1 as
-`generate` does (2 = unusable inputs, nothing ran). ONE STTM per run for now: the
-multi-STTM flow (`extract-sttm --frd-feeds-elsewhere` per STTM) comes when a caller needs
-it.
+`generate` does (2 = unusable inputs, nothing ran).
+
+**Several STTMs for one FRD (post263):** `--sttm` repeats - the App's post245 flow
+(`docs/acfc/MULTI_STTM_DESIGN.md`): per STTM `layout` + `extract-sttm --frd-feeds-elsewhere`
+into `work/sttm_<k>/`, then `extract-vdd` once and ONE `generate` over every extracted pair
+-> one combined IIG + DDL named after the FRD. An STTM that stops for answers holds back
+its own feeds and the others still generate (the outcome is then at least
+NEEDS_ANSWERS); any other failure ends the run. Stage names carry the STTM
+(`sttm_parse[2]`), questions carry `"sttm": k`, and `RUN_RESULT.json` adds `sttm_count`,
+`sttms_held`, `ambiguous_keys`. One answers template for all: a column placement asked as
+`sheets[<i>]` is written with the sheet's name as written (each STTM has a `sheets[0]`;
+the answers file reads both forms, and an entry naming a sheet a workbook lacks is never
+applied to it); `feeds[<i>]` keys are the FRD's feeds (each STTM's FRD contract keeps the
+FRD's feeds in its order - checked on the synthetic split) and are asked once. Two STTMs
+with the SAME sheet name asking the same placement are listed in `ambiguous_keys` -
+never answered for one and applied to both. With one `--sttm` nothing changes.
 
 `RUN_RESULT.json` (the contract a caller reads - versioned, `schema_version: 1`):
 

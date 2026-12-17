@@ -8,6 +8,10 @@ being current, move it to `docs/CLAUDE_HISTORY.md` (rules still in force go to
 
 **Who uses the agent: a data engineer, not a BSA** (AGENTS.md "Purpose").
 
+**2026-12-17, late:** feature = **post263** - `codegen run --sttm A --sttm B`: one FRD +
+several STTMs -> one combined set (the App's post245 flow; questions in one template,
+column placements by sheet name, `ambiguous_keys` when two STTMs share a sheet name).
+Synthetic proof only - re-check on Aruna's real set when it comes (item -15). NOT deployed.
 **2026-12-17, evening:** feature = **post262** - `codegen run` (Soham: another program
 must drive CodeGen in an automated pipeline): one pair -> `RUN_RESULT.json` + one answers
 template; questions go to a person, answers come back with `--answers` (merged).

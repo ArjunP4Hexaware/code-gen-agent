@@ -4,6 +4,25 @@ What each version marker changes for a run inside ACFC. Newest first. Values tha
 must not enter git (storage account, containers, notebook names, status sets) are
 named by field only — see `docs/acfc/OVERLAY_FIELDS.md`.
 
+## 0.5.8.post262 — 2026-12-17 (`codegen run`: one pair, one call, one result file)
+
+For a calling program / automated pipeline (`docs/acfc/PIPELINE_ENTRY_DESIGN.md`, step 1;
+Soham's ask). `codegen run --frd --sttm [--vdd] [--answers ...] --out DIR` runs the four CLI
+stages as children, in the container harness's order and stop rule, and writes
+`DIR/RUN_RESULT.json` (schema_version 1: outcome, exit code, stage statuses, every open
+line with its blocking flag, feeds, artefacts with sha256; byte-stable) and, when a
+stage asked, ONE `answers_template.yaml` for the person. `--answers` repeats and merges
+in order (filled wins, empty never overrides; a template filled in place is read before
+the folder is cleared). Exit 0 / 3 / 1 as generate, 2 for a missing input. No value or
+question is new - same stages, same answers format. The stage plan moved from the
+harness to `codegen.pipeline_run.stage_plan` (the harness uses it). One STTM per run
+for now. Checks: the 20-pair check old vs new harness - same outcomes (8 / 10 / 2), 434
+files each, differences = build stamps + 17 report provenance lines (the side's paths
+and version); `tools/check/run_vs_harness.py` - `codegen run` vs the harness on the 20
+pairs: 20 / 20 same outcomes, 6 pairs byte-identical, 14 differ only by
+`answers_template.yaml`'s place (run folder vs `out/`), its questions the same keys on
+20 / 20. Suites `.venv` 3160 / `.venv-d1` 2751, ruff clean. Deployed: not yet.
+
 ## 0.5.8.post261 — 2026-12-17 (the pytest cap lifted: pytest-xdist >= 3.9)
 
 No App or generated-output change (the dev extra only). post259's `pytest < 9.2` cap is

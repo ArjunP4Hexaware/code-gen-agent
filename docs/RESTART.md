@@ -8,6 +8,12 @@ being current, move it to `docs/CLAUDE_HISTORY.md` (rules still in force go to
 
 **Who uses the agent: a data engineer, not a BSA** (AGENTS.md "Purpose").
 
+**2026-12-17, evening:** feature = **post262** - `codegen run` (Soham: another program
+must drive CodeGen in an automated pipeline): one pair -> `RUN_RESULT.json` + one answers
+template; questions go to a person, answers come back with `--answers` (merged).
+Design + next steps: `docs/acfc/PIPELINE_ENTRY_DESIGN.md` (step 2 = the Databricks job
+task, step 3 = an HTTP endpoint only on a caller's ask; the caller is not chosen yet).
+20-pair parity with the harness (`tools/check/run_vs_harness.py`). NOT deployed.
 **2026-12-17, later:** feature = **post261** (the pytest cap lifted, xdist >= 3.9) and
 AGENTS.md trimmed in place (item 14).
 **2026-12-17:** feature = **post260** - the d1 CI flake (item -20) FOUND and fixed: the

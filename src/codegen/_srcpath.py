@@ -5,7 +5,8 @@ Stdlib only, and safe to load BY FILE PATH (``load_by_path``) before any
 ``import codegen`` — that is how ``ui/backend/__init__.py`` and
 ``acfc_run.py`` use it, so loading it never imports a possibly stale package.
 
-* ``ensure_src_first()`` — ``<repo>/src`` first on ``sys.path``; an already
+* ``ensure_src_first()`` — ``<repo>/src`` first on ``sys.path`` (inserted,
+  never by removing an entry: it runs on background threads); an already
   imported ``codegen`` that does not live there is dropped from
   ``sys.modules`` (an editable install pointing at src/ is left alone).
 * ``child_env(extra=None)`` — ``os.environ`` (or ``base``) with ``<src>``
@@ -48,8 +49,15 @@ def ensure_src_first() -> Path:
     if loaded is not None and not _inside(getattr(loaded, "__file__", None), SRC):
         for name in [m for m in sys.modules if m == "codegen" or m.startswith("codegen.")]:
             del sys.modules[name]
+    # Never REMOVE a sys.path entry here (2026-12-17, FLAKE_LOG F1): this runs on
+    # background threads (the document parser's start), and an import on another
+    # thread walks sys.path by index - a removal shifts the later entries left, so
+    # that walk skipped site-packages ("No module named 'databricks'"). Already
+    # first = no change; else ONE insert (entries shift right: an entry may be seen
+    # twice, never skipped). A duplicate `src` further down is harmless.
     src = str(SRC)
-    sys.path[:] = [src, *[p for p in sys.path if p != src]]
+    if not sys.path or sys.path[0] != src:
+        sys.path.insert(0, src)
     return SRC
 
 

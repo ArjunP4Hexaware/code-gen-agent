@@ -143,6 +143,10 @@ every screen keeps the doctrine above.
 > `branding/logo.<ext>`, `GET /api/branding` → `{logo}`, the image at
 > `/api/branding/logo`; never in the repo), then the centred wordmark "CodeGen · Data Engineer Agent" / "From an approved
 > STTM and FRD to Databricks artefacts" (a link to Generate) and, right, the
+> theme toggle, the "User manual" download (post269: a 32px pill with a download icon,
+> icon only below 1100px; `a#manual-link` → `/codegen-agent-user-manual.pdf`, saved as
+> "CodeGen Agent User Manual.pdf"; only a PDF ships, built from the manual's .docx by
+> `tools/docs/build_user_manual.py`, as the unified console's STTM agent has it) and the
 > provider badge (solid: LIVE `--critical`, MOCK hairline grey). Below it a
 > white 272px sidebar (hide / show kept) with "Generate a pipeline" and
 > "Results" (icons), then "Feeds in these results" with verdict dots; no

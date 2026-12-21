@@ -4,6 +4,56 @@ What each version marker changes for a run inside ACFC. Newest first. Values tha
 must not enter git (storage account, containers, notebook names, status sets) are
 named by field only — see `docs/acfc/OVERLAY_FIELDS.md`.
 
+## 0.5.8.post269 — 2026-12-21 (the App: a "User manual" download in the header)
+
+Soham, 2026-12-21: "do the same" as the unified console's STTM agent, whose header has a
+"Download user manual" button. A "User manual" pill sits right of the theme toggle
+(`ui/frontend/src/components/ManualLink.tsx`, `a#manual-link`; icon only below 1100 px)
+and downloads `/codegen-agent-user-manual.pdf` as "CodeGen Agent User Manual.pdf". Only a
+PDF ships (`ui/frontend/public/`, which vite copies to `dist`), built from the manual's
+.docx (the Workspace `code-gen-agent-documentation.docx` stays the source) by the new
+`tools/docs/build_user_manual.py`: reportlab's invariant mode, byte-stable, DejaVu
+embedded, text as the .docx states it. python-docx / reportlab are not project
+dependencies. The manual itself was brought up to post269 (Soham: "Update"): multi-STTM,
+STTM only (3.4) and its files, Feedback / Usage (3.5), Open in Databricks, liquid
+clustering, the spaced-names choice, the 20-pair numbers, `codegen run`; section 8 names
+the AI Engineering team, no person (the App's text names no person). The updated .docx
+is a NEW Workspace file beside the old one: `code-gen-agent-documentation_post269.docx`.
+Browser check (local mock App): the link sits right of the toggle at 1400 and 390 px, the
+download is the PDF, 390 px clean, 0 console errors. Tests:
+`tests/test_user_manual_post269.py` + `ManualLink.test.tsx`. UX skill updated; `dist`
+rebuilt.
+Suites `.venv` 3187 / `.venv-d1` 2772, frontend 325, tsc 0, ruff clean; 20-pair check (old 331cd07): same outcomes (8 / 10 / 2), 434 / 434 files, 0 real changes.
+Deployed: not yet.
+
+## 0.5.8.post268 — 2026-12-21 (STTM only: the load draft - the source query per table, every unstated part OPEN)
+
+Soham, 2026-12-21: "Skeleton draft for all" on the rule "fill from the FRD / STTM, leave
+whatever we couldn't find blank". `codegen edh-ddl` (so `codegen run` without `--frd` and
+the App's STTM-only screen too) writes `<stem>_EDH_LOAD_DRAFT.sql` beside the DDL
+(`emit/edh_load.py`; config `edh_sttm.load`, on). Per target table, held ones included: a
+SELECT with each column `<source table>.<source column> AS <column>` when its rows state
+exactly one source column that is a name, `FROM` the first stated source table, each
+further one an `-- OPEN JOIN` line. Everything the STTM does not state is an `/* OPEN: ...
+*/` marker: how the query loads the target (MERGE / INSERT / overwrite), the SCD2 handling
+of the columns the SCD2 column marks (`target_headers.scd2`, `load.scd2_marks`), a "No
+mapping" (`load.no_mapping_words`), blank or several-source column, a cell that is no
+name, the filter. Never NULL or any other synthesized value. The table's criteria text is
+quoted on `--` lines above its query (`comment1`: one line). An `extractor.blank_words`
+word (NA, N/A ...) is no source, never a table or column named NA. The draft is never
+parsed or gated; it is deleted when the DDL fails its parse gate. The DDL and the rest of
+the log are unchanged; the log gains "## Load draft" (tables, straight SELECTs, columns
+by kind, OPEN markers). The App lists the .sql as "Load draft - for review, not runnable
+until every OPEN is filled". `EdhSttmRead.tables` carries the rows as read.
+Reach (mock, /tmp, counts only, `tools/check/reach/edh_load_reach.py --draft`): EDH 2.0
+(19 workbooks, 179 tables): columns 2,545 one source / 2,060 No mapping / 558 no source /
+508 not a name / 98 several sources, 1 straight SELECT, 4,443 OPEN markers; BSL (5 of 7
+read, 18 tables): 595 / 4 / 380 / 251 / 28. The draft's own `--` lines ending in `;`: 0.
+`tools/check/reach/edh_ddl.py` prints the same on post267 and post268 (EDH and BSL):
+the DDL did not move.
+Suites `.venv` 3187 / `.venv-d1` 2772, frontend 325, tsc 0, ruff clean; 20-pair check (old 331cd07): same outcomes (8 / 10 / 2), 434 / 434 files, 0 real changes.
+Deployed: not yet.
+
 ## 0.5.8.post267 — 2026-12-21 (the App: STTM only - an EDH / BSL STTM, no FRD -> the target DDL)
 
 Soham, 2026-12-21: the App screen for the STTM-only run (post264-266 were CLI / `codegen

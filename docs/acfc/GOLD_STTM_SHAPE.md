@@ -360,7 +360,9 @@ name with a line break, 1 unknown Nullable word.
 **Not built** (each needs a document or a decision first): the load SQL / notebook (§7's
 SCD2 / SK / join questions), IIG rows for a gold table (does the framework load gold
 through IIG?). (Built since: backtick-quoted digit-first names post265, the BSL STTM by
-config post266, the App's "STTM only" screen post267.)
+config post266, the App's "STTM only" screen post267, and post268's load DRAFT:
+the source query per table, each column from its one stated source, everything §7 asks
+- SCD2 / SK / MERGE keys / joins / filters - an `/* OPEN */` marker, never a guess.)
 
 
 **post265 / post266 (2026-12-21).** A digit-first column name (else letters / digits / _)

@@ -4,10 +4,21 @@ Where the work is now. Update this file at the end of a session; when a block st
 being current, move it to `docs/CLAUDE_HISTORY.md` (rules still in force go to
 `AGENTS.md`, the rules file - `CLAUDE.md` until 2026-11-03). What each version did: `CHANGELOG_ACFC.md`.
 
-## Start here (2026-12-15 close - feature = staging = the unified agent = post257; dev = post252, STOPPED; feature post267 on 2026-12-21)
+## Start here (2026-12-15 close - feature = staging = the unified agent = post257; dev = post252, STOPPED; feature post269 on 2026-12-21)
 
 **Who uses the agent: a data engineer, not a BSA** (AGENTS.md "Purpose").
 
+**2026-12-21, later:** feature = **post269** (NOT deployed) - post268 = the STTM-only LOAD
+DRAFT (`<stem>_EDH_LOAD_DRAFT.sql`: each column from its one stated source, every unstated
+part `/* OPEN */`, criteria quoted; Soham's "skeleton draft for all"); post269 = the App
+header's "User manual" PDF download (as the unified console's STTM agent has it;
+`tools/docs/build_user_manual.py` builds the PDF from the Workspace .docx). The manual = post269 edition (Workspace
+`code-gen-agent-documentation_post269.docx`, beside the post210 one; section 8 names the
+AI Engineering team, no person); after a .docx change: rebuild the PDF + `npm run build`.
+Arjun asked (via Soham) to refresh the unified agent's CodeGen to post269. Open for
+Soham: (c) the 12-15 tester run stops on
+`feeds[n].audit_columns` (a document gap); offering the framework's three audit columns
+as a one-click suggestion is a REQUEST (needs a written yes).
 **2026-12-21:** feature = **post267** (NOT deployed) - post267 = the App's STTM-only screen
 (checkbox on the Documents card; the DDL + log as downloads; `tools/check/ui_sttm_only.cjs`). Soham's calls: digit-first column
 names backticked (post265: EDH 94 -> 1 name questions, 177 of 179 tables), tables-only DDL
@@ -128,7 +139,7 @@ the bootstrap. `git fetch` - `origin/feature/multi-table` = **post255** + docs; 
   `tools/check/build_time_survey.py`; names only as tab names).
 - **Testers' documents** (staging uploads, `/Workspace/Users/<me>/codegen/inputs/
   codegen-agent-staging/uploads`): mock only, /tmp, delete after. Tracker: `tools/tracker/`.
-- **Docs out:** the user manual = Workspace `code-gen-agent-documentation.docx`; decks =
+- **Docs out:** the user manual = Workspace `code-gen-agent-documentation_post269.docx` (the App ships its PDF: `tools/docs/build_user_manual.py`); decks =
   Workspace `presentations/codegen_agent/` (`tools/deck/`); the weekly status report's CodeGen
   lines: `tools/deck/wsr_codegen.py` (slide 6's "Demo Construction" CodeGen line `Text 37` is
   not in its SLOTS - `swap_text.py` with an edits file, 2026-12-11); model comparisons =

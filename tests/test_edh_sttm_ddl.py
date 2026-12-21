@@ -206,7 +206,8 @@ def test_run_without_frd_is_sttm_only(book, tmp_path):
     result = json.loads((root / "RUN_RESULT.json").read_text(encoding="utf-8"))
     assert result["outcome"] == "PASS" and result["questions"] == []
     assert sorted(Path(a["path"]).name for a in result["artefacts"]) == [
-        "synthetic_edh_sttm_EDH_DDL.txt", "synthetic_edh_sttm_EDH_LOG.md"]
+        "synthetic_edh_sttm_EDH_DDL.txt", "synthetic_edh_sttm_EDH_LOAD_DRAFT.sql",
+        "synthetic_edh_sttm_EDH_LOG.md"]
 
 
 def test_run_vdd_needs_frd(book, tmp_path):

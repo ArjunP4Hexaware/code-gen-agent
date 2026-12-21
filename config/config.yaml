@@ -1868,6 +1868,8 @@ edh_sttm:
     length: ["Length"]
     logical_name: ["Logical Name"]
     description: ["Description"]
+    # post268: the SCD2 mark column (the load draft lists the columns it marks)
+    scd2: ["SCD2", "SCD Type 2"]
   location_headers:
     catalog: ["Catalog Name"]
     schema: ["Schema Name"]
@@ -1895,6 +1897,13 @@ edh_sttm:
     tblproperties: {}
     file_suffix: "_EDH_DDL.txt"
     log_suffix: "_EDH_LOG.md"
+  # post268: the load DRAFT beside the DDL - the source query per table, every value the
+  # STTM does not state an /* OPEN */ marker (codegen.emit.edh_load)
+  load:
+    enabled: true
+    file_suffix: "_EDH_LOAD_DRAFT.sql"
+    no_mapping_words: ["no mapping", "not mapped"]
+    scd2_marks: ["y"]
 hedis_consumption:
   contents_sheet_names: ["contents"]
   contents_headers:

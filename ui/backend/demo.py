@@ -3705,7 +3705,7 @@ class DemoRunner:
                            for key, entry in entries.items()]
         files = [{"name": Path(a["path"]).name, "path": a["path"], "kind": a["kind"]}
                  for a in result.get("artefacts") or []
-                 if a["path"].endswith((".txt", ".md"))]
+                 if a["path"].endswith((".txt", ".md", ".sql"))]   # post268: + the draft
         self.sttm_only_result = {"label": label, "outcome": self.outcome,
                                  "tables": sttm_only_tables(run_root, files),
                                  "files": [{"name": f["name"], "kind": f["kind"]}

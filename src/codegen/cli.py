@@ -1777,6 +1777,7 @@ def _edh_ddl(args: argparse.Namespace, config: Config) -> int:
 
     from codegen.build_info import codegen_version
     from codegen.emit.edh_ddl import render
+    from codegen.emit.edh_load import log_section, render_load
     from codegen.gate.ddl_parse import check_ddl_parses
     from codegen.layouts.edh_e2e import answers_from_yaml
     from codegen.layouts.edh_sttm import EdhSttmReadError, read_workbook
@@ -1799,17 +1800,28 @@ def _edh_ddl(args: argparse.Namespace, config: Config) -> int:
     out.mkdir(parents=True, exist_ok=True)
     ddl_path = out / f"{workbook.stem}{cfg.file_suffix}"
     log_path = out / f"{workbook.stem}{cfg.log_suffix}"
-    result = render(read, cfg, workbook=workbook.name,
-                    sha256=hashlib.sha256(workbook.read_bytes()).hexdigest(),
+    sha256 = hashlib.sha256(workbook.read_bytes()).hexdigest()
+    result = render(read, cfg, workbook=workbook.name, sha256=sha256,
                     version=codegen_version(), log_name=log_path.name)
-    if ddl_path.exists():
-        ddl_path.unlink()                  # a re-run never leaves an older DDL behind
+    load_cfg = config.edh_sttm.load
+    load_path = out / f"{workbook.stem}{load_cfg.file_suffix}"
+    for stale in (ddl_path, load_path):
+        if stale.exists():
+            stale.unlink()                 # a re-run never leaves an older file behind
+    if load_cfg.enabled and read.contract.feeds:
+        # post268: the load draft - every table, held ones included (never parsed:
+        # its OPEN markers make it a draft, not SQL to run)
+        load = render_load(read, load_cfg, workbook=workbook.name, sha256=sha256,
+                           blank_words=config.extractor.blank_words)
+        load_path.write_text(load.text, encoding="utf-8", newline="\n")
+        result.log = result.log + log_section(load, load_path.name)
     if result.ddl is not None and config.gate.ddl_parse_dialect:
         check = check_ddl_parses(
             [(ddl_path.name, result.ddl)], config.gate.ddl_parse_dialect,
             expected_tables=[f"{f.target.catalog}.{f.target.schema_name}.{f.target.table}"
                              for f in result.written])
         if not check.passed:
+            load_path.unlink(missing_ok=True)      # no draft beside a DDL that fails
             log_path.write_text(result.log + f"\n## GATE FAIL\n\n- ddl_parses: "
                                 f"{check.details}\n", encoding="utf-8", newline="\n")
             _fail("edh-ddl", f"edh-ddl — the DDL does not parse: {check.details}",
@@ -1846,7 +1858,8 @@ def _edh_ddl(args: argparse.Namespace, config: Config) -> int:
             target.unlink()
     print(f"edh-ddl: {len(read.contract.feeds)} table(s), {len(result.written)} written, "
           f"{len(result.held)} held back, {result.blocking} QUESTION -> "
-          f"{ddl_path.name if result.ddl is not None else 'no DDL'}, {log_path.name}")
+          f"{ddl_path.name if result.ddl is not None else 'no DDL'}, {log_path.name}"
+          + (f", {load_path.name}" if load_path.exists() else ""))
     return EXIT_NEEDS_ANSWERS if result.blocking else EXIT_OK
 
 

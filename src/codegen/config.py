@@ -2705,6 +2705,24 @@ class EdhSttmDdlConfig(BaseModel):
     log_suffix: str = "_EDH_LOG.md"
 
 
+class EdhSttmLoadConfig(BaseModel):
+    """post268: the LOAD DRAFT ``codegen edh-ddl`` writes beside the DDL (Soham,
+    2026-12-21: fill what the STTM states, leave the rest blank and flagged). Per target
+    table the SOURCE QUERY only - each column from its one stated source column, FROM the
+    source table when there is one; everything no document states (how the query loads
+    the target, joins, filters, SCD2 / keys / SK, a "No mapping" column) is an
+    ``/* OPEN: ... */`` marker with the table's criteria text quoted beside it."""
+
+    model_config = _MODEL_CONFIG
+
+    enabled: bool = False
+    file_suffix: str = "_EDH_LOAD_DRAFT.sql"
+    # a source cell (table or column) holding one of these (normalized) = "No mapping"
+    no_mapping_words: list[str] = Field(default_factory=list)
+    # an SCD2 cell (normalized) holding one of these marks the column SCD2-tracked
+    scd2_marks: list[str] = Field(default_factory=list)
+
+
 class EdhSttmConfig(BaseModel):
     """The EDH 2.0 STTM reader (codegen.layouts.edh_sttm, post264): the gold-layer
     "Lakehouse ... Model STTM" family of docs/acfc/GOLD_STTM_SHAPE.md read straight from
@@ -2742,6 +2760,7 @@ class EdhSttmConfig(BaseModel):
     target_catalog: str | None = None
     target_schema: str | None = None
     ddl: EdhSttmDdlConfig = EdhSttmDdlConfig()
+    load: EdhSttmLoadConfig = EdhSttmLoadConfig()
 
 
 class CombinedRowDedup(BaseModel):

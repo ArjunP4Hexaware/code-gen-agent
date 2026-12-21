@@ -413,6 +413,9 @@ class EdhSttmRead:
     # the run-level questions (target catalog / schema for every table without its own)
     run_questions: list[GoldQuestion]
     run_answered: list[GoldAnswer]
+    # post268: each feed's rows as read (feed order; codegen.emit.edh_load groups them
+    # per column as the feed's columns are grouped - insertion order)
+    tables: list = field(default_factory=list)
 
 
 def read_workbook(path: Path, cfg: EdhSttmConfig, *, answers: dict[str, str] | None = None,
@@ -456,4 +459,4 @@ def read_workbook(path: Path, cfg: EdhSttmConfig, *, answers: dict[str, str] | N
     contract = GoldContract(contract_name=contract_name or Path(path).stem,
                             dialect="edh_sttm", extractor_version=None, feeds=feeds)
     return EdhSttmRead(contract=contract, run_questions=run_questions,
-                       run_answered=run_answered)
+                       run_answered=run_answered, tables=tables)

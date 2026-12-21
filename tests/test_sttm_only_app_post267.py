@@ -72,7 +72,9 @@ def test_sttm_only_writes_the_answered_tables_asks_the_rest_then_reruns(roles):
     assert result["outcome"] == "NEEDS_ANSWERS"
     assert result["tables"] == {"read": 3, "written": 1, "held": 2}     # fact_beta states it
     names = {f["name"] for f in result["files"]}
-    assert names == {"synthetic_edh_sttm_EDH_DDL.txt", "synthetic_edh_sttm_EDH_LOG.md"}
+    assert names == {"synthetic_edh_sttm_EDH_DDL.txt", "synthetic_edh_sttm_EDH_LOG.md",
+                     "synthetic_edh_sttm_EDH_LOAD_DRAFT.sql"}     # post268: + the draft
+    assert runner.sttm_only_file("synthetic_edh_sttm_EDH_LOAD_DRAFT.sql") is not None
     items = {i["key"]: i for i in status["needs_answers"]}
     assert set(ANSWERS) <= set(items)
     assert all(i["answer_as"] == "gap" and i["question"]["kind"] == "text"

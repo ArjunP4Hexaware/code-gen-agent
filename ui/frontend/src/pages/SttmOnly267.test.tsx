@@ -116,13 +116,17 @@ describe("STTM only", () => {
                sttm_only_result: { label: "demo_x", outcome: "PASS",
                                    tables: { read: 3, written: 3, held: 0 },
                                    files: [{ name: "syn_EDH_DDL.txt", kind: "edh_ddl" },
+                                           { name: "syn_EDH_LOAD_DRAFT.sql", kind: "edh_ddl" },
                                            { name: "syn_EDH_LOG.md", kind: "edh_ddl" }] } };
     await renderPage();
     expect(host.textContent).toContain("3 of 3 target tables written");
     const links = [...host.querySelectorAll<HTMLAnchorElement>(
       'a[href^="/api/demo/sttm-only/files/"]')].map((a) => a.getAttribute("href"));
     expect(links).toEqual(["/api/demo/sttm-only/files/syn_EDH_DDL.txt",
+                           "/api/demo/sttm-only/files/syn_EDH_LOAD_DRAFT.sql",
                            "/api/demo/sttm-only/files/syn_EDH_LOG.md"]);
+    // post268: the load draft is labelled as a draft, never as runnable SQL
+    expect(host.textContent).toContain("Load draft - for review, not runnable until every OPEN is filled");
     expect(host.textContent).not.toContain("View results");
   });
 

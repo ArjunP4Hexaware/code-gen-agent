@@ -1851,26 +1851,33 @@ inputs:
 edh_sttm:
   # post264: the EDH 2.0 gold STTM family read without an FRD (docs/acfc/GOLD_STTM_SHAPE.md
   # §1; codegen edh-ddl). Labels as the shape doc spells them, matched case / space blind.
+  # post266: + the BSL (consumption) STTM's spellings (7 workbooks read 2026-12-21):
+  # the EDH layer's source columns, "Target Column Name" / its "(Table)" form (the
+  # "(View)" column is a view's name, not read), the target-side "Description", and
+  # one combined "Target Catalog & Schema" cell (catalog.schema).
   source_headers:
-    source_table: ["Table / Segment"]
-    source_column: ["Column"]
+    source_table: ["Table / Segment", "EDH SOURCE TABLE", "SOURCE TABLE"]
+    source_column: ["Column", "EDH SOURCE COLUMN", "SOURCE COLUMN"]
     description: ["Business Definition"]
     criteria: ["Data selection criteria"]
   target_headers:
     target_table: ["Target Table Name", "Table Name"]
-    target_column: ["Column Name"]
+    target_column: ["Column Name", "Target Column Name", "Target Column Name(Table)"]
     data_type: ["Datatype", "Data Type"]
     nullable: ["Nullable"]
     length: ["Length"]
     logical_name: ["Logical Name"]
+    description: ["Description"]
   location_headers:
     catalog: ["Catalog Name"]
     schema: ["Schema Name"]
+    catalog_schema: ["Target Catalog & Schema"]
   target_band_words: ["target"]
   header_search_rows: 6
   blank_rows_end: 3
-  nullable_true: ["nullable", "null"]
-  nullable_false: ["notnull"]
+  # post266: the BSL STTM answers its "Nullable" header Yes / No
+  nullable_true: ["nullable", "null", "yes"]
+  nullable_false: ["notnull", "no"]
   spark_types: ["string", "bigint", "int", "integer", "smallint", "tinyint", "float",
                 "double", "decimal", "numeric", "boolean", "date", "timestamp",
                 "timestamp_ntz", "binary", "varchar", "char"]

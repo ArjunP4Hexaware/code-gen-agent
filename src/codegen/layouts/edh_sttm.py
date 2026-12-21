@@ -9,6 +9,13 @@ side from the target-table column on (``Target Table Name`` | ``Column Name`` |
 ``Datatype`` | ``Nullable`` | ``Length`` ...). ``Catalog Name`` / ``Schema Name`` sit on
 either side; the band row says which.
 
+post266 (2026-12-21): the BSL (consumption) STTM reads through the same grammar, by
+config: its band row is STD / EDH / its own layer, the target block starts with ONE
+combined ``Target Catalog & Schema`` cell (``catalog.schema``, split on its one dot -
+any other shape is asked) LEFT of the table column - a location header whose own label
+says target is target-side - then ``Target Column Name(Table)`` (the ``(View)`` names
+are not read: no view is written), ``Datatype``, ``Description``, ``Nullable`` Yes / No.
+
 Output: a :class:`~codegen.contracts.gold.GoldContract` (``dialect="edh_sttm"``), ONE
 FEED PER TARGET TABLE (a sheet naming two tables gives two), by the gold contract's
 three-way rule - only what the target DDL needs is read as a value:
@@ -110,7 +117,10 @@ def _layout(rows: list[tuple], cfg: EdhSttmConfig) -> _Layout | None:
             if role and role not in cols:
                 cols[role] = c
                 label = bands[c].lower() if c < len(bands) else ""
-                band_of[role] = ("target" if any(w in label for w in words)
+                # post266: a header that itself says target ("Target Catalog & Schema",
+                # left of the table column under the layer's own band) is target-side
+                own = (_text(row[c]) or "").lower()
+                band_of[role] = ("target" if any(w in label or w in own for w in words)
                                  or (not label and c > start) else "source")
         return _Layout(header_row=r + 1, target_start=start, cols=cols,
                        location_band=band_of, labels={k for k in keys if k})
@@ -154,12 +164,31 @@ def _tables(wb, cfg: EdhSttmConfig) -> list[_Table]:
             last_table = table
             entry = tables.setdefault(table.lower(), _Table(table, sheet_index, lay.header_row))
             entry.rows.append((r + 1, cells))
-            for role in ("catalog", "schema"):
-                value = _text(cells.get(role))
-                if value:
-                    side = entry.locations.setdefault(role, {"target": set(), "source": set()})
-                    side[lay.location_band.get(role, "source")].add(value)
+            for role, value in _locations(cells):
+                side = entry.locations.setdefault(role, {"target": set(), "source": set()})
+                band = lay.location_band.get(role) or lay.location_band.get(
+                    "catalog_schema", "source")
+                side[band].add(value)
     return list(tables.values())
+
+
+def _locations(cells: dict) -> list[tuple[str, str]]:
+    """The catalog / schema a row states: their own cells, or (post266) one combined
+    ``catalog.schema`` cell split on its one dot. A combined cell of another shape is
+    kept whole under both roles - no SQL identifier, so each is a question quoting it."""
+    found: list[tuple[str, str]] = []
+    for role in ("catalog", "schema"):
+        value = _text(cells.get(role))
+        if value:
+            found.append((role, value))
+    combined = _text(cells.get("catalog_schema"))
+    if combined and not found:
+        parts = [part.strip() for part in combined.split(".")]
+        if len(parts) == 2 and all(parts):
+            found = [("catalog", parts[0]), ("schema", parts[1])]
+        else:
+            found = [("catalog", combined), ("schema", combined)]
+    return found
 
 
 def _type(cell: str | None, cfg: EdhSttmConfig) -> str | None:

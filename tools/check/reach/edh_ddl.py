@@ -11,8 +11,9 @@ run from /tmp so neither checkout's cwd shadows the other.)
 The run-level catalog / schema questions are answered with SYNTHETIC values (``syn_cat`` /
 ``syn_sch``) so the per-table questions show; nothing from a workbook is printed - only
 workbook counts, tables read / written / held, open questions by ROLE, NOTE flags by kind,
-and whether the written DDL passes the CLI's own parse gate (check_ddl_parses). Client
-files stay where they are read (a /tmp copy); see AGENTS.md "Client documents".
+one hash over every DDL + log (equal on two trees = no output moved), and whether the
+written DDL passes the CLI's own parse gate (check_ddl_parses). Client files stay where
+they are read (a /tmp copy); see AGENTS.md "Client documents".
 """
 
 from __future__ import annotations
@@ -40,6 +41,7 @@ def main() -> int:
     roles: collections.Counter = collections.Counter()
     notes: collections.Counter = collections.Counter()
     parse_fail = 0
+    digest = hashlib.sha256()
     for path in sorted(Path(args.folder).glob("*.xlsx")):
         counts["workbooks"] += 1
         try:
@@ -59,6 +61,7 @@ def main() -> int:
                 roles[q.role] += 1
             for flag in feed.flags:
                 notes[flag.split(":", 1)[0]] += 1
+        digest.update((result.ddl or "").encode("utf-8") + result.log.encode("utf-8"))
         if result.ddl and config.gate.ddl_parse_dialect:
             check = check_ddl_parses(
                 [("w_DDL.txt", result.ddl)], config.gate.ddl_parse_dialect,
@@ -69,6 +72,7 @@ def main() -> int:
                 "tables_held", "columns"):
         print(f"{key} {counts[key]}")
     print(f"ddl_parse_failures {parse_fail}")
+    print(f"ddl_and_log_sha256 {digest.hexdigest()[:16]} (equal = no output moved)")
     print("questions by role: " + ", ".join(f"{k} {v}" for k, v in sorted(roles.items())))
     print("flags by kind: " + ", ".join(f"{k} {v}" for k, v in sorted(notes.items())))
     return 0

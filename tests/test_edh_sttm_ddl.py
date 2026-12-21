@@ -229,3 +229,41 @@ def test_an_answered_digit_first_name_is_backticked(book, cfg):
              read_workbook(book, cfg, answers=answers).contract.feeds}["fact_gamma"]
     assert "fact_gamma.gamma late.column_name" not in {q.key for q in gamma.questions}
     assert gamma.columns[-1].target_attribute == "2nd_late"
+
+
+def _bsl_workbook(path: Path) -> Path:
+    """post266: the BSL (consumption) STTM's shape - a band row (STD / EDH / the target
+    layer), a combined "Target Catalog & Schema" cell LEFT of the table column under the
+    layer's own band, "Target Column Name(Table)" + "(View)", the target-side
+    "Description", "Nullable" answered Yes / No. Synthetic names only."""
+    wb = Workbook()
+    wb.active.title = "Version"
+    ws = wb.create_sheet("bsl_map")
+    ws.append([None, "STD Layer", None, "EDH Layer", None, None, "Syn Layer"])
+    ws.append(["S No", "Existing Source table", "Existing Source Column",
+               "EDH SOURCE Catalog &Schema", "EDH SOURCE TABLE", "EDH SOURCE COLUMN",
+               "Target Catalog & Schema", "Target Table Name", "Target Column Name(Table)",
+               "Target Column Name(View)", "Datatype", "Description", "Nullable"])
+    ws.append([1, "std_a", "c1", "syn_e.syn_g", "dim_one", "c1", "syn_cat.syn_bsl",
+               "bsl_one", "one_key", "One Key", "BIGINT", "the key", "No"])
+    ws.append([2, "std_a", "c2", "syn_e.syn_g", "dim_one", "c2", "syn_cat.syn_bsl",
+               "bsl_one", "one_name", "One Name", "STRING", "the name", "Yes"])
+    ws.append([3, "std_b", "c1", "syn_e.syn_g", "dim_two", "c1", "a.b.c",
+               "bsl_two", "two_key", "Two Key", "INT", "k", "No"])
+    wb.save(path)
+    return path
+
+
+def test_bsl_sttm_reads_with_its_combined_location_and_table_names(tmp_path, cfg):
+    read = read_workbook(_bsl_workbook(tmp_path / "syn_bsl.xlsx"), cfg)
+    feeds = {f.target.table: f for f in read.contract.feeds}
+    one = feeds["bsl_one"]
+    assert (one.target.catalog, one.target.schema_name) == ("syn_cat", "syn_bsl")
+    assert [c.target_attribute for c in one.columns] == ["one_key", "one_name"]  # not (View)
+    assert [c.nullable for c in one.columns] == [False, True]
+    assert [c.description for c in one.columns] == ["the key", "the name"]
+    assert one.questions == [] and read.run_questions == []
+    # a combined cell that is not catalog.schema is asked, quoting it - never split by guess
+    two = feeds["bsl_two"]
+    assert {q.key for q in two.questions} == {"bsl_two.target_catalog", "bsl_two.target_schema"}
+    assert {q.quoted for q in two.questions} == {"a.b.c"}

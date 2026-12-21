@@ -26,4 +26,5 @@ copies after (`tools/check/robustness/run.sh cleanup`).
 - `edh_ddl.py` - the STTM-only DDL (`codegen edh-ddl`) over a folder of workbooks, per code
   tree (`PYTHONPATH=<tree>/src`, never `python -I`, run from /tmp): tables read / written /
   held, questions by role, flags by kind, parse-gate failures - counts only, the run-level
-  catalog / schema answered with synthetic values. 2026-12-21 (post265).
+  catalog / schema answered with synthetic values; a hash over every DDL + log shows whether
+  output moved. 2026-12-21 (post265; used for post266 too).

@@ -340,6 +340,17 @@ export interface LiveHistory {
   } | null;
 }
 
+// post267: the last STTM-only run - its tables and its files (downloaded by name)
+export interface SttmOnlyResult {
+  label: string;
+  outcome: string | null;
+  tables: { read: number; written: number; held: number };
+  files: { name: string; kind: string }[];
+}
+
+export const sttmOnlyFileUrl = (name: string) =>
+  `/api/demo/sttm-only/files/${encodeURIComponent(name)}`;
+
 export interface DemoStatus {
   // needs_answers: EVERY feed of the last run is held back — the list below
   // is the outcome (answered inline and re-run), never a generic failure.
@@ -390,6 +401,9 @@ export interface DemoStatus {
   // M9.1 "re-resolve layout": armed for the next run (one shot) — every cached
   // layout profile is bypassed and the runtime cache entries are overwritten.
   layout_refresh?: boolean;
+  // post267: STTM only - an EDH / BSL STTM ALONE (no FRD): the target tables' DDL
+  sttm_only?: boolean;
+  sttm_only_result?: SttmOnlyResult | null;
   // M9.3: the last selection that FAILED (download / pairing / recording it) —
   // the STTM stays unselected and a run is refused until it is chosen again.
   selection_error?: { kind: string; name: string; message: string } | null;
@@ -1190,6 +1204,12 @@ export const api = {
       method: "POST",
       headers: { "content-type": "application/json" },
       body: JSON.stringify({ answers, confirm: true }),
+    }),
+  sttmOnly: (enabled: boolean) =>
+    statusRequest("/api/demo/sttm-only", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ enabled }),
     }),
   layoutRefresh: (enabled: boolean) =>
     statusRequest("/api/demo/layout-refresh", {

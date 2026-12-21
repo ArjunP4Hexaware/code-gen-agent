@@ -4,9 +4,76 @@ Where the work is now. Update this file at the end of a session; when a block st
 being current, move it to `docs/CLAUDE_HISTORY.md` (rules still in force go to
 `AGENTS.md`, the rules file - `CLAUDE.md` until 2026-11-03). What each version did: `CHANGELOG_ACFC.md`.
 
-## Start here (2026-12-14 close - feature = staging = post255; dev = post252, STOPPED)
+## Start here (2026-12-15 close - feature = staging = the unified agent = post257; dev = post252, STOPPED; feature post269 on 2026-12-21)
 
 **Who uses the agent: a data engineer, not a BSA** (AGENTS.md "Purpose").
+
+**2026-12-21, later:** feature = **post269** (NOT deployed) - post268 = the STTM-only LOAD
+DRAFT (`<stem>_EDH_LOAD_DRAFT.sql`: each column from its one stated source, every unstated
+part `/* OPEN */`, criteria quoted; Soham's "skeleton draft for all"); post269 = the App
+header's "User manual" PDF download (as the unified console's STTM agent has it;
+`tools/docs/build_user_manual.py` builds the PDF from the Workspace .docx). The manual = post269 edition (Workspace
+`code-gen-agent-documentation_post269.docx`, beside the post210 one; section 8 names the
+AI Engineering team, no person); after a .docx change: rebuild the PDF + `npm run build`.
+Arjun asked (via Soham) to refresh the unified agent's CodeGen to post269. Open for
+Soham: (c) the 12-15 tester run stops on
+`feeds[n].audit_columns` (a document gap); offering the framework's three audit columns
+as a one-click suggestion is a REQUEST (needs a written yes).
+**2026-12-21:** feature = **post267** (NOT deployed) - post267 = the App's STTM-only screen
+(checkbox on the Documents card; the DDL + log as downloads; `tools/check/ui_sttm_only.cjs`). Soham's calls: digit-first column
+names backticked (post265: EDH 94 -> 1 name questions, 177 of 179 tables), tables-only DDL
+for BSL (post266: 5 of 7 BSL workbooks read, 18 tables, 5 written; EDH output unchanged).
+Inputs (Workspace, Soham's home): EDH 2.0 = `EDH2.0_STTMS/EDH2.0_STTMS` (19 xlsx, Krishna
+Veni's ZIP), BSL = `BSL_STTMs/BSL_STTM` (7 xlsx) - client files, /tmp copies only.
+GOLD_STTM_SHAPE §1-§8 = ONE workbook of 2026-10-20 (stale); §10 re-checks §7 on the 19:
+OPEN = SCD2 / SK mechanics, MERGE keys, default join type, a blank SCD2 cell, the 2,075
+`No mapping` rows, structured criteria. Next: (a) the Nikshit message with only those
+(Soham sends), (b) DONE post267: the App screen, (c) BSA: the BSL
+workbook with only `(View)` names, are hidden sheets in scope (11 BSL / 49 EDH tables).
+**2026-12-17, night:** feature = **post264** - STTM only (Krishna Veni's EDH 2.0 ask via
+Soham; scope: target DDL first): `codegen edh-ddl` / `codegen run` without `--frd` -> the
+gold tables' DDL + a log; questions for catalog / schema (one each per run) and odd cells.
+On the 19 EDH 2.0 workbooks: 175 of 179 tables written once catalog + schema are answered.
+None of the 19 reads as BSL - ask which files are BSL, and for one BSL STTM. Next asks for
+Soham: backtick digit-first column names (93 today = questions)? the load SQL needs
+GOLD_STTM_SHAPE §7's SCD2 / SK / join answers; the App screen. NOT deployed.
+**2026-12-17, late:** feature = **post263** - `codegen run --sttm A --sttm B`: one FRD +
+several STTMs -> one combined set (the App's post245 flow; questions in one template,
+column placements by sheet name, `ambiguous_keys` when two STTMs share a sheet name).
+Synthetic proof only - re-check on Aruna's real set when it comes (item -15). NOT deployed.
+**2026-12-17, evening:** feature = **post262** - `codegen run` (Soham: another program
+must drive CodeGen in an automated pipeline): one pair -> `RUN_RESULT.json` + one answers
+template; questions go to a person, answers come back with `--answers` (merged).
+Design + next steps: `docs/acfc/PIPELINE_ENTRY_DESIGN.md` (step 2 = the Databricks job
+task, step 3 = an HTTP endpoint only on a caller's ask; the caller is not chosen yet).
+20-pair parity with the harness (`tools/check/run_vs_harness.py`). NOT deployed.
+**2026-12-17, later:** feature = **post261** (the pytest cap lifted, xdist >= 3.9) and
+AGENTS.md trimmed in place (item 14).
+**2026-12-17:** feature = **post260** - the d1 CI flake (item -20) FOUND and fixed: the
+document parser's background thread called `ensure_src_first`, which removed duplicate
+`src` entries from `sys.path`; an import on the main thread then skipped site-packages.
+Seen with a sys.path audit probe (FLAKE_LOG F1, BUG_FIX_LOG post260). NOT deployed (no
+behaviour change; ships with the next version). Also: `scripts/dev_bootstrap.sh` built
+the venvs BEFORE switching main -> feature, so a restored checkout's venvs came from
+main's pyproject (pytest 9.2 + xdist 3.8: the groups off again) - the branch step now
+runs first; it takes effect after a reset only once `main` carries it (the restored
+checkout runs main's copy) - until then re-run the two `uv pip install` lines after the
+bootstrap.
+**2026-12-16, later:** feature = **post259** - the test suite: the xdist groups never took
+effect (conftest hook order + pytest 9.2 vs xdist 3.8, #1386); fixed, the shared group =
+11 modules by trace (`tests/shared_state_modules.txt`, CI checks it), `-n 3`: suites 16 ->
+13 min. **DONE post261 (2026-12-17): the cap lifted - `pytest-xdist>=3.9`** (installed a day
+early, xdist only, `--exclude-newer-package`; a fresh venv build before 2026-12-18 needs
+the same flag). The d1 flake (item -20):
+both CI hits on xdist 3.9; with CI's exact versions 0 hits in 10 local runs
+(`docs/acfc/FLAKE_LOG.md`; the conftest diagnostics wait for CI's next hit).
+`flake_hunt.sh` had built its venv outside the uv cooldown (got xdist 3.9) - it passes
+the cooldown on now.
+**2026-12-16:** feature = **post258** (CI green again - ruff 0.17.7's new shadowing rule
+had kept CI's full job red since at least 12-11; `verify.sh` now lints with the newest ruff
+and prints the last CI result); NOT deployed (no behaviour change - ships with the next
+version). The unified agent's CodeGen: 1 new user (1 live run 2026-12-15, post256,
+NEEDS_ANSWERS with 4 questions open, never answered); feedback still the 2 of 2026-12-08.
 
 **2026-12-15 (this session):** staging went DOWN after the 12-14 close: a second deploy of
 8ad2fb6 at 21:43 UTC failed at package install (the build's DNS to the package mirror
@@ -16,7 +83,7 @@ Feature = **post256** (View results after a Proceed with unresolved - Soham's re
 the unified agent, pair_12); NOT deployed. post257 (a restart serves the
 live run it served before - a tester's downloads all failed after the unified agent was
 redeployed a minute after her run; her run's files were intact: Results -> Past live runs
--> Load); NOT deployed. The unified agent: runs post252, redeployed by
+-> Load). **staging = post257** (main 21fcc60, 2026-12-15 ~18:00 UTC; the first try failed at package install - the mirror DNS again - staging restored to 5d79058, then deployed on a retry; health post257, smoke green). `ship.sh` now survives a failed deploy (it exited under set -e before its retry / restore - BUG_FIX_LOG). The unified agent = post257 (Arjun refreshed from main 21fcc60, 2026-12-15; src tree = main) and its D1 profile now has the storage account. OPEN: the D1 storage_account is still the 2026-10-21 placeholder (a container-shaped name, hyphens invalid for an account) - asked of Nikshit via Soham; fine for demos, not for deployment; when it comes: both state copies + the acfc_env.yaml provenance text + tell Arjun. The unified agent: runs post252, redeployed by
 Arjun 2026-12-15 08:32 UTC; its D1 profile states NO storage_account, so every run there
 asks it before generating - Arjun's profile to fill (asked of Soham to relay). Its logs
 answer our token 403.
@@ -72,7 +139,7 @@ the bootstrap. `git fetch` - `origin/feature/multi-table` = **post255** + docs; 
   `tools/check/build_time_survey.py`; names only as tab names).
 - **Testers' documents** (staging uploads, `/Workspace/Users/<me>/codegen/inputs/
   codegen-agent-staging/uploads`): mock only, /tmp, delete after. Tracker: `tools/tracker/`.
-- **Docs out:** the user manual = Workspace `code-gen-agent-documentation.docx`; decks =
+- **Docs out:** the user manual = Workspace `code-gen-agent-documentation_post269.docx` (the App ships its PDF: `tools/docs/build_user_manual.py`); decks =
   Workspace `presentations/codegen_agent/` (`tools/deck/`); the weekly status report's CodeGen
   lines: `tools/deck/wsr_codegen.py` (slide 6's "Demo Construction" CodeGen line `Text 37` is
   not in its SLOTS - `swap_text.py` with an edits file, 2026-12-11); model comparisons =
@@ -99,6 +166,12 @@ Each: what - my recommendation - age. Older than two weeks: re-ask or drop (Soha
   and pair_20 re-run (items -15 / -16); Arjun's refresh.
 
 **Open, in order:**
+-20. **DONE post260 (2026-12-17): the intermittent d1 CI failure** (FLAKE_LOG F1 - watch CI for a recurrence): `test_live_run_history.py ::
+   test_fmapi_chat_reports_the_response_tokens` - "No module named 'databricks'" though CI
+   installed databricks-sdk 0.30.0. Passes alone and beside test_databricks.py (skipped in
+   d1 anyway); no test found that patches `sys.modules['databricks']`, `sys.path` or the
+   import system. Next: the d1 suite as CI runs it (`-n auto --dist loadgroup -v`), in a
+   worktree, repeated until it fails; the failing worker's earlier tests, bisected.
 -19. **DONE post253 (2026-12-14, not deployed): no sideways scroll at 390 px** - Generate
    (hint-list `<code>` keys wrap) + Results with folds open (feed-card grid floor, found the
    same day); BUG_FIX_LOG post253. Next: ship to dev / staging on Soham's word.
@@ -161,8 +234,10 @@ Each: what - my recommendation - age. Older than two weeks: re-ask or drop (Soha
 12. **`codingapp` deploy** (bootstrap patch imported) - on Soham's word, last in a session.
 13. The STTM cell locator step 3; BSA questions (pairs 05 / 11 DQ sheet, pair_12 recycle);
    the Apps stop / start schedule.
-14. **AGENTS.md is ~330 lines** (target ~200): move procedures to skills / `.claude/rules/`
-   in a quiet session.
+14. **DONE 2026-12-17: AGENTS.md trimmed in place** (Soham's choice - every rule kept, the
+   November split test's reasoning stands): 340 -> 325 lines, -8% words; the 42 removed
+   back-stories verbatim in CLAUDE_HISTORY "AGENTS.md trim 2026-12-17". ~200 is not
+   reachable without moving rules out - not to be re-raised without a new reason.
 
 ## Recipes (tracked since 2026-11-10 - `tools/check/`, `/tmp` holds only copies)
 

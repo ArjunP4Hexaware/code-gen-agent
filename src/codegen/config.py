@@ -2689,6 +2689,80 @@ class HedisConsumptionConfig(BaseModel):
     target_schema: str | None = None
 
 
+class EdhSttmDdlConfig(BaseModel):
+    """How ``codegen edh-ddl`` writes a target table (post264). Cited conventions only:
+    the create statement is the one the ingestion DDL uses (safe to re-run), liquid
+    clustering is the EDO coding standard for new tables; no document states table
+    properties for an EDH table, so none are written unless an overlay names them."""
+
+    model_config = _MODEL_CONFIG
+
+    create_statement: str = "CREATE TABLE IF NOT EXISTS"
+    column_comments: bool = True
+    cluster_by_auto: bool = True
+    tblproperties: dict[str, str] = Field(default_factory=dict)
+    file_suffix: str = "_EDH_DDL.txt"
+    log_suffix: str = "_EDH_LOG.md"
+
+
+class EdhSttmLoadConfig(BaseModel):
+    """post268: the LOAD DRAFT ``codegen edh-ddl`` writes beside the DDL (Soham,
+    2026-12-21: fill what the STTM states, leave the rest blank and flagged). Per target
+    table the SOURCE QUERY only - each column from its one stated source column, FROM the
+    source table when there is one; everything no document states (how the query loads
+    the target, joins, filters, SCD2 / keys / SK, a "No mapping" column) is an
+    ``/* OPEN: ... */`` marker with the table's criteria text quoted beside it."""
+
+    model_config = _MODEL_CONFIG
+
+    enabled: bool = False
+    file_suffix: str = "_EDH_LOAD_DRAFT.sql"
+    # a source cell (table or column) holding one of these (normalized) = "No mapping"
+    no_mapping_words: list[str] = Field(default_factory=list)
+    # an SCD2 cell (normalized) holding one of these marks the column SCD2-tracked
+    scd2_marks: list[str] = Field(default_factory=list)
+
+
+class EdhSttmConfig(BaseModel):
+    """The EDH 2.0 STTM reader (codegen.layouts.edh_sttm, post264): the gold-layer
+    "Lakehouse ... Model STTM" family of docs/acfc/GOLD_STTM_SHAPE.md read straight from
+    the workbook - a band row, then one header row per mapping sheet, the target band
+    starting at the target-table column. STTM only: no FRD. Header labels are matched
+    by ``layout.discover.header_key`` (case and spaces ignored). Values no document
+    states (target catalog / schema) stay None = a QUESTION; client values belong in an
+    overlay."""
+
+    model_config = _MODEL_CONFIG
+
+    # role -> header labels. Source-side roles sit left of the target-table column,
+    # target-side roles at or right of it (a label used on both sides - a data type,
+    # a length - is told apart by that position).
+    source_headers: dict[str, list[str]] = Field(default_factory=dict)
+    target_headers: dict[str, list[str]] = Field(default_factory=dict)
+    # either side: the catalog / schema columns (whose side the band row tells)
+    location_headers: dict[str, list[str]] = Field(default_factory=dict)
+    # a band label holding one of these words is the target band
+    target_band_words: list[str] = Field(default_factory=list)
+    header_search_rows: int = 6
+    blank_rows_end: int = 3
+    # a Nullable cell (header_key form) -> nullable?
+    nullable_true: list[str] = Field(default_factory=list)
+    nullable_false: list[str] = Field(default_factory=list)
+    # target types written as stated (the Spark / Databricks SQL type names)
+    spark_types: list[str] = Field(default_factory=list)
+    # types that take (precision[, scale]) / (length)
+    parameterised_types: list[str] = Field(default_factory=list)
+    # post265 (Soham, 2026-12-21): a column name that starts with a digit but is otherwise
+    # letters / digits / _ is written AS STATED in backticks (Databricks reads it) with a
+    # NOTE, instead of a question per column; false = a question, as before. Any other
+    # non-identifier (a space, a line break, punctuation) stays a question.
+    backtick_digit_first: bool = False
+    target_catalog: str | None = None
+    target_schema: str | None = None
+    ddl: EdhSttmDdlConfig = EdhSttmDdlConfig()
+    load: EdhSttmLoadConfig = EdhSttmLoadConfig()
+
+
 class CombinedRowDedup(BaseModel):
     """post99: which rows of one sheet are run-level (``CombinedConfig.dedup_rows``)."""
 
@@ -2815,6 +2889,8 @@ class Config(BaseModel):
     edh_e2e: EdhE2eConfig = EdhE2eConfig()
     # Optional (post161): the HEDIS Stage -> Consumption STTM reader (family H4).
     hedis_consumption: HedisConsumptionConfig = HedisConsumptionConfig()
+    # Optional (post264): the EDH 2.0 STTM-only reader + target DDL (edh-ddl).
+    edh_sttm: EdhSttmConfig = EdhSttmConfig()
     # Optional (post254): the shadow resolver's vocabulary (off the run path).
     shadow_reader: ShadowReaderConfig = ShadowReaderConfig()
 

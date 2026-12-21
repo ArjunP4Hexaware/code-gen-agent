@@ -4,6 +4,209 @@ What each version marker changes for a run inside ACFC. Newest first. Values tha
 must not enter git (storage account, containers, notebook names, status sets) are
 named by field only — see `docs/acfc/OVERLAY_FIELDS.md`.
 
+## 0.5.8.post269 — 2026-12-21 (the App: a "User manual" download in the header)
+
+Soham, 2026-12-21: "do the same" as the unified console's STTM agent, whose header has a
+"Download user manual" button. A "User manual" pill sits right of the theme toggle
+(`ui/frontend/src/components/ManualLink.tsx`, `a#manual-link`; icon only below 1100 px)
+and downloads `/codegen-agent-user-manual.pdf` as "CodeGen Agent User Manual.pdf". Only a
+PDF ships (`ui/frontend/public/`, which vite copies to `dist`), built from the manual's
+.docx (the Workspace `code-gen-agent-documentation.docx` stays the source) by the new
+`tools/docs/build_user_manual.py`: reportlab's invariant mode, byte-stable, DejaVu
+embedded, text as the .docx states it. python-docx / reportlab are not project
+dependencies. The manual itself was brought up to post269 (Soham: "Update"): multi-STTM,
+STTM only (3.4) and its files, Feedback / Usage (3.5), Open in Databricks, liquid
+clustering, the spaced-names choice, the 20-pair numbers, `codegen run`; section 8 names
+the AI Engineering team, no person (the App's text names no person). The updated .docx
+is a NEW Workspace file beside the old one: `code-gen-agent-documentation_post269.docx`.
+Browser check (local mock App): the link sits right of the toggle at 1400 and 390 px, the
+download is the PDF, 390 px clean, 0 console errors. Tests:
+`tests/test_user_manual_post269.py` + `ManualLink.test.tsx`. UX skill updated; `dist`
+rebuilt.
+Suites `.venv` 3187 / `.venv-d1` 2772, frontend 325, tsc 0, ruff clean; 20-pair check (old 331cd07): same outcomes (8 / 10 / 2), 434 / 434 files, 0 real changes.
+Deployed: not yet.
+
+## 0.5.8.post268 — 2026-12-21 (STTM only: the load draft - the source query per table, every unstated part OPEN)
+
+Soham, 2026-12-21: "Skeleton draft for all" on the rule "fill from the FRD / STTM, leave
+whatever we couldn't find blank". `codegen edh-ddl` (so `codegen run` without `--frd` and
+the App's STTM-only screen too) writes `<stem>_EDH_LOAD_DRAFT.sql` beside the DDL
+(`emit/edh_load.py`; config `edh_sttm.load`, on). Per target table, held ones included: a
+SELECT with each column `<source table>.<source column> AS <column>` when its rows state
+exactly one source column that is a name, `FROM` the first stated source table, each
+further one an `-- OPEN JOIN` line. Everything the STTM does not state is an `/* OPEN: ...
+*/` marker: how the query loads the target (MERGE / INSERT / overwrite), the SCD2 handling
+of the columns the SCD2 column marks (`target_headers.scd2`, `load.scd2_marks`), a "No
+mapping" (`load.no_mapping_words`), blank or several-source column, a cell that is no
+name, the filter. Never NULL or any other synthesized value. The table's criteria text is
+quoted on `--` lines above its query (`comment1`: one line). An `extractor.blank_words`
+word (NA, N/A ...) is no source, never a table or column named NA. The draft is never
+parsed or gated; it is deleted when the DDL fails its parse gate. The DDL and the rest of
+the log are unchanged; the log gains "## Load draft" (tables, straight SELECTs, columns
+by kind, OPEN markers). The App lists the .sql as "Load draft - for review, not runnable
+until every OPEN is filled". `EdhSttmRead.tables` carries the rows as read.
+Reach (mock, /tmp, counts only, `tools/check/reach/edh_load_reach.py --draft`): EDH 2.0
+(19 workbooks, 179 tables): columns 2,545 one source / 2,060 No mapping / 558 no source /
+508 not a name / 98 several sources, 1 straight SELECT, 4,443 OPEN markers; BSL (5 of 7
+read, 18 tables): 595 / 4 / 380 / 251 / 28. The draft's own `--` lines ending in `;`: 0.
+`tools/check/reach/edh_ddl.py` prints the same on post267 and post268 (EDH and BSL):
+the DDL did not move.
+Suites `.venv` 3187 / `.venv-d1` 2772, frontend 325, tsc 0, ruff clean; 20-pair check (old 331cd07): same outcomes (8 / 10 / 2), 434 / 434 files, 0 real changes.
+Deployed: not yet.
+
+## 0.5.8.post267 — 2026-12-21 (the App: STTM only - an EDH / BSL STTM, no FRD -> the target DDL)
+
+Soham, 2026-12-21: the App screen for the STTM-only run (post264-266 were CLI / `codegen
+run` only). The Documents card has a checkbox **STTM only (EDH / BSL target tables, no
+FRD)** (`POST /api/demo/sttm-only {enabled}`, status `sttm_only`): Generate then needs no
+FRD and no output choice, the FRD row reads "not used (STTM only)", and the confirm dialog
+says no model is called. The run (`DemoRunner._execute_sttm_only`) goes through
+`codegen.pipeline_run.run_pair` - `codegen run` without `--frd`, one `edh-ddl` child per
+STTM, so the App and the CLI share one path; its answers-template entries are the page's
+needs-answers items (gaps; a typed value plus the STTM's candidates; grouped by table, the
+run-level catalog / schema under "every table with no target catalog / schema of its
+own"), answered inline and re-run; the run folder is pushed to the outputs role; no feed
+run is served (no View results). The run card's `SttmOnlyResultBlock`: tables written /
+held and the DDL + log downloads (`GET /api/demo/sttm-only/files/<name>`, only listed
+names). Every table held = `needs_answers`. Browser check on a local mock App
+(`tools/check/ui_sttm_only.cjs`, synthetic workbook): 15 of 15 checks, 390 px clean, 0
+console errors. UX skill updated; `dist` rebuilt. Known wording: the answers panel's
+heading still says "feeds" (it counts tables here). Suites `.venv` 3179 / `.venv-d1` 2765 (the App tests skip there: no fastapi), frontend 323, tsc 0, ruff clean;
+20-pair check: same outcomes (8 / 10 / 2), 434 / 434 files, 0 real changes.
+Deployed: not yet.
+
+## 0.5.8.post266 — 2026-12-21 (STTM only: the BSL (consumption) STTM's target DDL, tables only)
+
+Soham, 2026-12-21: tables-only DDL for BSL (no view DDL: no document states a view's name,
+schema or logic beyond prose). The 7 BSL STTMs read through the post264 grammar, mostly by
+config (`edh_sttm:`): source `EDH SOURCE TABLE` / `SOURCE TABLE` (+ COLUMN), target
+`Target Column Name` / `Target Column Name(Table)` (the `(View)` names are not read), the
+target-side `Description` as COMMENT, Nullable `Yes` / `No`, and the location role
+`catalog_schema` = `Target Catalog & Schema`. Code (`layouts/edh_sttm.py`): `_locations()`
+splits a combined `catalog.schema` cell on its one dot (any other shape: both asked,
+quoting the cell); a location header whose own label says target is target-side (it sits
+left of the table column under the layer's own band). Reach (mock, /tmp, counts only,
+`tools/check/reach/edh_ddl.py`, synthetic catalog / schema): BSL 0 -> 5 of 7 workbooks
+read, 18 tables, 5 written, parse-gate failures 0; held = document gaps (10 tables on one
+hidden sheet state no type, one table's sheets state 2 locations, 2 tables with 1-2
+questions); not read: one workbook states only `(View)` column names, one puts the target
+first with no target type. EDH 2.0 (19 workbooks): DDL + log hash identical to post265.
+Load signals for GOLD_STTM_SHAPE §7 re-counted (§10, `tools/check/reach/edh_load_signals.py`).
+Suites `.venv` 3174 / `.venv-d1` 2765, ruff clean; 20-pair check: same outcomes (8 / 10 / 2),
+434 / 434 files, only the report's build line moved (version + run path). Deployed: not yet.
+
+## 0.5.8.post265 — 2026-12-21 (STTM only: a digit-first column name is written in backticks)
+
+Soham, 2026-12-21: a target column name that starts with a digit but is otherwise letters /
+digits / _ is written as stated in backticks with an `edh_column_backticked` NOTE, not a
+question per column (`edh_sttm.backtick_digit_first`, true; false = post264). A name with a
+space, line break or punctuation stays a question; an answered digit-first name is
+backticked too. Reach on the 19 EDH 2.0 workbooks (old tree vs new): column-name questions
+94 -> 1 (the line break), tables written 175 -> 177 of 179, parse-gate failures 0. Checked
+with post266 (suites / pairs above). Deployed: not yet.
+
+## 0.5.8.post264 — 2026-12-17 (STTM only: an EDH 2.0 gold STTM -> its target DDL)
+
+The EDH 2.0 ask (via Soham): CodeGen takes an EDH (gold) or BSL (consumption) STTM
+ALONE, no FRD; Soham's scope: the target DDL first. `codegen edh-ddl --sttm X.xlsx --out
+DIR` - or `codegen run --sttm X.xlsx --out DIR` with no `--frd` (one `edh_ddl` stage per
+STTM, `RUN_RESULT.json` `mode: sttm_only`, one merged answers template) - writes
+`<stem>_EDH_DDL.txt` + `<stem>_EDH_LOG.md`. The reader (`codegen.layouts.edh_sttm`,
+config `edh_sttm:`) reads the GOLD_STTM_SHAPE family from the workbook, one feed per
+target table; the DDL is `CREATE TABLE IF NOT EXISTS`, the types as stated, `NOT NULL`
+from Nullable, the Business Definition as COMMENT, `CLUSTER BY AUTO`, no properties
+unless an overlay names them, through the sqlglot parse gate. Asked, never guessed: the
+target catalog / schema when no target-band cell states them (ONE run-level question
+each), a non-Spark type or rows disagreeing on it, an unknown Nullable word, a name that
+is no SQL identifier - such a table is held back, the rest written. On the 19 EDH 2.0
+workbooks (mock, /tmp, counts only): one family, none reads as BSL (every one maps
+standard-layer sources to `dim_` / `fact_` targets); 179 tables; with the two run-level
+answers 175 written and parsing, 4 held on 120 document questions (93 digit-first column
+names, 25 type disagreements across source sheets, 1 line break in a name, 1 unknown
+Nullable word). Not built: load SQL, IIG rows for gold, a BSL reader, the App screen.
+The ingestion path is untouched (no pair-check needed: no stage it runs changed; `codegen
+run` with `--frd` unchanged). Suites `.venv` 3171 / `.venv-d1` 2762, ruff clean.
+Deployed: not yet.
+
+## 0.5.8.post263 — 2026-12-17 (`codegen run`: several STTMs for one FRD)
+
+`--sttm` repeats - the App's post245 flow for one FRD mapped by several STTMs: each STTM
+gets its own layout + `extract-sttm --frd-feeds-elsewhere`, then ONE generate gives ONE
+combined IIG + DDL named after the FRD. An STTM that stops for answers holds back only
+its own feeds (the outcome is then at least NEEDS_ANSWERS); any other failure ends the
+run. One answers template for all: a column placement asked as `sheets[<i>]` is written
+with the sheet's name as written, so the answer reaches the right workbook; the FRD's
+`feeds[<i>]` keys are asked once; the same sheet name asked in two STTMs is listed in
+`RUN_RESULT.json` `ambiguous_keys`, never guessed. One `--sttm` = post262 unchanged.
+Checked on the synthetic CV-golden split (1 + 2 mapping sheets): one combined set, IIG
+cells equal to the one-STTM run's; each STTM's FRD contract keeps the FRD's feeds in
+order. No real multi-STTM pair exists yet (Aruna's example still awaited); the 20-pair
+check was not re-run (the harness and the App are untouched; every real pair is one
+STTM). Suites `.venv` 3165 / `.venv-d1` 2756, ruff clean. Deployed: not yet.
+
+## 0.5.8.post262 — 2026-12-17 (`codegen run`: one pair, one call, one result file)
+
+For a calling program / automated pipeline (`docs/acfc/PIPELINE_ENTRY_DESIGN.md`, step 1;
+Soham's ask). `codegen run --frd --sttm [--vdd] [--answers ...] --out DIR` runs the four CLI
+stages as children, in the container harness's order and stop rule, and writes
+`DIR/RUN_RESULT.json` (schema_version 1: outcome, exit code, stage statuses, every open
+line with its blocking flag, feeds, artefacts with sha256; byte-stable) and, when a
+stage asked, ONE `answers_template.yaml` for the person. `--answers` repeats and merges
+in order (filled wins, empty never overrides; a template filled in place is read before
+the folder is cleared). Exit 0 / 3 / 1 as generate, 2 for a missing input. No value or
+question is new - same stages, same answers format. The stage plan moved from the
+harness to `codegen.pipeline_run.stage_plan` (the harness uses it). One STTM per run
+for now. Checks: the 20-pair check old vs new harness - same outcomes (8 / 10 / 2), 434
+files each, differences = build stamps + 17 report provenance lines (the side's paths
+and version); `tools/check/run_vs_harness.py` - `codegen run` vs the harness on the 20
+pairs: 20 / 20 same outcomes, 6 pairs byte-identical, 14 differ only by
+`answers_template.yaml`'s place (run folder vs `out/`), its questions the same keys on
+20 / 20. Suites `.venv` 3160 / `.venv-d1` 2751, ruff clean. Deployed: not yet.
+
+## 0.5.8.post261 — 2026-12-17 (the pytest cap lifted: pytest-xdist >= 3.9)
+
+No App or generated-output change (the dev extra only). post259's `pytest < 9.2` cap is
+replaced by `pytest-xdist >= 3.9` (3.9 reads pytest 9.2's node ids - xdist #1386).
+Installed here a day before the container's 7-day uv cooldown allowed it, for
+pytest-xdist only (`--exclude-newer-package pytest-xdist=2026-12-17T00:00:00Z`, Soham's
+call; the cooldown file's own route for an intentional newer release); CI has had 3.9
+since 2026-12-11. `tests/test_xdist_grouping.py` passes on pytest 9.2.0 + xdist 3.9.0 in
+both venvs. Until 2026-12-18 a fresh venv build here needs that same flag. Suites
+`.venv` 3152 / `.venv-d1` 2743, ruff clean. Deployed: not yet (nothing to deploy).
+
+## 0.5.8.post260 — 2026-12-17 (the d1 CI flake: a sys.path entry skipped)
+
+`codegen._srcpath.ensure_src_first` no longer removes `sys.path` entries: already first =
+no change, else one insert at the front. It runs on the document parser's background
+thread; removing a duplicate `src` shifted site-packages left under another thread's
+import, which then failed with "No module named 'databricks'" (d1 CI, 2 of 40 runs -
+FLAKE_LOG F1, BUG_FIX_LOG post260). Found with a sys.path audit probe on one run, after
+15 plain repeats found nothing. No generated-output change (pair check not run). Suites
+`.venv` 3152 / `.venv-d1` 2743, ruff clean. Deployed: not yet.
+
+## 0.5.8.post259 — 2026-12-16 (the test suite: groups that group, -n 3)
+
+No App or generated-output change (the dev extra only: `pytest < 9.2`). The suite's xdist
+groups never took effect (conftest's hook ran after xdist's; pytest 9.2 ignores xdist 3.8's
+group rewrite, xdist #1386): `--dist loadgroup` ran as `load`. Fixed (`tryfirst`, the pytest
+cap until pytest-xdist >= 3.9 installs here, `tests/test_xdist_grouping.py`); the
+shared-state group is the 11 modules a trace shows touching repo files
+(`tests/shared_state_modules.txt`, `tools/check/repo_writes.py`, checked in CI), no longer
+72; `-n 3` (verify.sh). Suites: `.venv` 532 -> 428 s, `.venv-d1` about 445 -> 363 s; both
+one after the other 16 -> 13 min. `tools/check/suite_profile.py` replaces
+`tools/check/test_profile.py`. Pair check not run: no generate-path change. Suites `.venv`
+3151 / `.venv-d1` 2742. Deployed: not yet (nothing to deploy - no App change).
+
+## 0.5.8.post258 — 2026-12-16 (CI green again: ruff 0.17.7's shadowing rule)
+
+No behaviour change. CI's full job installs ruff unpinned (as the App does, `ruff>=0.5`)
+and failed on every push since at least 2026-12-11: ruff 0.17.7 flags a loop variable in
+`extract/generic.py` (the post249 underscore block) that shadowed an imported name;
+renamed. `tools/check/verify.sh` now also lints with the newest ruff and prints the
+branch's last CI result. Pair check not run: a rename cannot move output. Suites `.venv`
+3150 / `.venv-d1` 2741, ruff clean (0.17.6, 0.17.0 and 0.17.7), frontend 319. Deployed:
+not yet.
+
 ## 0.5.8.post257 — 2026-12-15 (a restart serves the live run it served before)
 
 No generate-path change. After a restart / redeploy the App serves again the live run it
@@ -13,7 +216,7 @@ downloads all failed ("No file") after a redeploy a minute after her run. Deploy
 only (a configured state role); a record or run that cannot be read starts the App as
 before. Tests: `test_served_run_restore_post257.py` (6). Pair check not run: the harness
 never uses the App's store. Suites `.venv` 3150 / `.venv-d1` 2741, ruff clean. Deployed:
-not yet.
+staging 21fcc60 (main) 2026-12-15; the unified agent 2026-12-15; dev not yet (stopped).
 
 ## 0.5.8.post256 — 2026-12-15 (View results after a Proceed with unresolved)
 
@@ -24,7 +227,7 @@ still open", each key once) and keeps the jump to them, and View results is offe
 it (secondary). Blocking lines, flags, outcome and gate are unchanged. Soham's report
 (2026-12-15, the unified agent, pair_12: a Proceed led to a loop). Tests:
 `ModesPage.test.tsx` (3 new / changed). Pair check not run: the harness never runs this
-page. Suites `.venv` 3144 / `.venv-d1` 2736, frontend 319, ruff clean. Deployed: not yet.
+page. Suites `.venv` 3144 / `.venv-d1` 2736, frontend 319, ruff clean. Deployed: staging 5d79058 (main) 2026-12-15; the unified agent 2026-12-15; dev not yet (stopped).
 
 ## 0.5.8.post255 — 2026-12-14 (asked once about what the last Proceed left empty)
 

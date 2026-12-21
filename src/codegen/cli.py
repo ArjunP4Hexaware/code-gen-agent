@@ -1765,6 +1765,104 @@ def _read_hedis(args: argparse.Namespace, config: Config) -> int:
     return EXIT_NEEDS_ANSWERS if questions else EXIT_OK
 
 
+def _edh_ddl(args: argparse.Namespace, config: Config) -> int:
+    """``codegen edh-ddl`` (post264): an EDH 2.0 gold STTM workbook ALONE (no FRD) ->
+    the target tables' DDL + a LOG.md (codegen.layouts.edh_sttm, codegen.emit.edh_ddl).
+    Lines: QUESTION (exit 3; its table is held back, the others written) / NOTE;
+    ``--answers`` (``gaps: {<key>: {value: ...}}``, repeatable) closes questions by key;
+    ``--answers-template`` writes the open ones as such a file."""
+    import hashlib
+
+    import yaml
+
+    from codegen.build_info import codegen_version
+    from codegen.emit.edh_ddl import render
+    from codegen.emit.edh_load import log_section, render_load
+    from codegen.gate.ddl_parse import check_ddl_parses
+    from codegen.layouts.edh_e2e import answers_from_yaml
+    from codegen.layouts.edh_sttm import EdhSttmReadError, read_workbook
+
+    workbook = Path(args.sttm)
+    if not workbook.is_file():
+        _fail("edh-ddl", f"workbook not found: {workbook}", "workbook.not_found",
+              path=workbook)
+        return EXIT_FAILED
+    answers: dict[str, str] = {}
+    for path in args.answers or []:
+        answers.update(answers_from_yaml(Path(path)))
+    try:
+        read = read_workbook(workbook, config.edh_sttm, answers=answers)
+    except EdhSttmReadError as exc:
+        _fail("edh-ddl", f"edh-ddl — {exc}", "edh_sttm.layout", path=workbook)
+        return EXIT_FAILED
+    cfg = config.edh_sttm.ddl
+    out = Path(args.out)
+    out.mkdir(parents=True, exist_ok=True)
+    ddl_path = out / f"{workbook.stem}{cfg.file_suffix}"
+    log_path = out / f"{workbook.stem}{cfg.log_suffix}"
+    sha256 = hashlib.sha256(workbook.read_bytes()).hexdigest()
+    result = render(read, cfg, workbook=workbook.name, sha256=sha256,
+                    version=codegen_version(), log_name=log_path.name)
+    load_cfg = config.edh_sttm.load
+    load_path = out / f"{workbook.stem}{load_cfg.file_suffix}"
+    for stale in (ddl_path, load_path):
+        if stale.exists():
+            stale.unlink()                 # a re-run never leaves an older file behind
+    if load_cfg.enabled and read.contract.feeds:
+        # post268: the load draft - every table, held ones included (never parsed:
+        # its OPEN markers make it a draft, not SQL to run)
+        load = render_load(read, load_cfg, workbook=workbook.name, sha256=sha256,
+                           blank_words=config.extractor.blank_words)
+        load_path.write_text(load.text, encoding="utf-8", newline="\n")
+        result.log = result.log + log_section(load, load_path.name)
+    if result.ddl is not None and config.gate.ddl_parse_dialect:
+        check = check_ddl_parses(
+            [(ddl_path.name, result.ddl)], config.gate.ddl_parse_dialect,
+            expected_tables=[f"{f.target.catalog}.{f.target.schema_name}.{f.target.table}"
+                             for f in result.written])
+        if not check.passed:
+            load_path.unlink(missing_ok=True)      # no draft beside a DDL that fails
+            log_path.write_text(result.log + f"\n## GATE FAIL\n\n- ddl_parses: "
+                                f"{check.details}\n", encoding="utf-8", newline="\n")
+            _fail("edh-ddl", f"edh-ddl — the DDL does not parse: {check.details}",
+                  "edh_sttm.ddl_parse", path=workbook)
+            return EXIT_FAILED
+    if result.ddl is not None:
+        ddl_path.write_text(result.ddl, encoding="utf-8", newline="\n")
+    log_path.write_text(result.log, encoding="utf-8", newline="\n")
+    open_questions = list(read.run_questions) + [q for f in read.contract.feeds
+                                                 for q in f.questions]
+    for q in open_questions:
+        cell = f" — cell: {q.quoted!r}" if q.quoted else ""
+        print(answer_line("QUESTION", q.key, q.reason + cell))
+    for feed in read.contract.feeds:
+        for flag in feed.flags:
+            if not flag.startswith(("edh_held:", "edh_location_open:")):
+                print(answer_line("NOTE", feed.target.table, flag))
+    if args.answers_template:
+        gaps = {}
+        for q in open_questions:
+            entry = {"value": "", "reason": q.reason}
+            if q.quoted:
+                entry["quoted"] = q.quoted
+            if q.candidates:
+                entry["candidates"] = list(q.candidates)
+            gaps.setdefault(q.key, entry)
+        target = Path(args.answers_template)
+        if gaps:
+            target.parent.mkdir(parents=True, exist_ok=True)
+            target.write_text(yaml.safe_dump({"gaps": gaps}, sort_keys=False,
+                                             allow_unicode=True, width=100),
+                              encoding="utf-8", newline="\n")
+        elif target.exists():
+            target.unlink()
+    print(f"edh-ddl: {len(read.contract.feeds)} table(s), {len(result.written)} written, "
+          f"{len(result.held)} held back, {result.blocking} QUESTION -> "
+          f"{ddl_path.name if result.ddl is not None else 'no DDL'}, {log_path.name}"
+          + (f", {load_path.name}" if load_path.exists() else ""))
+    return EXIT_NEEDS_ANSWERS if result.blocking else EXIT_OK
+
+
 def _extract_vdd(args: argparse.Namespace, config: Config) -> int:
     from codegen.extract.vdd import VddExtractionError, contract_to_json, extract_vdd_contract
     from codegen.layout.discover import NoLayoutError
@@ -2450,6 +2548,18 @@ def _parser() -> argparse.ArgumentParser:
     read_hedis.add_argument("--out", required=True, help="path for the emitted contract JSON")
     read_hedis.add_argument("--answers", help="answers.yaml (gaps: {<key>: {value: ...}})")
 
+    edh_ddl = subparsers.add_parser(
+        "edh-ddl",
+        help="an EDH 2.0 gold STTM ALONE (no FRD) -> the target tables' DDL + a LOG.md",
+    )
+    edh_ddl.add_argument("--config", default=DEFAULT_CONFIG)
+    edh_ddl.add_argument("--sttm", required=True, help="the STTM workbook (.xlsx)")
+    edh_ddl.add_argument("--out", required=True, help="folder for the DDL and the log")
+    edh_ddl.add_argument("--answers", action="append", default=None,
+                         help="answers.yaml (gaps: {<key>: {value: ...}}); repeatable")
+    edh_ddl.add_argument("--answers-template", default=None,
+                         help="write the open questions as an answers file here")
+
     extract_vdd = subparsers.add_parser(
         "extract-vdd",
         help="extract a Vendor Data Dictionary contract from a VDD workbook (patterns V1/V2/V3)",
@@ -2573,6 +2683,9 @@ def _parser() -> argparse.ArgumentParser:
     layer2.add_argument("--feed", default=None, help="only this feed_id")
     layer2.add_argument("--dry-run", action="store_true",
                         help="force the mock Layer-2 provider (no network)")
+    from codegen.pipeline_run import add_parser as add_run_parser
+
+    add_run_parser(subparsers)
     shapes = subparsers.add_parser(
         "shapes-report", help="post173: the shapes the readers could not place, added up "
                               "across runs (coordinates and vocabulary only)")
@@ -2619,6 +2732,12 @@ def _main(argv: list[str] | None = None) -> int:
         parser.error(f"--provider {provider_flag!r}: expected mock | live")
     set_flag(provider_flag)
     args = parser.parse_args(argv)
+    if args.command == "run":
+        # 2026-12-17: one pair end to end for a calling program; every stage is its
+        # own `codegen` child (codegen.pipeline_run) - nothing to configure here
+        from codegen.pipeline_run import main as run_main
+
+        return run_main(args)
     if getattr(args, "config", None) is not None:
         args.config = config_argument(args.config)
     load_dotenv()
@@ -2675,6 +2794,8 @@ def _main(argv: list[str] | None = None) -> int:
         return _read_edh_e2e(args, config)
     if args.command == "read-hedis":
         return _read_hedis(args, config)
+    if args.command == "edh-ddl":
+        return _edh_ddl(args, config)
     if args.command == "layout":
         return _layout(args, config)
     if args.command == "pair":

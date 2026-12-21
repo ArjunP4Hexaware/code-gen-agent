@@ -315,3 +315,87 @@ The dialect, with field counts, the three placeholder grammars and their coverag
 `EDH_E2E_JSON_SCHEMA.md`. The defects, split by origin (extractor vs source workbook), are
 in `EDH_E2E_EXTRACTION_DEFECTS.md`. The fabricated fixtures are in
 `tests/fixtures/edh_gold_synthetic/`.
+
+---
+
+## 9. STTM only: the target DDL (post264, 2026-12-17)
+
+The EDH 2.0 ask (via Soham): CodeGen takes an EDH (gold) or BSL (consumption) STTM ALONE,
+no FRD. Soham's scope: the target DDL first. `codegen edh-ddl --sttm <xlsx> --out <dir>`
+(or `codegen run --sttm <xlsx> --out <dir>` with no `--frd`) reads this family with
+`codegen.layouts.edh_sttm` and writes `<stem>_EDH_DDL.txt` + `<stem>_EDH_LOG.md`
+(`codegen.emit.edh_ddl`).
+
+**What is read.** A mapping sheet is one whose first rows name a target table, a target
+column AND a source table + column (a table list or a model sheet is skipped). The target
+side starts at `Target Table Name` / `Table Name`; a label used on both sides (`Datatype`,
+`Length`) is told apart by that position. One feed per target table; the rows mapping one
+target column from several sources are one column when they agree.
+
+**What the DDL carries:** the column names, the type as written (a Spark type), `NOT NULL`
+where Nullable says so, the Business Definition as the COMMENT; `CREATE TABLE IF NOT
+EXISTS`, `CLUSTER BY AUTO` (the EDO standard for new tables), no table properties (none
+stated; `edh_sttm.ddl.tblproperties` in an overlay adds them). The sqlglot parse gate runs
+on it.
+
+**What is asked (QUESTION, never guessed):** the target catalog / schema when no cell
+under the target band states them - ONE run-level question each (`target_catalog`,
+`target_schema`; `<table>.target_catalog` answers one table), the values seen under
+another band offered as candidates; a type that is no Spark type, or rows of one column
+that disagree on it; a Nullable word the config does not know, or rows that disagree; a
+column name that is no SQL identifier (a digit first, a line break). A table with an open
+question is held back; the others are written.
+
+**Reach on the EDH 2.0 folder** (19 workbooks, read in place 2026-12-17, counts only):
+all 19 are this family; no workbook names a BSL layer, and every one maps
+standard-layer sources to `dim_` / `fact_` targets (0-65 source rows per workbook come
+from another workbook's target table), so none reads as a consumption STTM. 179 target
+tables, 5,769 target columns (6,090 mapping rows). Catalog / schema: stated under the
+target band for 1 table; under the source band in 2 more workbooks (asked, offered as
+candidates). With the two run-level answers given, 175 of 179 tables are written and
+parse; the 4 held back carry 120 column questions in all - 93 column names starting with
+a digit (two tables), 25 columns whose source sheets disagree on the type (one table), 1
+name with a line break, 1 unknown Nullable word.
+
+**Not built** (each needs a document or a decision first): the load SQL / notebook (§7's
+SCD2 / SK / join questions), IIG rows for a gold table (does the framework load gold
+through IIG?). (Built since: backtick-quoted digit-first names post265, the BSL STTM by
+config post266, the App's "STTM only" screen post267, and post268's load DRAFT:
+the source query per table, each column from its one stated source, everything §7 asks
+- SCD2 / SK / MERGE keys / joins / filters - an `/* OPEN */` marker, never a guess.)
+
+
+**post265 / post266 (2026-12-21).** A digit-first column name (else letters / digits / _)
+is written as stated in backticks with an `edh_column_backticked` NOTE (Soham's call;
+`edh_sttm.backtick_digit_first`): on the 19 EDH 2.0 workbooks the column-name questions go
+94 -> 1 (the line break) and 177 of 179 tables are written. The BSL (consumption) STTM
+reads through the same grammar by config (post266, tables only - Soham: no view DDL): 7
+workbooks read 2026-12-21, 5 read, 18 tables, 5 written; the held ones are document gaps
+(10 tables on one hidden sheet state no data type; one table's sheets state 2 locations;
+2 tables with 1-2 questions). Not read: one workbook states only the "(View)" column names
+(its "(Table)" column is empty on every row - a BSA question), one puts the target block
+first with no target type. Hidden sheets are read (11 BSL / 49 EDH tables live only on a
+hidden sheet, none repeats a visible one) - whether they are in scope is a BSA question.
+
+## 10. §7 re-checked on the EDH 2.0 workbooks (2026-12-21)
+
+§1-§8 rest on ONE provider workbook + two model PDFs read 2026-10-20; §7's 17 questions
+were never re-checked on the 19 EDH 2.0 workbooks (§9). `tools/check/reach/
+edh_load_signals.py` counts what those workbooks state for the LOAD (163 mapping sheets,
+6,042 target rows; counts only):
+
+| §7 | What the 19 workbooks state | Status |
+|---|---|---|
+| 1 model export | not needed for the DDL; the STTM states every column + type | dropped |
+| 2 SCD2 / SK convention | 71 of 163 sheets carry an SCD column (411 cells `Y`, header spelt 5 ways); 19 Notes headers declare a table type 0 (17) or type 1 (2); columns NAMED like a start / effective date 181 (168 TIMESTAMP), an end date 205 (134 TIMESTAMP, 61 BIGINT / INT), a current flag 70 (48 STRING, 22 BOOLEAN) - a name match, not a stated role. Nothing states how an SK is generated, the end value of a current row or the current-flag values | OPEN - and the column types differ across workbooks |
+| 3 SK INT vs BIGINT | 1,114 SK-named columns: 1,038 BIGINT, 72 INT, 4 other - written as stated | answered by the STTM |
+| 4 MERGE keys | no sheet has a key / PK / business-key column | OPEN |
+| 5 default join type | 2,880 criteria cells, 153 mention a join, 5 name its type (3 LEFT, 2 INNER) | OPEN |
+| 6 catalog / schema | asked per run (post264), stated on few sheets | handled |
+| 7-12, 14, 16 | about `sheets[<i>]` / entities of the 2026-10-20 workbook | obsolete |
+| 13 SCD2 spellings | the values are uniform (`Y`); only the header is spelt 5 ways - is a blank "not tracked"? | OPEN (narrower) |
+| 15 `No mapping` rows | 2,075 of 6,042 target rows | OPEN |
+| 17 structured criteria | criteria stay free text (`case` 74, `coalesce` 43, `where` / filter 173) | OPEN |
+
+The BSL workbooks state no SCD column and no "Data selection criteria"; their
+"Transformation Logic" (717 filled cells, 284 SQL-like) is the BSL load's material.

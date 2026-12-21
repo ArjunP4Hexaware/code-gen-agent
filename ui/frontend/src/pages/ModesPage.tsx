@@ -4,6 +4,7 @@ import { ErrorBoundary } from "../components/ErrorBoundary";
 import { ErrorCard } from "../components/ErrorCard";
 import { Icon } from "../components/Icons";
 import { MoreSttms } from "../components/MoreSttms";
+import { SttmOnlyResultBlock } from "../components/SttmOnlyResult";
 import { StepStrip } from "../components/StepStrip";
 import { ProgressBar } from "../components/ProgressBar";
 import { runProgress } from "../runProgress";
@@ -501,8 +502,10 @@ export function ModesPage({
   }, [selectionJob]);
   const chosen = status?.selection ?? { sttm: null, frd: null, vdd: null };
   // 2026-10-16: an STTM with no chosen / paired FRD (and no pairing to ask)
-  const noFrd = Boolean(chosen.sttm) && !status?.frd_name && !pairingPending.has("frd")
-    && !status?.pair_candidates?.frd;
+  // post267: STTM only - the STTM is read alone, no FRD is needed
+  const sttmOnly = Boolean(status?.sttm_only);
+  const noFrd = !sttmOnly && Boolean(chosen.sttm) && !status?.frd_name
+    && !pairingPending.has("frd") && !status?.pair_candidates?.frd;
 
   const chooseWorkbook = useCallback(async (name: string) => {
     setError(null);
@@ -636,7 +639,8 @@ export function ModesPage({
   const step = !chosen.sttm || noFrd || selecting ? 0
     : running || blocking || status?.state === "needs_answers" ? 2
       : status?.state === "done" ? 3 : 1;
-  const generateBlocked = selecting || !chosen.sttm || noFrd || outputParts.size === 0;
+  const generateBlocked = selecting || !chosen.sttm || noFrd
+    || (!sttmOnly && outputParts.size === 0);
   // A drop or a browse: an .xlsx is the STTM, a .docx / .json the FRD (the
   // same uploads the chooser's buttons make); the STTM goes first.
   const [dragOver, setDragOver] = useState(false);
@@ -657,7 +661,8 @@ export function ModesPage({
     }
   };
   const dropDisabled = uploading !== null || running;
-  const docsChosen = (chosen.sttm ? 1 : 0) + (status?.frd_name ? 1 : 0);
+  const docsChosen = (chosen.sttm ? 1 : 0) + (status?.frd_name && !sttmOnly ? 1 : 0);
+  const docsRequired = sttmOnly ? 1 : 2;
   // post147: the environment, named on the Advanced summary
   const envName = envOptions
     ? envOptions.source === "custom" ? "custom" : envOptions.selected ?? envOptions.default : null;
@@ -705,14 +710,25 @@ export function ModesPage({
       <section className="card" aria-label="documents">
         <div className="card-head">
           <h2>1. Documents</h2>
-          <span className={`card-count${docsChosen < 2 ? " warn" : ""}`}>
-            {docsChosen} of 2 required chosen
+          <span className={`card-count${docsChosen < docsRequired ? " warn" : ""}`}>
+            {docsChosen} of {docsRequired} required chosen
           </span>
         </div>
         <p className="card-sub">
-          The STTM workbook and its FRD are required. The vendor data dictionary (VDD) is
-          optional; the agent only cross-checks the STTM against it.
+          {sttmOnly
+            ? "STTM only: the STTM workbook is read alone - no FRD - and the run writes its "
+              + "target tables' DDL and a log."
+            : "The STTM workbook and its FRD are required. The vendor data dictionary (VDD) "
+              + "is optional; the agent only cross-checks the STTM against it."}
         </p>
+        <label className="check-row" style={{ marginBottom: 8 }}>
+          <input type="checkbox" checked={sttmOnly} disabled={running}
+                 onChange={(e) => api.sttmOnly(e.target.checked).then(setStatus).catch(setError)} />
+          <span>
+            STTM only (EDH / BSL target tables, no FRD)
+            <span className="hint"> - the target tables' DDL from the STTM alone; no load code, no IIG</span>
+          </span>
+        </label>
         {!chosen.sttm || noFrd ? (
           <label
             className={`dropzone${dragOver ? " over" : ""}`}
@@ -773,7 +789,7 @@ export function ModesPage({
           <li className={`doc-row${status?.frd_name ? " chosen" : " empty-doc"}`}>
             <span className="doc-row-icon"><Icon name="doc" size={26} /></span>
             <span className="doc-row-main">
-              <span className="doc-row-kind">FRD · required</span>
+              <span className="doc-row-kind">{sttmOnly ? "FRD · not used (STTM only)" : "FRD · required"}</span>
               {pairingPending.has("frd") ? (
                 <span className="doc-row-name none" title="Choosing the FRD that belongs to this STTM">Pairing…</span>
               ) : status?.frd_name ? (
@@ -1100,7 +1116,9 @@ export function ModesPage({
             {status.state === "done" && blocking &&
               "The run generated what the documents state. The questions left open keep "
               + "their cells blank and flagged — answer them and run again to fill them."}
-            {status.state === "done" && !blocking &&
+            {status.state === "done" && !blocking && status.sttm_only_result ? (
+              "Last run completed. Download the DDL and its log below."
+            ) : status.state === "done" && !blocking &&
               (status.set_aside?.length
                 ? `Last run completed with ${status.set_aside.length} feed(s) set aside.`
                 : "Last run completed. Download the files and review the flags on the results page.")}
@@ -1144,6 +1162,9 @@ export function ModesPage({
                 </div>
               ) : null}
             </ErrorCard>
+          ) : null}
+          {!running && status.sttm_only_result ? (
+            <SttmOnlyResultBlock result={status.sttm_only_result} />
           ) : null}
           <div ref={blockingRef} id="blocking-questions">
           {!running && (status.inputs_needed ?? []).length ? (
@@ -1374,7 +1395,7 @@ export function ModesPage({
               ) : null}
             </div>
           ) : null}
-          {status.state === "done" ? (
+          {status.state === "done" && !status.sttm_only_result ? (
             <div className="card-actions">
               <button
                 className={blocking ? "btn lg" : "btn primary lg"}
@@ -1913,6 +1934,7 @@ export function ModesPage({
             <h2>
               {pendingRerun
                 ? `Re-run with ${pendingRerun.answered} answer${pendingRerun.answered === 1 ? "" : "s"}?`
+                : sttmOnly ? "Write the target DDL from this STTM?"
                 : "Generate a pipeline from this STTM?"}
             </h2>
             <p>
@@ -1924,7 +1946,12 @@ export function ModesPage({
                 </span>
               ) : null}
             </p>
-            {transport && transport.kind !== "databricks_fmapi" && transport.kind !== "anthropic" ? (
+            {sttmOnly ? (
+              <p>
+                STTM only: the DDL is read from the STTM alone - no model is called and no
+                document content leaves the App.
+              </p>
+            ) : transport && transport.kind !== "databricks_fmapi" && transport.kind !== "anthropic" ? (
               <p>
                 This run will use <strong>{transport.label}</strong>: no model is called and
                 the Layer-2 candidates are deterministic stand-ins. The run's own record says

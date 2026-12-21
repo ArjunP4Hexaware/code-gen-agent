@@ -1751,6 +1751,29 @@ input[type="checkbox"], input[type="radio"] { width: 18px; height: 18px; margin:
 }
 .theme-toggle:hover { background: var(--accent-tint); border-color: var(--accent); }
 
+/* post269: the "User manual" download beside the toggle - the same pill, with a label;
+   icon only below 1100 px (the title stays the tooltip) */
+.header-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 32px;
+  padding: 0 12px;
+  border: 1px solid var(--border-btn);
+  border-radius: var(--radius-pill);
+  background: var(--surface);
+  color: var(--accent);
+  font-size: 13px;
+  font-weight: 600;
+  text-decoration: none;
+  white-space: nowrap;
+}
+.header-btn:hover { background: var(--accent-tint); border-color: var(--accent); }
+@media (max-width: 1100px) {
+  .header-btn .btn-label { display: none; }
+  .header-btn { width: 32px; padding: 0; justify-content: center; }
+}
+
 /* post163: the Results page's feed cards fold away (closed by default); the summary
    row keeps the count and the verdict line visible. */
 details.feeds-fold > summary {

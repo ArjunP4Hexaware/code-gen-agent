@@ -23,3 +23,12 @@ copies after (`tools/check/robustness/run.sh cleanup`).
   old_only (by origin) / shadow_only (does the other document agree) / conflict / unbound;
   `--detail` adds today's label + flags and the shadow's label paths per difference, masked,
   never a value. 2026-12-14 (post254).
+- `edh_ddl.py` - the STTM-only DDL (`codegen edh-ddl`) over a folder of workbooks, per code
+  tree (`PYTHONPATH=<tree>/src`, never `python -I`, run from /tmp): tables read / written /
+  held, questions by role, flags by kind, parse-gate failures - counts only, the run-level
+  catalog / schema answered with synthetic values; a hash over every DDL + log shows whether
+  output moved. 2026-12-21 (post265; used for post266 too).
+- `edh_load_signals.py` - what an EDH / BSL STTM folder states for its LOAD (SCD columns
+  and values, Notes headers naming a type, SK / date / flag columns by name with their types,
+  join / filter words in the criteria, `No mapping` rows) - counts, masked. GOLD_STTM_SHAPE
+  §10. 2026-12-21.

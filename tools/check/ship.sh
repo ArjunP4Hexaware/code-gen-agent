@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # Deploy an App and prove it (AGENTS.md "Deploying"): the /ship-dev and /ship-staging
 # skills run this. Steps: the branch is pushed -> the App is idle -> (staging: the
-# identical-tree merge of feature onto main, pushed as a fast-forward) -> deploy (one
-# retry: Databricks-side git hiccups are transient) -> on a failed deploy the LAST GOOD
+# identical-tree merge of feature onto main, pushed as a fast-forward) -> deploy (3 tries,
+# 90 s apart: Databricks-side build / git failures pass) -> on a failed deploy the LAST GOOD
 # commit is deployed back at once (a failed deploy takes the App down) -> /api/health
 # names the version in pyproject.toml -> the Playwright smoke (Generate + Results 200,
 # 0 console errors).
@@ -69,7 +69,10 @@ if [ "$target" = staging ]; then
 fi
 
 deploy() {   # deploy <json>; prints "<state> <commit>"
-  databricks apps deploy "$app" -p "$PROFILE" --json "$1" -o json 2>&1 | python3 -c "
+  # 2026-12-15: a FAILED deploy exits the CLI non-zero; under set -e + pipefail that
+  # ended the script here, so the retry and the last-good restore below never ran and
+  # staging stayed down (twice, 2026-12-14 / -15). The state is read from the JSON.
+  { databricks apps deploy "$app" -p "$PROFILE" --json "$1" -o json 2>&1 || true; } | python3 -c "
 import sys, json
 t = sys.stdin.read()
 try:
@@ -79,15 +82,26 @@ except ValueError:
     print('ERROR', t.strip().splitlines()[-1][:200] if t.strip() else '')"
 }
 spec="{\"mode\":\"SNAPSHOT\",\"git_source\":{\"branch\":\"$branch\"}}"
-result=$(deploy "$spec"); say "deploy: $result"
-if [ "${result%% *}" != SUCCEEDED ]; then
-  say "retrying once (transient Databricks-side failures are known)"
-  result=$(deploy "$spec"); say "deploy: $result"
-fi
+# 2026-12-15: the build's package mirror drops out for minutes at a time (pip:
+# "Name or service not known" on setuptools, twice in two days; the next try worked).
+# So: SHIP_DEPLOY_TRIES tries (default 3), SHIP_RETRY_WAIT s apart (default 90).
+tries="${SHIP_DEPLOY_TRIES:-3}"; wait_s="${SHIP_RETRY_WAIT:-90}"
+result=$(deploy "$spec"); say "deploy 1/$tries: $result"
+n=1
+while [ "${result%% *}" != SUCCEEDED ] && [ "$n" -lt "$tries" ]; do
+  n=$((n + 1))
+  say "waiting ${wait_s}s, then try $n/$tries (Databricks-side build failures pass)"
+  sleep "$wait_s"
+  result=$(deploy "$spec"); say "deploy $n/$tries: $result"
+done
 if [ "${result%% *}" != SUCCEEDED ]; then
   if [ -n "$last_good" ]; then
     say "FAILED - restoring the last good commit $last_good"
-    say "restore: $(deploy "{\"mode\":\"SNAPSHOT\",\"git_source\":{\"commit\":\"$last_good\"}}")"
+    restore="{\"mode\":\"SNAPSHOT\",\"git_source\":{\"commit\":\"$last_good\"}}"
+    back=$(deploy "$restore"); say "restore: $back"
+    if [ "${back%% *}" != SUCCEEDED ]; then   # the same outage can fail the restore too
+      sleep "$wait_s"; back=$(deploy "$restore"); say "restore (again): $back"
+    fi
   fi
   say "stop and ask (spiral log 2026-11-06)"; exit 1
 fi

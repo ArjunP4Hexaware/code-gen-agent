@@ -167,38 +167,16 @@ class Runner:
         work = self.args.work / name
         out = work / "out"
         work.mkdir(parents=True, exist_ok=True)
-        overlay = work / "output_overlay.yaml"
-        overlay.write_text(f"output:\n  dir: {out.as_posix()}\n  reports_dir: "
-                           f"{(work / 'reports').as_posix()}\n", encoding="utf-8")
-        self.env["CODEGEN_CONFIG_OVERLAYS"] = str(overlay)
-        answers = ["--answers", str(docs["answers"])] if docs["answers"] else []
-        dry = ["--dry-run"] if self.args.dry_run else []
-        frd = docs["frd"]
-        frd_contract = work / "frd.contract.json"
-        plan: list[tuple[str, list[str]]] = [
-            ("sttm_parse", ["layout", "--workbook", str(docs["sttm"]),
-                            *(["--frd", str(frd)] if frd else []),
-                            *(["--vdd", str(docs["vdd"])] if docs["vdd"] else []),
-                            "--profile-out", str(work / "sttm.layout.json"),
-                            "--report-unresolved", str(work / "unresolved.md"),
-                            *(["--frd-contract-out", str(frd_contract)] if frd else []),
-                            *dry, *answers]),
-            ("frd_extract", ["extract-sttm", "--workbook", str(docs["sttm"]),
-                             "--frd-contract", str(frd_contract),
-                             "--out", str(work / "sttm.contract.json"),
-                             "--layout", str(work / "sttm.layout.json"), *answers]),
-        ]
-        if docs["vdd"]:
-            plan.append(("vdd_crosscheck", ["extract-vdd", "--vdd", str(docs["vdd"]),
-                                            "--out", str(work / "vdd.contract.json")]))
-        plan.append(("generate", [
-            "generate", "--frd-contract", str(frd_contract),
-            "--sttm-contract", str(work / "sttm.contract.json"),
-            *(["--vdd", str(work / "vdd.contract.json")] if docs["vdd"] else []),
-            *[a for mode in self.args.output_mode for a in ("--output-mode", mode)],
-            "--skip-tests", "--profile", "acfc_prx", "--iig-template", "iig_v2",
-            *(["--environment", self.args.environment] if self.args.environment else []),
-            *dry, *answers]))
+        # 2026-12-17: the stage plan is codegen.pipeline_run's (`codegen run` runs the same)
+        from codegen.pipeline_run import PairInputs, StageOptions, output_overlay, stage_plan
+
+        self.env["CODEGEN_CONFIG_OVERLAYS"] = str(output_overlay(work, out))
+        plan = stage_plan(
+            PairInputs(sttm=docs["sttm"], frd=docs["frd"], vdd=docs["vdd"],
+                       answers=docs["answers"]),
+            work, StageOptions(output_modes=tuple(self.args.output_mode),
+                               environment=self.args.environment or None,
+                               dry_run=bool(self.args.dry_run)))
         start = time.time()
         deadline = start + self.args.timeout_min * 60
         steps: dict[str, int] = {}

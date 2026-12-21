@@ -177,3 +177,10 @@ bulk and depends on how many fields differ in the shadow diff.
 5. (post254) **Next step:** strategy (per layer) in the shadow, or the cross-document step
    (FRD + STTM + VDD statements under one precedence: `format_from_extension` is one) first?
    Recommend: strategy first (FRD-only, like this step).
+6. (post264) **Why the EDH 2.0 STTM got its own reader** (`codegen.layouts.edh_sttm`):
+   it is no ingestion shape - a gold mapping, read with NO FRD, one feed per target table,
+   the target band found by its header position. The ingestion reader (`extract/generic.py`)
+   is FRD-driven (feeds, layers and schemas come from the FRD), so a field-level grammar
+   there would not reach it. Its vocabulary is config (`edh_sttm:`), and the 19 workbooks
+   measured are one family (GOLD_STTM_SHAPE.md §9).
+

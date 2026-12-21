@@ -29,6 +29,126 @@ number.
 
 ---
 
+## 0.5.8.post260 — FLAKE_LOG F1 (found 2026-12-16 in CI): d1 "No module named 'databricks'"
+
+- **Symptom:** d1 CI (2 of 40 runs, both on worker gw0):
+  `test_live_run_history.py::test_fmapi_chat_reports_the_response_tokens` failed with
+  `No module named 'databricks'` though databricks-sdk 0.30.0 was installed.
+- **Reproduced:** not by repetition (0 hits in 15 local runs). Found with a sys.path audit
+  probe (a pytest plugin outside the repo: `sys.path` replaced by a list that logs every
+  mutation with its thread and the running test) on one d1 run, `-n 4 --dist loadgroup`:
+  a `document-index` thread rewrote `sys.path` while an unrelated test ran on the main
+  thread, moving site-packages one place left (26 -> 25).
+- **Root cause:** `src/codegen/_srcpath.py :: ensure_src_first` set
+  `sys.path[:] = [src, *others]`, which also REMOVED duplicate `src` entries; it is
+  called on a background thread by `ui/backend/docindex.py :: ParserProcess._start` (the
+  document parser's start, from the index's background lane). An import on another thread
+  walks `sys.path` by index; entries shifted left under it, so it skipped site-packages.
+  Duplicates exist in the suite (pytest's `pythonpath`, the editable `.pth`, tests and
+  tools that insert `src`). Why only on CI's grouped runs: since xdist 3.9 (CI from
+  2026-12-11) the shared-state group really runs on one worker, so `test_live_run_history`
+  follows the App tests whose parser threads are still alive.
+- **Change:** `ensure_src_first`: `src` already first = no change; else ONE
+  `sys.path.insert(0, src)` - entries only shift right (an entry may be seen twice, never
+  skipped). The stale-`codegen` drop from `sys.modules` is unchanged.
+- **Reach:** tests and the import path only; no generated output can move (pair check not
+  run). The App: possible only with a duplicate `src` ahead of site-packages while a
+  request thread imports - not observed.
+- **Side effects:** a duplicate `src` further down `sys.path` now stays (harmless; it was
+  never relied on).
+- **Unchanged:** the document parser's thread outliving the test that started it (the
+  App's design); tests that insert / pop `sys.path` entries on the main thread (same
+  thread, no race; `test_shadow.py::test_the_diff_tool_loads` pops by position and leaves
+  two `tools/` entries behind - left for a tidy-up).
+- **Tests:** `tests/test_srcpath_threads.py ::
+  test_ensure_src_first_never_moves_an_entry_left` (no fastapi: runs in d1) - fails with
+  ONLY the old `_srcpath.py` restored (run), passes with the fix.
+- **Verified:** suites `.venv` 3152 / `.venv-d1` 2743 (13 min serial), ruff clean (0.17.0 + 0.17.7); pair check not run (no output path).
+- **Revert:** `git revert` the post260 code commit.
+- **Deployed:** not yet.
+
+## 0.5.8.post259 — found 2026-12-16 (profiling the suite): the xdist groups never grouped
+
+- **Symptom:** none visible - the suites passed; a profile showed `test_m93_chooser` (a
+  shared-state module) on all 4 workers, and every worker equally busy.
+- **Reproduced:** a probe plugin: on a worker `item.nodeid` lacked xdist's `@<group>`
+  suffix; `--dist loadgroup` then scopes each test alone (= `--dist load`).
+- **Root cause:** two. (1) `tests/conftest.py :: pytest_collection_modifyitems` ran AFTER
+  xdist's own collection hook, which turns the marks into the suffix - the marks came too
+  late (since the groups were built, 2026-10-23). (2) pytest 9.2.0 (2026-10-27): node ids
+  ignore xdist 3.8's `_nodeid` rewrite (xdist #1386, fixed in 3.9.0 - CI has had it since
+  2026-12-11; the container's 7-day uv cooldown holds it until 12-18).
+- **Change:** `@pytest.hookimpl(tryfirst=True)` on that hook; pyproject dev extra
+  `pytest>=8.0,<9.2`; the shared group = `tests/shared_state_modules.txt` (11 modules, by a
+  trace: 7 write inside the checkout, 4 read `ui/backend/state`) instead of every module
+  mentioning `ui.backend` / `inputs` (72); `-n 3` in `verify.sh` (faster than 4 here).
+- **Reach:** tests only; no App, no generated output (pair check not run).
+- **Side effects:** module fixtures are built once per module again (test time .venv
+  2039 -> 1243 s at -n 3); the shared-state modules really run one after another now.
+- **Unchanged:** CI keeps `-n auto` (its runner was not measured); ruff / CI pins.
+- **Tests:** `tests/test_xdist_grouping.py` - fails on pytest 9.2 + xdist 3.8, fails on
+  pytest 9.1 + xdist 3.8 without `tryfirst`, passes with both fixes (all three run).
+  `repo_writes.py check` - fails naming a module removed from the list (run).
+- **Verified:** suites `.venv` 3151 / `.venv-d1` 2742 (13 min serial).
+- **Revert:** `git revert` the 2333cb1 + post259 commits (lift the pytest cap with them).
+- **Deployed:** n/a (tests only).
+
+## 0.5.8.post258 — found 2026-12-16: CI red on every push since at least 2026-12-11
+
+- **Symptom:** the GitHub CI `pytest (full)` job failed at its ruff step on every push
+  (12 runs read, 2026-12-11..15); unseen because the local checks were green.
+- **Reproduced:** `uv tool run ruff@0.17.7 check src/ tests/` - 1 error (an import
+  shadowed by a loop variable); the venvs' ruff 0.17.6 / 0.17.0 report none.
+- **Root cause:** `src/codegen/extract/generic.py` :: the post249 underscore block (the
+  ColumnName-with-spaces choice) - its loop variable `text` shadowed an imported `text`;
+  a rule ruff 0.17.7 added. CI installs ruff unpinned (the base dependency `ruff>=0.5`).
+- **Change:** the loop variable is `cell_text` (both loops of that block); same values,
+  same flag text. `tools/check/verify.sh` step 2b lints with `uv tool run ruff@latest`
+  (fails the check like the venv lint), step 2c prints the branch's last CI conclusion.
+- **Reach:** none on output (a rename); pair check not run.
+- **Side effects:** none.
+- **Unchanged:** ruff stays unpinned in CI and pyproject on purpose: the App installs the
+  newest ruff and its gate runs it on generated code, so CI should meet a new rule first.
+  The second, intermittent CI failure (d1: `test_live_run_history.py ::
+  test_fmapi_chat_reports_the_response_tokens`, "No module named 'databricks'", 2 of 12
+  runs) is NOT fixed here - RESTART open item.
+- **Tests:** ruff itself: 0.17.7 fails with the old file, passes with the new.
+- **Verified:** suites `.venv` 3150 / `.venv-d1` 2741, frontend 319, ruff clean in
+  0.17.0 / 0.17.6 / 0.17.7.
+- **Revert:** `git revert` the post258 code commit.
+- **Deployed:** not yet.
+
+## tools (no version) — 2026-12-15: a failed staging deploy left staging DOWN (no retry, no restore)
+
+- **Symptom:** twice (2026-12-14 21:43 UTC, 2026-12-15 17:52) a staging deploy failed at
+  package install and the App stayed UNAVAILABLE; `ship.sh` printed nothing after the
+  merge line.
+- **Reproduced:** the build log both times: pip could not reach the package mirror
+  (`NewConnectionError` / "Name or service not known") for the build dependency
+  `setuptools>=68` - a Databricks-side network failure; the same commit deployed fine on
+  the next try. The script side: `bash -c 'set -euo pipefail; f(){ false | cat; }; r=$(f)'`
+  exits 1.
+- **Root cause:** `tools/check/ship.sh :: deploy` - the CLI exits non-zero on a FAILED
+  deployment; under `set -euo pipefail` the `result=$(deploy ...)` assignment ended the
+  script, so its one retry and its last-good restore never ran.
+- **Change:** `ship.sh :: deploy` runs the CLI as `{ databricks apps deploy ... || true; }`
+  - the state is read from the JSON, as before; the retry and the restore now run.
+- **Reach:** staging and dev ships; no App or generated output.
+- **Side effects:** none.
+- **Then (same day, Soham: "fix it"):** `ship.sh` tries a deploy 3 times, 90 s apart
+  (`SHIP_DEPLOY_TRIES` / `SHIP_RETRY_WAIT`), and a failed restore is tried once more after
+  the wait - the outage lasts minutes, and the next try worked both times. The cause (the
+  build's mirror) is Databricks-side and not ours to fix: removing the `setuptools` fetch
+  would not help, every dependency comes from the same mirror.
+- **Unchanged:** the restore of the last good commit, the stop.
+- **Tests:** none cover `ship.sh`; the construct proved in a one-line bash reproduction
+  (old exits 1, new continues); the retry / restore loop run with a stub `deploy` (fail,
+  fail, succeed -> deployed; 3 fails -> restored; a failed restore -> restored again). Staging restored by hand both times (8ad2fb6, then
+  5d79058), then post257 deployed on a retry (21fcc60): health post257, smoke green.
+- **Verified:** suites unchanged (no src / tests change).
+- **Revert:** `git revert` this commit.
+- **Deployed:** n/a (a tool).
+
 ## 0.5.8.post257 — a tester, 2026-12-15 (the unified agent): every download "No file" after a redeploy
 
 - **Symptom:** the tester's run finished; every download on the results page then failed in
@@ -61,7 +181,7 @@ number.
   error); the 3 guards pass either way.
 - **Verified:** suites `.venv` 3150 / `.venv-d1` 2741, ruff clean.
 - **Revert:** `git revert` the post257 code commit.
-- **Deployed:** not yet.
+- **Deployed:** staging 21fcc60 (main) 2026-12-15; the unified agent post257 2026-12-15 (Arjun); dev not yet (stopped).
 
 ## 0.5.8.post256 — Soham, 2026-12-15 (the unified agent, pair_12): Proceed with unresolved leads to a dead end
 
@@ -95,7 +215,7 @@ number.
   `ModesPage.tsx`).
 - **Verified:** suites `.venv` 3144 / `.venv-d1` 2736, frontend 319, tsc + ruff clean.
 - **Revert:** `git revert` the post256 code commit (one file + its test + dist).
-- **Deployed:** not yet.
+- **Deployed:** staging 5d79058 (main) 2026-12-15; the unified agent post256 2026-12-15 (Arjun); dev not yet (stopped).
 
 ## 0.5.8.post253 — found 2026-12-11 (RESTART item -19) + 2026-12-14: two pages scroll sideways at 390 px
 

@@ -992,6 +992,33 @@ def layout_refresh(req: LayoutRefreshRequest) -> dict:
     return demo_status()
 
 
+class SttmOnlyRequest(BaseModel):
+    enabled: bool = True
+
+
+@app.post("/api/demo/sttm-only")
+def sttm_only(req: SttmOnlyRequest) -> dict:
+    """post267: run the chosen STTM(s) ALONE - an EDH / BSL STTM, no FRD - for the target
+    tables' DDL + its log (``codegen run`` without ``--frd``). 409 while a run is in
+    progress."""
+    try:
+        _require_runner().set_sttm_only(req.enabled)
+    except LiveRunInProgress as exc:
+        raise HTTPException(409, str(exc)) from exc
+    return demo_status()
+
+
+@app.get("/api/demo/sttm-only/files/{name}")
+def sttm_only_file(name: str) -> Response:
+    """post267: one file of the last STTM-only run - only a name its result lists."""
+    path = _require_runner().sttm_only_file(name)
+    if path is None:
+        raise HTTPException(404, f"no file named {name!r} in the last STTM-only run")
+    media = "text/markdown; charset=utf-8" if name.endswith(".md") else "text/plain; charset=utf-8"
+    return Response(content=path.read_bytes(), media_type=media,
+                    headers={"Content-Disposition": f'attachment; filename="{name}"'})
+
+
 class LayoutAdviceRequest(BaseModel):
     confirm: bool = False  # a model call (billed on a live transport)
 

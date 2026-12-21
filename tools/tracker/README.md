@@ -36,9 +36,10 @@ in array method callbacks", line 35 / line 55 - a named function passed to `filt
 **Before handing a script over, run both checks:**
 
 ```bash
-python3 tools/tracker/check_office_script.py tools/tracker/<script>.ts   # the rules above
-# + tsc --strict against a minimal ExcelScript declaration, and a run on a fake workbook
-#   (the recipe of 2026-11-19: /tmp/t/osc/excel.d.ts + run.js - rebuild them if gone)
+tools/tracker/osc_check/check.sh tools/tracker/<script>.ts
+# = check_office_script.py (the rules above) + no line over 72 + tsc --strict against
+#   osc_check/excel.d.ts (a minimal ExcelScript declaration; add what a new script
+#   calls) + for the export script, a run on a fake workbook (osc_check/run_export.js)
 ```
 
 `check_office_script.py` is a regex heuristic; when Excel reports a new rule, add it there

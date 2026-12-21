@@ -6821,3 +6821,53 @@ Usage page); no wip branches.
   `AI_in_Engineering_ WSR_Dec 11.pptx`, slides 4 / 6); post252 the Usage page (one record
   per run in the outputs role's `app_usage/`, `GET /api/usage`, `/usage`; the unified agent's
   C26 rule built in). Suites 3102 / 2703, frontend 312.
+
+## AGENTS.md trim 2026-12-17 (Soham's choice: trim in place, every rule kept)
+
+Each fragment removed from AGENTS.md, verbatim (the back-story, measurement or stale
+history behind a rule; the rule itself stayed). Two stale facts were corrected: the
+IIG's "insert SQL" (retired post194) -> "review copy"; the history range §[H2]–§[H35]
+-> "§[H2] onwards". Format: **bullet** - removed: <old> -> now: <new>.
+
+- **Older notes, verbatim:** - removed: `docs/CLAUDE_HISTORY.md` (§[H2]–§[H35], one per session; -> now: `docs/CLAUDE_HISTORY.md` (§[H2] onwards, one per session;
+- ****Who you work with:** Soham (GitHub `SohamBHexaware`) leads** - removed: - never `>`-quoted (2026-11-18: he had to strip each `>` by hand). -> now: - never `>`-quoted.
+- **Generates Databricks ingestion artefacts (DDL, the IIG metad** - removed: (DDL, the IIG metadata workbook + its insert SQL, optionally -> now: (DDL, the IIG metadata workbook + its review copy, optionally
+- **A value not transcribed from an input is a bug, however plausible.** - removed: diff close (the 2026-09 Genie episode: the documents answered it). -> now: diff close.
+- **A value not transcribed from an input is a bug, however plausible.** - removed: is this bug (post177 removed post102's Daily masters). -> now: is this bug.
+- **A value not transcribed from an input is a bug, however plausible.** - removed: the STTM and a VDD (2026-11-09: only two TDDs exist in `rfc_samples`). -> now: the STTM and a VDD.
+- **Never invent IDs.** - removed: ; no other artefact carries them (`metadata_inserts.sql` is retired, post194). -> now: ; no other artefact carries them.
+- **Client documents.** - removed: client files - or workspace metadata: job / bundle / notebook names, 2026-12-02 - masks -> now: client files - or workspace metadata (job / bundle / notebook names) - masks
+- **Client documents.** - removed: leaks them (2026-11-23): mask every word -> now: leaks them: mask every word
+- **Client documents.** - removed: - those are already public; 2026-11-24, tools/check 2026-12-04), or print -> now: - those are already public), or print
+- **Client documents.** - removed: never the key raw (2026-11-24). -> now: never the key raw.
+- **Client documents.** - removed: hand-written `sed` mask (2026-12-01). -> now: hand-written `sed` mask.
+- **Branches:** - removed: deploys from (since 2026-11-03, when its tree was made identical to post164): it moves -> now: deploys from: it moves
+- **Never chain an edit script with `commit --amend` / `push`:** - removed: then commit (a failed patch once pushed a PENDING BUG_FIX_LOG entry, 2026-11-18). -> now: then commit.
+- **Other workspaces are out of reach from this container:** - removed: trusted workload checks did not pass", seen 2026-11-03) - -> now: trusted workload checks did not pass") -
+- **Other workspaces are out of reach from this container:** - removed: Genie Code prompt there (2026-12-02; the values it returns -> now: Genie Code prompt there (the values it returns
+- **Pushing / deploying / the App's identity and grants / gotchas:** - removed: `docs/PROCEDURES.md` (moved verbatim 2026-11-10). Deploy -> now: `docs/PROCEDURES.md`. Deploy
+- **Tests:** - removed: (3, not 4, on this 4-CPU container: `.venv` 428 s vs 479 s, `.venv-d1` 363 s vs 402 s, measured 2026-12-16 with `tools/check/suite_profile.py` - the tests' own subprocesses need the 4th CPU; -> now: (3, not 4, on this 4-CPU container - the tests' own subprocesses need the 4th CPU;
+- **Check gotchas (2026-11-17):** - removed: **Check gotchas (2026-11-17):** the pair check (pairs 1-20 by default: 1-17 since 2026-11-23, 18 since 2026-12-07, 19-20 since 2026-12-09: the 12 + the tester pairs 13-17; still called "the 12-pair check") runs ALONE (beside the suites it timed a pair out - post195), -> now: **Check gotchas:** the pair check (pairs 1-20 by default; still called "the 12-pair check") runs ALONE (beside the suites it timed a pair out),
+- **Check gotchas (2026-11-17):** - removed: never a wall-clock bound (the two `test_m93_chooser` timing tests flaked under load until 2026-11-18). -> now: never a wall-clock bound.
+- **Check gotchas (2026-11-17):** - removed: another test pairs (2026-11-20: an uploaded CV-golden copy made the pairing ambiguous). -> now: another test pairs.
+- **Proving a fix:** - removed: read as false alarms first (post230 fired on 2 of 17 real pairs that were not its case, 2026-12-01). -> now: read as false alarms first.
+- **Proving a fix:** - removed: never the pair (post227's first placement). -> now: never the pair.
+- **Proving a fix:** - removed: file::function only) - 2026-11-30's first guess was wrong. -> now: file::function only).
+- **Proving a fix:** - removed: clears its questions and answers (2026-12-02); -> now: clears its questions and answers;
+- **Proving a fix:** - removed: with a README (pair_13 = 2026-11-16), never the repo. -> now: with a README, never the repo.
+- **Proving a fix:** - removed: renders that item (2026-11-25: a "From the FRD" label claimed from `questionCards` - those questions render in `NeedsAnswersPanel`). -> now: renders that item.
+- **Proving a fix:** - removed: (counts, words masked) - 2026-11-25's decimal normaliser reached nothing and was not built. -> now: (counts, words masked).
+- **Never loosen a guard to make a run pass** - removed: **Never loosen a guard to make a run pass** (2026-11-19: a "no crash" change let a non-type cell past post158's pentest guard; the suite caught it): -> now: **Never loosen a guard to make a run pass**:
+- **A new document shape is first a READER_GENERALIZATION question** - removed: (Soham, 2026-11-17: "patchworking ... isn't sustainable"): -> now: (Soham, 2026-11-17):
+- **Tester feedback is sorted BEFORE any code** - removed: (Soham, 2026-11-23, after the review of the week's fixes): -> now: (Soham, 2026-11-23):
+- **Tester feedback is sorted BEFORE any code** - removed: share the shape (e.g. post217's template: 0 of 12 pairs, 6 of 14 staging STTMs). -> now: share the shape.
+- **One docs commit per version** - removed: (Soham, 2026-12-04; 50-73% of commits were docs-only): -> now: (Soham, 2026-12-04):
+- **Every bug fix gets a `docs/acfc/BUG_FIX_LOG.md` entry before the push** - removed: (Soham, 2026-11-16: a fix that moves the flow is how new bugs are made): -> now: (Soham, 2026-11-16):
+- **Model choice (measured 2026-11-03, `tools/model_eval/`):** - removed: for code changes here (replay: 4/4 mergeable vs Haiku 5.5 xhigh 1/4 and Opus + Haiku workers 2/4). -> now: for code changes here.
+- **Model choice (measured 2026-11-03, `tools/model_eval/`):** - removed: on long agentic work (more tokens, fewer solves; VulcanBench). -> now: on long agentic work.
+- **HOME is wiped on every restart of the coding App** - removed: never left local (2026-11-20: post216 on `wip/post216-p2`). -> now: never left local.
+- **HOME is wiped on every restart of the coding App** - removed: never /tmp only: three resets in two weeks lost the robustness tools, the manual / deck builders and a measuring script (2026-12-01). -> now: never /tmp only.
+- **Multi-agent workflows / fan-outs:** - removed: and effort caps — an uncapped audit burned 1.7M tokens on 7 of 18 finders (2026-10-26). -> now: and effort caps.
+- **`.venv-d1`** - removed: routes go in `main.py` (2026-12-11). -> now: routes go in `main.py`.
+- **`.venv-d1`** - removed: (`cell.font` -> IndexError; post238's first try failed ~280 tests) - copy by pickle. -> now: (`cell.font` -> IndexError) - copy by pickle.
+- **"The feedback report" / a tester's report:** - removed: the incident tracker below (2026-12-08: the tracker and another team's App were tried first; the report was on the Feedback page). -> now: the incident tracker below.

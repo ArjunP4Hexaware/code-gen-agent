@@ -3,7 +3,7 @@ name = "codegen-data-engineer-agent"
 # Bump on every Apps redeploy that changes src/ — the Apps pip install
 # reuses its cached wheel for an unchanged version, silently deploying
 # stale code against fresh config (bitten 2026-08-28).
-version = "0.5.8.post257"
+version = "0.5.8.post269"
 description = "Generates Databricks ingestion pipelines (PySpark + Delta) from approved machine-readable contracts"
 requires-python = ">=3.10"
 dependencies = [
@@ -26,9 +26,11 @@ dependencies = [
 [project.optional-dependencies]
 dev = [
     "pytest>=8.0",
-    # 2026-10-23: the parallel suite (`pytest -n 4 --dist loadgroup`; the groups
-    # are set in tests/conftest.py). Plain `pytest` stays serial.
-    "pytest-xdist>=3.5",
+    # 2026-10-23: the parallel suite (`pytest -n 3 --dist loadgroup`; the groups
+    # are set in tests/conftest.py). Plain `pytest` stays serial. >= 3.9 (2026-12-17):
+    # pytest 9.2 ignores xdist 3.8's group rewrite (xdist #1386) - the groups need 3.9;
+    # tests/test_xdist_grouping.py checks the pair.
+    "pytest-xdist>=3.9",
     "ruff>=0.5",
     # Needed only to run the tests generated for the emitted pipelines.
     "pyspark>=3.5,<4.0",

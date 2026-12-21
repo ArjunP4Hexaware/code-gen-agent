@@ -53,7 +53,14 @@ jobs:
       - name: Pytest (parallel; tests/conftest.py groups the App-state modules on one worker)
         env:
           PYTHONUTF8: "1"
-        run: .venv/bin/python -m pytest -q -n auto --dist loadgroup
+          # tools/check/repo_writes.py traces which modules touch repo-level files
+          PYTHONPATH: tools/check
+          REPO_WRITES_DIR: ${{ runner.temp }}/repo_writes
+        run: .venv/bin/python -m pytest -q -n auto --dist loadgroup -p repo_writes
+      - name: Shared-state list (tests/shared_state_modules.txt holds every module the trace saw)
+        env:
+          REPO_WRITES_DIR: ${{ runner.temp }}/repo_writes
+        run: .venv/bin/python -I tools/check/repo_writes.py check
 
   frontend:
     name: frontend (vitest + typecheck)

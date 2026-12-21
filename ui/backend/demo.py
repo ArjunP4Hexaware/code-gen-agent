@@ -390,6 +390,43 @@ def extractor_gaps(gaps: dict | None, config, run_feeds: list, layout_feeds: lis
             for field, choice in fields.items()}
 
 
+def sttm_only_question(key: str, entry: dict) -> dict:
+    """post267: one STTM-only question (an ``edh-ddl`` answers-template entry) in the
+    layout dialog's shape: a typed value (gaps), the STTM's candidates offered."""
+    reason = str(entry.get("reason") or "")
+    if entry.get("quoted"):
+        reason += f" - the cell says {entry['quoted']!r}"
+    return {"document": "sttm", "key": key, "sheet": None, "layer": None, "role": key,
+            "kind": "text", "reason": reason, "header": [],
+            "candidates": [{"value": str(c), "source": "STTM"}
+                           for c in entry.get("candidates") or []],
+            "title": key, "hint": "Type the value to use, or pick one the STTM states.",
+            "suggested": None, "example": None}
+
+
+def sttm_only_group(key: str) -> str:
+    """The table an STTM-only question holds back (``<table>.<...>``); the run-level
+    catalog / schema questions hold every table that states none."""
+    if "." not in key:
+        return "every table with no target catalog / schema of its own"
+    return key.split(".", 1)[0]
+
+
+_TABLES_LINE = re.compile(r"^- Tables: (\d+) read, (\d+) written, (\d+) held back", re.M)
+
+
+def sttm_only_tables(root: Path, files: list[dict]) -> dict:
+    """The tables an STTM-only run read / wrote / held, summed over its LOG.md files."""
+    total = {"read": 0, "written": 0, "held": 0}
+    for f in files:
+        if f["name"].endswith(".md") and (root / f["path"]).is_file():
+            m = _TABLES_LINE.search((root / f["path"]).read_text(encoding="utf-8"))
+            if m:
+                for k, v in zip(("read", "written", "held"), m.groups(), strict=True):
+                    total[k] += int(v)
+    return total
+
+
 def _dedup_items(items: list[dict]) -> list[dict]:
     """One entry per key, the first kept (it carries the held-back feed)."""
     seen: set[str] = set()
@@ -489,6 +526,11 @@ class DemoRunner:
         # cached profile and overwrites the runtime entries (one shot — set
         # before a run, or from the needs_layout dialog).
         self.layout_refresh: bool = False
+        # post267: "STTM only" - an EDH / BSL STTM read ALONE (no FRD): the run writes the
+        # target tables' DDL + its log through codegen.pipeline_run (codegen run without
+        # --frd); its result is the card's downloads, never a served feed run.
+        self.sttm_only: bool = False
+        self.sttm_only_result: dict | None = None
         self._layout_event = threading.Event()
         # What the current / last run did with a model, per stage (list of
         # codegen.reasoning.usage.StageUsage.as_dict — each carries its label).
@@ -2256,6 +2298,10 @@ class DemoRunner:
             "layout_advice": self.layout_advice,
             "layout_fills": list(self.layout_fills),
             "layout_refresh": self.layout_refresh,
+            # post267: the STTM-only switch and the last such run's result ({label,
+            # outcome, tables: {read, written, held}, files: [{name, kind}]})
+            "sttm_only": self.sttm_only,
+            "sttm_only_result": self.sttm_only_result,
             # M9.3: the last FAILED selection ({kind, name, message}) and what
             # choosing the STTM paired / asks, per kind.
             "selection_error": self.selection_error,
@@ -2349,6 +2395,15 @@ class DemoRunner:
         self.start_live(seed={"inputs": self._current_inputs(),
                               "answers": merge_answers(self.last_answers, parsed)},
                         user=user, kind="rerun")
+
+    def set_sttm_only(self, enabled: bool) -> None:
+        """post267: run the chosen STTM(s) ALONE - no FRD, the target DDL only. Refused
+        while a run is in progress (it reads the switch when it starts)."""
+        with self._lock:
+            if self.state in ("running", "needs_layout"):
+                raise LiveRunInProgress("a run is in progress - change STTM only after it "
+                                        "finishes")
+            self.sttm_only = bool(enabled)
 
     def set_layout_refresh(self, enabled: bool) -> None:
         """Arm / disarm "re-resolve layout" for the NEXT run (one shot)."""
@@ -2648,7 +2703,8 @@ class DemoRunner:
             # Never the config default in place of a document that failed to load.
             raise ValueError(f"{self.selection_error['message']} — choose the STTM again (or "
                              "Clear it) before generating")
-        if self.effective_frd() is None and not self._frd_question_pending():
+        if (not self.sttm_only and self.effective_frd() is None
+                and not self._frd_question_pending()):
             # 2026-10-16: a chosen STTM with no chosen / paired FRD — never the demo FRD
             raise ValueError(self._no_frd_message())
         with self._lock:
@@ -2722,6 +2778,7 @@ class DemoRunner:
         self._run_items = []
         self._open_owed = []
         self._run_inputs = None
+        self.sttm_only_result = None
 
     def cancel_run(self, *, wait_seconds: float = 5.0) -> None:
         """Cancel run (the button beside a run's questions). A run paused on
@@ -3100,8 +3157,9 @@ class DemoRunner:
         self._run_label = None
         profile = self.live_history_profile()
         try:
-            self._await_pairing()
-            self._note_undecided_vdd()
+            if not self.sttm_only:
+                self._await_pairing()
+                self._note_undecided_vdd()
             self._work()
             self._record_live_run(started, profile)
             # Some feeds held back: the run is done, the list says what they
@@ -3607,6 +3665,74 @@ class DemoRunner:
             combined_name=frd_name(live[0].frd_path), hard_failed=bool(refused))
         return runs, failures, manifest, refused
 
+    def _execute_sttm_only(self, config, run_root: Path, label: str) -> None:
+        """post267: the chosen STTM(s) ALONE through ``codegen.pipeline_run.run_pair`` -
+        the CLI's own ``codegen run`` without ``--frd`` (one ``edh-ddl`` stage per STTM):
+        the target tables' DDL + its LOG.md, a table with an open question held back. Its
+        questions are the page's needs-answers items (gaps keys, answered inline and
+        re-run); its files are the card's downloads. No feed run is served."""
+        import yaml
+
+        from codegen.pipeline_run import run_pair
+        from ui.backend import stores as ui_stores
+
+        workbooks = [self.effective_workbook(), *self.more_workbooks]
+        self._run_inputs = self._current_inputs()
+        seed, self._seed_answers = self._seed_answers, None
+        gaps: dict = {}
+        if seed and tuple(seed["inputs"]) == self._run_inputs:
+            gaps = dict((seed.get("answers") or {}).get("gaps") or {})
+        elif seed:
+            self._stage("answers not carried", "they were given for other documents")
+        self.last_answers = merge_answers(_empty_answers(), {"gaps": gaps})
+        answer_files = []
+        given = {k: {"value": v["value"]} for k, v in gaps.items()
+                 if isinstance(v, dict) and str(v.get("value") or "").strip()}
+        if given:
+            answer_files.append(run_root / "sttm_only_answers.yaml")
+            answer_files[0].write_text(yaml.safe_dump({"gaps": given}, sort_keys=False,
+                                                      allow_unicode=True),
+                                       encoding="utf-8", newline="\n")
+        self._stage("STTM only", f"{len(workbooks)} STTM(s), no FRD: the target tables' DDL"
+                    + (f" with {len(given)} answer(s)" if given else ""))
+        result = run_pair(None, workbooks, run_root, answers=answer_files)
+        self.outcome = result["outcome"]
+        template = run_root / "answers_template.yaml"
+        entries = ((yaml.safe_load(template.read_text(encoding="utf-8")) or {}).get("gaps")
+                   or {}) if template.is_file() else {}
+        self._run_items = [needs_answer_item(sttm_only_question(key, entry),
+                                             feed_name=sttm_only_group(key))
+                           for key, entry in entries.items()]
+        files = [{"name": Path(a["path"]).name, "path": a["path"], "kind": a["kind"]}
+                 for a in result.get("artefacts") or []
+                 if a["path"].endswith((".txt", ".md"))]
+        self.sttm_only_result = {"label": label, "outcome": self.outcome,
+                                 "tables": sttm_only_tables(run_root, files),
+                                 "files": [{"name": f["name"], "kind": f["kind"]}
+                                           for f in files]}
+        self._sttm_only_paths = {f["name"]: run_root / f["path"] for f in files}
+        sent = ui_stores.push_run(config, label)
+        if sent:
+            self._stage("storing outputs", f"{len(sent)} file(s) → "
+                        f"{ui_stores.get_stores(config).outputs.uri(label)}")
+        self.last_run_label = label
+        failed = [f"{name}: {s.get('error') or s['status']}"
+                  for name, s in (result.get("stages") or {}).items()
+                  if s["status"] not in ("PASS", "NEEDS_ANSWERS")]
+        if failed:
+            raise RuntimeError("STTM only - " + "; ".join(failed))
+        if not any(f["name"].endswith(config.edh_sttm.ddl.file_suffix) for f in files):
+            self._stage("needs answers", "no table written - every table waits for an answer")
+            raise RunNeedsAnswers("every table is held back")
+        self._stage("done", f"{self.sttm_only_result['tables']['written']} table(s) written")
+
+    def sttm_only_file(self, name: str) -> Path | None:
+        """post267: a file of the last STTM-only run, by the name its result lists."""
+        if not self.sttm_only_result:
+            return None
+        path = (getattr(self, "_sttm_only_paths", None) or {}).get(name)
+        return path if path is not None and path.is_file() else None
+
     def _execute(self) -> None:
         config = self._store.config
         # post47b: under provider=live a named environment with a key unset fails
@@ -3626,6 +3752,10 @@ class DemoRunner:
         contract_path = run_root / "extracted_sttm.contract.json"
 
         self.error_hint = None
+        if self.sttm_only:
+            self._execute_sttm_only(config, run_root, label)
+            return
+        self.sttm_only_result = None
         self._ask_pairing()
         frd_path = self.effective_frd()
         if frd_path is None:

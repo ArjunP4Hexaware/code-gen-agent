@@ -491,7 +491,15 @@ tables bordered, code inline chips). "Loading report…" while pending.
 > with "Remove", and "Add an STTM…" opening a select (label "Another STTM for this FRD",
 > first option "Choose an STTM…", only STTM-kind workbooks not already chosen);
 > selection field `sttm_more`, present only when non-empty; a new first STTM or Clear
-> drops them); **2. Settings** (the output badge, "A run will use",
+> drops them; **post267:** under the card's sub-line a checkbox "STTM only (EDH / BSL
+> target tables, no FRD) - the target tables' DDL from the STTM alone; no load code, no
+> IIG" (`POST /api/demo/sttm-only {enabled}`, status `sttm_only`): on, the count reads
+> "n of 1 required chosen", the FRD row's label "FRD · not used (STTM only)", the sub-line
+> "STTM only: the STTM workbook is read alone - no FRD - and the run writes its target
+> tables' DDL and a log.", Generate needs no FRD and no output choice, and the confirm
+> dialog's heading is "Write the target DDL from this STTM?" with "STTM only: the DDL is
+> read from the STTM alone - no model is called and no document content leaves the App.");
+> **2. Settings** (the output badge, "A run will use",
 > output toggles when more than one, "Advanced" folded: the environment
 > (post147; named on the summary, open when a required value is missing),
 > conventions / IIG / playbook selects and Re-resolve layout); the action bar;
@@ -701,6 +709,14 @@ confirmation modal** (§2.4.5).
   questions", note "N blocking question(s) still open." + "Go to the blocking questions",
   and "View results →" as a secondary button (the run generated; the open cells are blank
   and flagged).
+- An STTM-only run (post267, status `sttm_only_result` {label, outcome, tables {read,
+  written, held}, files [{name, kind}]}): the run card shows "W of R target table(s)
+  written, H held back for answers (below)." and one row per file - "Target DDL" /
+  "Log - what was read, written and asked" - each with "Download"
+  (`GET /api/demo/sttm-only/files/<name>`); NO "View results" (nothing is served on
+  Results). Its questions are the usual answers panel (gaps keys, grouped by table; the
+  run-level catalog / schema under "every table with no target catalog / schema of its
+  own"), re-run with "Re-run with N answers…".
 - On done: primary "View results →". If the store already holds this
   run (label matches `last_run_label` and mode is live) just navigate to
   `/`; otherwise load it through the past-run loader.
@@ -1038,6 +1054,8 @@ feed-match failure has a known companion FRD.
 | `GET /api/demo/workbooks` | `{workbooks: [{name, source, selected}]}` — fixtures dir + `inputs/sharepoint` + `inputs/databricks` + `inputs/uploads` | — |
 | `POST /api/demo/workbook` `{name}` / `DELETE` | Select / clear the STTM | 404 unknown; 409 running |
 | `POST /api/demo/workbook/more` `{name}` / `DELETE …/more?name=` (post245) | Add / remove a further STTM for the same FRD (never the chosen one, never twice) → `{added|removed, more[]}` | 400 bad name / duplicate; 404 unknown; 409 running; 424 fetch failed |
+| `POST /api/demo/sttm-only` `{enabled}` (post267) | Run the STTM(s) alone (no FRD) for the target DDL → status | 409 running |
+| `GET /api/demo/sttm-only/files/<name>` (post267) | A file of the last STTM-only run, by a name its result lists | 404 not listed |
 | `GET /api/demo/frd-choices` | `{sttm, current{label,chosen}, upstream[{doc_id,status,n_feeds,audited_at,paired,suggested}], upstream_error, local[] (contract JSONs AND FRD .docx), no_contract[] (always empty since 2026-09-18)}` | — (upstream failure is reported inline, not as an error) |
 | `POST /api/demo/frd` `{kind: upstream|local, id}` / `DELETE` | Select (materialising an upstream contract) / reset to the demo golden | 400 bad kind/name; 404 no local; 409 running; 502 upstream refused |
 | `POST /api/demo/upload` multipart `kind=sttm|frd`, `file` | Store in `inputs/uploads/` and select. FRD: a JSON must parse as an FRD contract (name normalised to `.contract.json`) or a `.docx` must be an F1/F2 FRD the extractor recognises | 201 ok; 400 wrong type / invalid contract / unrecognised docx / empty; 409 running; 413 over 25 MiB |

@@ -89,6 +89,31 @@ def test_a_live_run_with_remote_roles_produces_feeds_and_pushes_them(remote_run)
     assert meta["codegen"].startswith("codegen ") and str(REPO / "src") in meta["codegen"]
 
 
+def test_an_sttm_only_run_with_remote_roles_pushes_its_ddl_and_log(remote_run, tmp_path):
+    """post267: the App's STTM-only run (no FRD, codegen.pipeline_run in a child) under
+    remote roles - its working copy is outside the checkout and its DDL + LOG.md reach
+    the outputs role."""
+    import time
+
+    from test_edh_sttm_ddl import _workbook
+
+    store = GenerationStore(str(REPO / "config" / "config.yaml"))
+    assert not ui_stores.outputs_root(store.config).is_relative_to(REPO)
+    runner = DemoRunner(store)                       # the REAL _execute
+    runner.selected_workbook = _workbook(tmp_path / "synthetic_edh_sttm.xlsx")
+    runner.set_sttm_only(True)
+    runner.start_live()
+    deadline = time.monotonic() + 300
+    while runner.state in ("running", "needs_layout"):
+        assert time.monotonic() < deadline, "the STTM-only run did not finish"
+        time.sleep(0.2)
+    assert runner.state == "done", f"{runner.error}\n{runner.stages}"
+    pushed = sorted(p.rsplit("/", 1)[1] for p in remote_run.vol.files if p.startswith(VOLUME))
+    assert {"synthetic_edh_sttm_EDH_DDL.txt", "synthetic_edh_sttm_EDH_LOG.md",
+            "RUN_RESULT.json"} <= set(pushed), pushed
+    assert runner.sttm_only_file("synthetic_edh_sttm_EDH_DDL.txt") is not None
+
+
 # ---------------------------------------------- the held-back path (Chunk C)
 
 def test_a_multi_sttm_run_with_remote_roles_pushes_one_frd_named_set(remote_run, tmp_path):

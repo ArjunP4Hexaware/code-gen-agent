@@ -3,7 +3,8 @@
 Input: :class:`codegen.layouts.edh_sttm.EdhSttmRead` (one gold feed per target table).
 Output: ONE DDL text for the workbook's tables and a LOG.md. Every value is the STTM's:
 the table and column names, the type as written, ``NOT NULL`` where Nullable says so,
-the Business Definition as the column COMMENT; catalog / schema from a target-band cell,
+the Business Definition as the column COMMENT (a digit-first name in backticks,
+post265); catalog / schema from a target-band cell,
 an answer or the overlay. The rest is config (``edh_sttm.ddl``: the create statement,
 CLUSTER BY AUTO, table properties). A table with an open question is HELD BACK - not in
 the DDL, listed in the log - and the others are written: a stop fails one table, never
@@ -18,7 +19,7 @@ from codegen.config import EdhSttmDdlConfig
 from codegen.contracts.gold import GoldFeed
 from codegen.emit.comment_text import comment1
 from codegen.emit.framework import sql_comment
-from codegen.layouts.edh_sttm import EdhSttmRead
+from codegen.layouts.edh_sttm import IDENTIFIER_RE, EdhSttmRead
 
 
 @dataclass
@@ -45,7 +46,10 @@ def _table_sql(feed: GoldFeed, cfg: EdhSttmDdlConfig) -> str:
              f"{cfg.create_statement} {target.catalog}.{target.schema_name}.{target.table} ("]
     body = []
     for col in feed.columns:
-        parts = [col.target_attribute, col.target_type or ""]
+        name = col.target_attribute
+        if not IDENTIFIER_RE.match(name):      # a digit-first name the reader let through
+            name = f"`{name}`"
+        parts = [name, col.target_type or ""]
         if col.nullable is False:
             parts.append("NOT NULL")
         if cfg.column_comments and col.description:

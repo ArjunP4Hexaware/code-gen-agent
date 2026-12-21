@@ -1875,6 +1875,9 @@ edh_sttm:
                 "double", "decimal", "numeric", "boolean", "date", "timestamp",
                 "timestamp_ntz", "binary", "varchar", "char"]
   parameterised_types: ["decimal", "numeric", "varchar", "char"]
+  # post265: a digit-first column name (else letters / digits / _) is written as stated
+  # in backticks + a NOTE; false = a question per column (post264)
+  backtick_digit_first: true
   target_catalog: null
   target_schema: null
   ddl:

@@ -2734,6 +2734,11 @@ class EdhSttmConfig(BaseModel):
     spark_types: list[str] = Field(default_factory=list)
     # types that take (precision[, scale]) / (length)
     parameterised_types: list[str] = Field(default_factory=list)
+    # post265 (Soham, 2026-12-21): a column name that starts with a digit but is otherwise
+    # letters / digits / _ is written AS STATED in backticks (Databricks reads it) with a
+    # NOTE, instead of a question per column; false = a question, as before. Any other
+    # non-identifier (a space, a line break, punctuation) stays a question.
+    backtick_digit_first: bool = False
     target_catalog: str | None = None
     target_schema: str | None = None
     ddl: EdhSttmDdlConfig = EdhSttmDdlConfig()

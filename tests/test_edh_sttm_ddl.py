@@ -81,6 +81,7 @@ def _workbook(path: Path) -> Path:
         ("std_s.src_three", "v", "fact_gamma", "gamma_value", "INT", "NOT NULL", "v"),
         ("std_s.src_four", "v", "fact_gamma", "gamma_value", "STRING", "NOT NULL", "v"),
         ("std_s.src_three", "x", "fact_gamma", "3_month_total", "INT", "NULABLE", "x"),
+        ("std_s.src_three", "y", "fact_gamma", "gamma late", "INT", "NULLABLE", "y"),
     ])
     wb.save(path)
     return path
@@ -118,10 +119,13 @@ def test_reader_one_feed_per_target_table(book, cfg):
 def test_reader_merges_repeated_rows_and_asks_on_differences(book, cfg):
     gamma = {f.target.table: f for f in read_workbook(book, cfg).contract.feeds}["fact_gamma"]
     assert [c.target_attribute for c in gamma.columns] == ["gamma_key", "gamma_value",
-                                                           "3_month_total"]
+                                                           "3_month_total", "gamma late"]
     keys = sorted(q.key for q in gamma.questions)
-    assert keys == ["fact_gamma.3_month_total.column_name", "fact_gamma.3_month_total.nullable",
+    # post265: the digit-first 3_month_total is no question (written in backticks + a
+    # NOTE); a name with a space still is
+    assert keys == ["fact_gamma.3_month_total.nullable", "fact_gamma.gamma late.column_name",
                     "fact_gamma.gamma_value.target_type"]
+    assert any(f.startswith("edh_column_backticked: 1 ") for f in gamma.flags)
     by_key = {q.key: q for q in gamma.questions}
     assert by_key["fact_gamma.gamma_value.target_type"].candidates == ["INT", "STRING"]
     assert by_key["fact_gamma.3_month_total.nullable"].quoted == "NULABLE"
@@ -157,7 +161,7 @@ def test_edh_ddl_holds_open_tables_and_writes_the_answered(book, tmp_path):
     gaps["target_catalog"]["value"] = "syn_edh"
     gaps["target_schema"]["value"] = "syn_gold"
     gaps["fact_gamma.gamma_value.target_type"]["value"] = "INT"
-    gaps["fact_gamma.3_month_total.column_name"]["value"] = "month3_total"
+    gaps["fact_gamma.gamma late.column_name"]["value"] = "gamma_late"
     gaps["fact_gamma.3_month_total.nullable"]["value"] = "NULLABLE"
     answers = tmp_path / "answers.yaml"
     answers.write_text(yaml.safe_dump({"gaps": gaps}), encoding="utf-8")
@@ -170,7 +174,8 @@ def test_edh_ddl_holds_open_tables_and_writes_the_answered(book, tmp_path):
            "  alpha_name STRING COMMENT 'the member\\'s name',\n" \
            "  alpha_amount DECIMAL(18,2)\n" \
            ")\nCLUSTER BY AUTO;\n" in text
-    assert "  gamma_value INT NOT NULL COMMENT 'v',\n  month3_total INT COMMENT 'x'\n" in text
+    assert ("  gamma_value INT NOT NULL COMMENT 'v',\n  `3_month_total` INT COMMENT 'x',\n"
+            "  gamma_late INT COMMENT 'y'\n") in text
     assert "CREATE OR REPLACE" not in text
     third_out = tmp_path / "again"
     _cli("edh-ddl", "--config", str(CONFIG), "--sttm", str(book), "--out", str(third_out),
@@ -190,7 +195,7 @@ def test_run_without_frd_is_sttm_only(book, tmp_path):
     tpl = yaml.safe_load((root / "answers_template.yaml").read_text(encoding="utf-8"))
     for key, value in {"target_catalog": "syn_edh", "target_schema": "syn_gold",
                        "fact_gamma.gamma_value.target_type": "INT",
-                       "fact_gamma.3_month_total.column_name": "month3_total",
+                       "fact_gamma.gamma late.column_name": "gamma_late",
                        "fact_gamma.3_month_total.nullable": "NULLABLE"}.items():
         tpl["gaps"][key]["value"] = value
     filled = tmp_path / "filled.yaml"
@@ -208,3 +213,19 @@ def test_run_vdd_needs_frd(book, tmp_path):
     done = _cli("run", "--sttm", str(book), "--vdd", str(book), "--out",
                 str(tmp_path / "r"), cwd=tmp_path)
     assert done.returncode == 2
+
+
+def test_digit_first_names_stay_questions_with_the_knob_off(book, cfg):
+    """post265: backtick_digit_first false = post264's behaviour, a question per column."""
+    off = cfg.model_copy(update={"backtick_digit_first": False})
+    gamma = {f.target.table: f for f in read_workbook(book, off).contract.feeds}["fact_gamma"]
+    assert "fact_gamma.3_month_total.column_name" in {q.key for q in gamma.questions}
+    assert not any(f.startswith("edh_column_backticked") for f in gamma.flags)
+
+
+def test_an_answered_digit_first_name_is_backticked(book, cfg):
+    answers = {"fact_gamma.gamma late.column_name": "2nd_late"}
+    gamma = {f.target.table: f for f in
+             read_workbook(book, cfg, answers=answers).contract.feeds}["fact_gamma"]
+    assert "fact_gamma.gamma late.column_name" not in {q.key for q in gamma.questions}
+    assert gamma.columns[-1].target_attribute == "2nd_late"

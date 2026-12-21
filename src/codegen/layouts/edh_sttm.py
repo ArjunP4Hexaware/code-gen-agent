@@ -52,6 +52,9 @@ from codegen.contracts.gold import (
 from codegen.layout.discover import header_key
 
 IDENTIFIER_RE = re.compile(r"^[A-Za-z_][A-Za-z0-9_]*$")
+# post265: a digit first, then letters / digits / _ - written in backticks when
+# ``edh_sttm.backtick_digit_first`` is on (codegen.emit.edh_ddl quotes it)
+DIGIT_FIRST_RE = re.compile(r"^[0-9][A-Za-z0-9_]*$")
 _TYPE_RE = re.compile(r"^\s*([A-Za-z_]+)\s*(?:\(\s*(\d+)\s*(?:,\s*(\d+)\s*)?\))?\s*$")
 RUN_KEYS = {"catalog": "target_catalog", "schema": "target_schema"}
 
@@ -179,6 +182,13 @@ def _type(cell: str | None, cfg: EdhSttmConfig) -> str | None:
     return name.upper() + args
 
 
+def column_name_ok(name: str, cfg: EdhSttmConfig) -> bool:
+    """A column name the DDL can carry as stated: an identifier, or (the knob on) a
+    digit-first name the emitter backticks."""
+    return bool(IDENTIFIER_RE.match(name)) or bool(
+        cfg.backtick_digit_first and DIGIT_FIRST_RE.match(name))
+
+
 def _nullable(cell: str | None, cfg: EdhSttmConfig) -> bool | None | str:
     """True / False when the word is known, None when blank, "?" when unknown."""
     if not cell:
@@ -269,24 +279,27 @@ def _feed(table: _Table, index: int, workbook: str, cfg: EdhSttmConfig,
                 catalog_schema=".".join(parts[:-1]) if len(parts) == 3 else None))
     blank_nullable = 0
     differing_descriptions = 0
+    backticked = 0
     for rows in groups.values():
         r, cells = rows[0]
         at = GoldWhere(file=workbook, block_index=table.sheet_index, source_row=r)
         written = _text(cells.get("target_column")) or ""
         name = written
         ckey = f"{table.name}.{written}"
-        if not IDENTIFIER_RE.match(name):
+        if not column_name_ok(name, cfg):
             name = ask(f"{ckey}.column_name", "column_name",
                        "the column name is no SQL identifier (a letter or _ first, then "
                        "letters, digits, _): fix the STTM or answer the name to use",
                        quoted=written, at=at) or ""
-            if name and not IDENTIFIER_RE.match(name):
+            if name and not column_name_ok(name, cfg):
                 questions.append(GoldQuestion(key=f"{ckey}.column_name", role="column_name",
                                               reason="the answered name is no SQL "
                                                      "identifier either", where=at))
                 name = ""
         else:
             fill("column_name")
+            if not IDENTIFIER_RE.match(name):
+                backticked += 1
         type_cells = list(dict.fromkeys(_text(c.get("data_type")) for _r, c in rows))
         types = list(dict.fromkeys(_type(t, cfg) for t in type_cells))
         spark = types[0] if len(types) == 1 else None
@@ -344,6 +357,9 @@ def _feed(table: _Table, index: int, workbook: str, cfg: EdhSttmConfig,
     if blank_nullable:
         flags.append(f"edh_nullable_unstated: {blank_nullable} column(s) - no Nullable "
                      "cell; written without NOT NULL")
+    if backticked:
+        flags.append(f"edh_column_backticked: {backticked} column name(s) start with a "
+                     "digit - written as stated, in backticks")
     if differing_descriptions:
         flags.append(f"edh_description_differs: {differing_descriptions} column(s) mapped "
                      "by several rows with different Business Definitions - the COMMENT is "

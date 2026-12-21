@@ -4,6 +4,27 @@ What each version marker changes for a run inside ACFC. Newest first. Values tha
 must not enter git (storage account, containers, notebook names, status sets) are
 named by field only — see `docs/acfc/OVERLAY_FIELDS.md`.
 
+## 0.5.8.post267 — 2026-12-21 (the App: STTM only - an EDH / BSL STTM, no FRD -> the target DDL)
+
+Soham, 2026-12-21: the App screen for the STTM-only run (post264-266 were CLI / `codegen
+run` only). The Documents card has a checkbox **STTM only (EDH / BSL target tables, no
+FRD)** (`POST /api/demo/sttm-only {enabled}`, status `sttm_only`): Generate then needs no
+FRD and no output choice, the FRD row reads "not used (STTM only)", and the confirm dialog
+says no model is called. The run (`DemoRunner._execute_sttm_only`) goes through
+`codegen.pipeline_run.run_pair` - `codegen run` without `--frd`, one `edh-ddl` child per
+STTM, so the App and the CLI share one path; its answers-template entries are the page's
+needs-answers items (gaps; a typed value plus the STTM's candidates; grouped by table, the
+run-level catalog / schema under "every table with no target catalog / schema of its
+own"), answered inline and re-run; the run folder is pushed to the outputs role; no feed
+run is served (no View results). The run card's `SttmOnlyResultBlock`: tables written /
+held and the DDL + log downloads (`GET /api/demo/sttm-only/files/<name>`, only listed
+names). Every table held = `needs_answers`. Browser check on a local mock App
+(`tools/check/ui_sttm_only.cjs`, synthetic workbook): 15 of 15 checks, 390 px clean, 0
+console errors. UX skill updated; `dist` rebuilt. Known wording: the answers panel's
+heading still says "feeds" (it counts tables here). Suites `.venv` 3179 / `.venv-d1` 2765 (the App tests skip there: no fastapi), frontend 323, tsc 0, ruff clean;
+20-pair check: same outcomes (8 / 10 / 2), 434 / 434 files, 0 real changes.
+Deployed: not yet.
+
 ## 0.5.8.post266 — 2026-12-21 (STTM only: the BSL (consumption) STTM's target DDL, tables only)
 
 Soham, 2026-12-21: tables-only DDL for BSL (no view DDL: no document states a view's name,

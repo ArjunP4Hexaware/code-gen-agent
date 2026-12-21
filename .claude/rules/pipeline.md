@@ -203,8 +203,10 @@ bend, working rules, tests) stay in the root `AGENTS.md`. Moved here verbatim fr
   first"): `codegen edh-ddl` / `codegen run` without `--frd` -> `<stem>_EDH_DDL.txt` +
   `<stem>_EDH_LOG.md` (`layouts/edh_sttm.py`, `emit/edh_ddl.py`, config `edh_sttm:`).
   Never through the ingestion stages; a table with an open question is held back, the
-  rest written. Load SQL, IIG rows and the App screen for it are NOT built
-  (docs/acfc/GOLD_STTM_SHAPE.md §9).
+  rest written. The BSL STTM reads by config (post266); the App runs it through
+  `codegen.pipeline_run.run_pair` behind its "STTM only" checkbox (post267,
+  `DemoRunner._execute_sttm_only`) - one path for the CLI and the App. Load SQL and IIG
+  rows for it are NOT built (docs/acfc/GOLD_STTM_SHAPE.md §9-§10).
 - `output.mode: notebook | framework | [notebook, framework]` (`codegen/output_modes.py`
   is the one vocabulary; CLI `--output-mode`, repeatable). The retired spellings `both` /
   `rfc` / `all` map to notebook + framework with a one-time notice, never an error.

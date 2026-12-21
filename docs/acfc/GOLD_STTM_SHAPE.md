@@ -363,3 +363,38 @@ through IIG?), a BSL-specific reader (no BSL STTM seen yet), backtick-quoting di
 names (Soham's call: today a question per column), the App screen (CLI + `codegen run`
 only).
 
+
+**post265 / post266 (2026-12-21).** A digit-first column name (else letters / digits / _)
+is written as stated in backticks with an `edh_column_backticked` NOTE (Soham's call;
+`edh_sttm.backtick_digit_first`): on the 19 EDH 2.0 workbooks the column-name questions go
+94 -> 1 (the line break) and 177 of 179 tables are written. The BSL (consumption) STTM
+reads through the same grammar by config (post266, tables only - Soham: no view DDL): 7
+workbooks read 2026-12-21, 5 read, 18 tables, 5 written; the held ones are document gaps
+(10 tables on one hidden sheet state no data type; one table's sheets state 2 locations;
+2 tables with 1-2 questions). Not read: one workbook states only the "(View)" column names
+(its "(Table)" column is empty on every row - a BSA question), one puts the target block
+first with no target type. Hidden sheets are read (11 BSL / 49 EDH tables live only on a
+hidden sheet, none repeats a visible one) - whether they are in scope is a BSA question.
+
+## 10. §7 re-checked on the EDH 2.0 workbooks (2026-12-21)
+
+§1-§8 rest on ONE provider workbook + two model PDFs read 2026-10-20; §7's 17 questions
+were never re-checked on the 19 EDH 2.0 workbooks (§9). `tools/check/reach/
+edh_load_signals.py` counts what those workbooks state for the LOAD (163 mapping sheets,
+6,042 target rows; counts only):
+
+| §7 | What the 19 workbooks state | Status |
+|---|---|---|
+| 1 model export | not needed for the DDL; the STTM states every column + type | dropped |
+| 2 SCD2 / SK convention | 71 of 163 sheets carry an SCD column (411 cells `Y`, header spelt 5 ways); 19 Notes headers declare a table type 0 (17) or type 1 (2); columns NAMED like a start / effective date 181 (168 TIMESTAMP), an end date 205 (134 TIMESTAMP, 61 BIGINT / INT), a current flag 70 (48 STRING, 22 BOOLEAN) - a name match, not a stated role. Nothing states how an SK is generated, the end value of a current row or the current-flag values | OPEN - and the column types differ across workbooks |
+| 3 SK INT vs BIGINT | 1,114 SK-named columns: 1,038 BIGINT, 72 INT, 4 other - written as stated | answered by the STTM |
+| 4 MERGE keys | no sheet has a key / PK / business-key column | OPEN |
+| 5 default join type | 2,880 criteria cells, 153 mention a join, 5 name its type (3 LEFT, 2 INNER) | OPEN |
+| 6 catalog / schema | asked per run (post264), stated on few sheets | handled |
+| 7-12, 14, 16 | about `sheets[<i>]` / entities of the 2026-10-20 workbook | obsolete |
+| 13 SCD2 spellings | the values are uniform (`Y`); only the header is spelt 5 ways - is a blank "not tracked"? | OPEN (narrower) |
+| 15 `No mapping` rows | 2,075 of 6,042 target rows | OPEN |
+| 17 structured criteria | criteria stay free text (`case` 74, `coalesce` 43, `where` / filter 173) | OPEN |
+
+The BSL workbooks state no SCD column and no "Data selection criteria"; their
+"Transformation Logic" (717 filled cells, 284 SQL-like) is the BSL load's material.

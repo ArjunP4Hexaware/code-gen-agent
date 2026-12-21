@@ -4,10 +4,20 @@ Where the work is now. Update this file at the end of a session; when a block st
 being current, move it to `docs/CLAUDE_HISTORY.md` (rules still in force go to
 `AGENTS.md`, the rules file - `CLAUDE.md` until 2026-11-03). What each version did: `CHANGELOG_ACFC.md`.
 
-## Start here (2026-12-15 close - feature = staging = the unified agent = post257; dev = post252, STOPPED; feature post260 on 2026-12-17)
+## Start here (2026-12-15 close - feature = staging = the unified agent = post257; dev = post252, STOPPED; feature post266 on 2026-12-21)
 
 **Who uses the agent: a data engineer, not a BSA** (AGENTS.md "Purpose").
 
+**2026-12-21:** feature = **post266** (NOT deployed). Soham's calls: digit-first column
+names backticked (post265: EDH 94 -> 1 name questions, 177 of 179 tables), tables-only DDL
+for BSL (post266: 5 of 7 BSL workbooks read, 18 tables, 5 written; EDH output unchanged).
+Inputs (Workspace, Soham's home): EDH 2.0 = `EDH2.0_STTMS/EDH2.0_STTMS` (19 xlsx, Krishna
+Veni's ZIP), BSL = `BSL_STTMs/BSL_STTM` (7 xlsx) - client files, /tmp copies only.
+GOLD_STTM_SHAPE §1-§8 = ONE workbook of 2026-10-20 (stale); §10 re-checks §7 on the 19:
+OPEN = SCD2 / SK mechanics, MERGE keys, default join type, a blank SCD2 cell, the 2,075
+`No mapping` rows, structured criteria. Next: (a) the Nikshit message with only those
+(Soham sends), (b) the App screen for STTM-only runs (Soham: build it), (c) BSA: the BSL
+workbook with only `(View)` names, are hidden sheets in scope (11 BSL / 49 EDH tables).
 **2026-12-17, night:** feature = **post264** - STTM only (Krishna Veni's EDH 2.0 ask via
 Soham; scope: target DDL first): `codegen edh-ddl` / `codegen run` without `--frd` -> the
 gold tables' DDL + a log; questions for catalog / schema (one each per run) and odd cells.

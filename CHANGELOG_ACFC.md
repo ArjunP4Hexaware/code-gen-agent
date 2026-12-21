@@ -4,6 +4,36 @@ What each version marker changes for a run inside ACFC. Newest first. Values tha
 must not enter git (storage account, containers, notebook names, status sets) are
 named by field only — see `docs/acfc/OVERLAY_FIELDS.md`.
 
+## 0.5.8.post266 — 2026-12-21 (STTM only: the BSL (consumption) STTM's target DDL, tables only)
+
+Soham, 2026-12-21: tables-only DDL for BSL (no view DDL: no document states a view's name,
+schema or logic beyond prose). The 7 BSL STTMs read through the post264 grammar, mostly by
+config (`edh_sttm:`): source `EDH SOURCE TABLE` / `SOURCE TABLE` (+ COLUMN), target
+`Target Column Name` / `Target Column Name(Table)` (the `(View)` names are not read), the
+target-side `Description` as COMMENT, Nullable `Yes` / `No`, and the location role
+`catalog_schema` = `Target Catalog & Schema`. Code (`layouts/edh_sttm.py`): `_locations()`
+splits a combined `catalog.schema` cell on its one dot (any other shape: both asked,
+quoting the cell); a location header whose own label says target is target-side (it sits
+left of the table column under the layer's own band). Reach (mock, /tmp, counts only,
+`tools/check/reach/edh_ddl.py`, synthetic catalog / schema): BSL 0 -> 5 of 7 workbooks
+read, 18 tables, 5 written, parse-gate failures 0; held = document gaps (10 tables on one
+hidden sheet state no type, one table's sheets state 2 locations, 2 tables with 1-2
+questions); not read: one workbook states only `(View)` column names, one puts the target
+first with no target type. EDH 2.0 (19 workbooks): DDL + log hash identical to post265.
+Load signals for GOLD_STTM_SHAPE §7 re-counted (§10, `tools/check/reach/edh_load_signals.py`).
+Suites `.venv` 3174 / `.venv-d1` 2765, ruff clean; 20-pair check: same outcomes (8 / 10 / 2),
+434 / 434 files, only the report's build line moved (version + run path). Deployed: not yet.
+
+## 0.5.8.post265 — 2026-12-21 (STTM only: a digit-first column name is written in backticks)
+
+Soham, 2026-12-21: a target column name that starts with a digit but is otherwise letters /
+digits / _ is written as stated in backticks with an `edh_column_backticked` NOTE, not a
+question per column (`edh_sttm.backtick_digit_first`, true; false = post264). A name with a
+space, line break or punctuation stays a question; an answered digit-first name is
+backticked too. Reach on the 19 EDH 2.0 workbooks (old tree vs new): column-name questions
+94 -> 1 (the line break), tables written 175 -> 177 of 179, parse-gate failures 0. Checked
+with post266 (suites / pairs above). Deployed: not yet.
+
 ## 0.5.8.post264 — 2026-12-17 (STTM only: an EDH 2.0 gold STTM -> its target DDL)
 
 The EDH 2.0 ask (via Soham): CodeGen takes an EDH (gold) or BSL (consumption) STTM

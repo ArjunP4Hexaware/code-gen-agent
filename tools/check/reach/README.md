@@ -28,3 +28,7 @@ copies after (`tools/check/robustness/run.sh cleanup`).
   held, questions by role, flags by kind, parse-gate failures - counts only, the run-level
   catalog / schema answered with synthetic values; a hash over every DDL + log shows whether
   output moved. 2026-12-21 (post265; used for post266 too).
+- `edh_load_signals.py` - what an EDH / BSL STTM folder states for its LOAD (SCD columns
+  and values, Notes headers naming a type, SK / date / flag columns by name with their types,
+  join / filter words in the criteria, `No mapping` rows) - counts, masked. GOLD_STTM_SHAPE
+  §10. 2026-12-21.

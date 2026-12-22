@@ -86,17 +86,25 @@ Each: what - my recommendation - age. Older than two weeks: re-ask or drop (Soha
 
 **Open, in order:**
 -23. **Tell Arjun `main` = post269** (his ask) - Soham, by message (drafted 2026-12-22).
--25. **The scrub ledger is behind the volume's denylist (found 2026-12-22):** with the
-   state volume's static list (63 lines; `oauth_login.sh denylist` copies it to /tmp)
-   `tests/test_tracked_scrub.py` finds 72 NEW hits of 16 terms in 24 tracked files under
-   `config/` + `docs/acfc/` (most in `docs/acfc/review/` and old report files; 2 in
-   BUG_FIX_LOG, 3 in config.yaml) - the ledger was last rebuilt 2026-10-19 on a smaller
-   list, and no container since the resets had the list, so the check ran without it
-   (CI never has it). Today's added lines: 0 hits. Soham's call: (a) triage - remove or
-   alias what is client text, then `scrub_check.py --rebaseline` for the rest; or (b)
-   rebaseline as is. Also his: 11 of the 63 terms are spelled in tracked `src/` / `config/`
-   / `tools/check/` (public by the AGENTS.md rule; the hook skips them) - keep, or alias. Until then `CODEGEN_LEAKGATE_DENYLIST` stays UNSET for the suites
-   (set, every push is refused) - the hook below uses the copy anyway.
+-26. **The rest of the repo vs the static denylist (found 2026-12-22):** the scrub test
+   covers only `config/` + `docs/acfc/` (now clean of non-public terms). Elsewhere 33
+   tracked files hold 22 of the list's 51 non-public terms: tests 12, docs/ (outside
+   acfc) 8, the root 4, scripts 4, fixtures 2, .claude 2, codegen-outputs 1 (counts from
+   `git grep` per term, the hook's copy of the list). The scrub also counts an overlapping
+   match once (a non-public identifier holding a public term hid behind it). Next, on
+   Soham's word: widen the triage (tests / fixtures are byte-pinned - an alias is a
+   deliberate snapshot change), then maybe widen the scrub test's roots.
+-25. **DONE 2026-12-22 (Soham: "Triage"): the scrub ledger caught up with the volume's
+   denylist.** Of 72 new hits in 24 tracked files: 11 files deleted (the 10-08 review
+   deliverables, the retired insert SQL, a stray table-creation .txt), the two pair-group
+   index .csv files MOVED to the state volume + the Workspace state copy (`iig_goldens/`,
+   byte-checked; `tools/iig_keys.yaml` `state:` entries, `build_goldens.py` defaults), 2
+   prose terms aliased `<client-term>`, the root `IIG test cells.xlsx` untracked (kept
+   local); the rest (23 pairs, all terms tracked src/ config/ tools/check already spell)
+   rebaselined - 29 ledger rows. `verify.sh` now loads the list when the copy exists and
+   says so. Still Soham's: git HISTORY keeps every removed file (a purge = a history
+   rewrite + force-push, against the branch rules); a D1 checkout that scores IIGs needs
+   the index on its state root (it is there now).
 -24. **Workflow review (2026-12-22): 1, 2, 3, 4, 5, 6 built.** (3) =
    `.claude/hooks/client_term_warn.py` (PostToolUse, Bash: a denylist term in the output
    -> a warning naming only counts / line numbers); (6) = `tools/check/drafts.py`

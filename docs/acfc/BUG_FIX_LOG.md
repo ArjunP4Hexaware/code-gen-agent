@@ -75,6 +75,20 @@ number.
   old tracked files, 0 in today's additions) - not rebaselined (Soham's call). Tests:
   `tests/test_client_term_warn.py` (2), `tests/test_drafts_tool.py` (2); `drafts.py`
   add / list / show / sent run live once.
+- **Then (Soham: "Triage", same day) - the scrub ledger behind the volume's list:**
+  root cause: `tests/test_tracked_scrub.py` reads the static denylist only when
+  `CODEGEN_LEAKGATE_DENYLIST` names it, and no container since the resets (nor CI) had a
+  copy, so the ledger (last rebuilt 2026-10-19) never saw the list's later terms. Change:
+  `tools/check/scrub_triage.py` (new, masked: per file the hits by denylist line number,
+  public or not, referenced or not); 11 client-derived files deleted, 2 index files moved
+  to the state root (`tools/iig_diff.py :: index_path` + the `state:` entries in
+  `tools/iig_keys.yaml`, `tools/build_goldens.py` defaults), 2 prose terms aliased, the
+  root xlsx untracked, `.gitignore` keeps them out, `scrub_check.py --rebaseline` (29
+  rows), LEAK_LEDGER's backlog table updated; `tools/check/verify.sh` exports the list
+  when `/tmp/cgs/denylist_local.txt` exists. Reach: no `src/`, no output; scoring finds
+  the index on the state root. Tests: `tests/test_iig_index_state.py` (2); the scrub
+  tests pass WITH and WITHOUT the list. Unchanged: git history (no rewrite). Revert: `git
+  revert` the commit (the state copies stay).
 
 ## 0.5.8.post260 — FLAKE_LOG F1 (found 2026-12-16 in CI): d1 "No module named 'databricks'"
 

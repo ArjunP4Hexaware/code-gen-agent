@@ -6913,6 +6913,15 @@ IIG's "insert SQL" (retired post194) -> "review copy"; the history range ยง[H2]โ
   never has it). Today's 879 added lines: 0 hits. Left for Soham (RESTART -25). The
   stored Arjun draft says "since last night" - the chat draft's "since this morning" was
   wrong (staging went live 2026-12-21 20:02 UTC).
+- **Scrub triage (Soham: "Triage"; then delete / move to the state volume / untrack):** 72
+  hits -> 0 new (BUG_FIX_LOG tools 2026-12-22, RESTART -25). The new hook fired twice on
+  this session's own diagnostics (file names and git authors hold denylist terms) - its
+  first real catches; nothing went on. Process slip: a commit ran in the same command as
+  the denylist scan whose "terms hit: 1" it should have waited for (a public path term,
+  so no harm) - read a check's result before the commit, as for a push.
+  A third term in the aliased doc hid behind an overlapping public one (the scrub counts
+  one match); found by the hook-style scan, aliased. Outside the scrub's roots: 33 tracked
+  files with 22 non-public terms - RESTART -26, Soham's call.
 
 ## Retired RESTART.md block (2026-12-22)
 

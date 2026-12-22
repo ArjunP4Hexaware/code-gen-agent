@@ -13,8 +13,8 @@ HOOK = Path(__file__).resolve().parents[1] / ".claude" / "hooks" / "client_term_
 
 
 def _run(event: dict, denylist: Path | None) -> subprocess.CompletedProcess:
-    env = {k: v for k, v in os.environ.items() if k != "CODEGEN_LEAKGATE_DENYLIST"}
-    env["CODEGEN_LEAKGATE_DENYLIST"] = str(denylist) if denylist else "/nonexistent/denylist"
+    env = {k: v for k, v in os.environ.items() if k != "CODEGEN_HOOK_DENYLIST"}
+    env["CODEGEN_HOOK_DENYLIST"] = str(denylist) if denylist else "/nonexistent/denylist"
     return subprocess.run([sys.executable, "-I", str(HOOK)], input=json.dumps(event),
                           capture_output=True, text=True, check=False, env=env)
 

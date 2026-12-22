@@ -1,8 +1,10 @@
 """PostToolUse warning (2026-12-22): a Bash call's output that contains a client term.
 
 The leak gate's static denylist (the state volume's `leakgate/denylist_local.txt`) is
-copied to /tmp/cgs/denylist_local.txt (mode 600) by `tools/check/oauth_login.sh finish`
-after each login; `CODEGEN_LEAKGATE_DENYLIST` names another copy. When a Bash call's
+copied to /tmp/cgs by `tools/check/oauth_login.sh finish` / `denylist` after each login;
+the hook reads its copy `denylist_hook.txt` (mode 600), from which the terms the tracked
+src/ config/ tools/check already spell are dropped (public by AGENTS.md "Client
+documents"); `CODEGEN_HOOK_DENYLIST` names another file. When a Bash call's
 output holds one of its terms (caseless substring, as the leak gate matches static
 terms), the hook tells Claude AT ONCE - the output is already in the session, so the
 point is that nothing from it goes on into a reply, a file or a commit, and the
@@ -20,7 +22,7 @@ import os
 import sys
 from pathlib import Path
 
-DEFAULT = Path("/tmp/cgs/denylist_local.txt")
+DEFAULT = Path("/tmp/cgs/denylist_hook.txt")
 MIN_TERM = 4   # as codegen.leakgate.MIN_TERM
 
 
@@ -55,7 +57,7 @@ def main() -> int:
         return 0
     if event.get("tool_name") != "Bash":
         return 0
-    path = Path(os.environ.get("CODEGEN_LEAKGATE_DENYLIST") or DEFAULT)
+    path = Path(os.environ.get("CODEGEN_HOOK_DENYLIST") or DEFAULT)
     terms = load_terms(path)
     if not terms:
         return 0

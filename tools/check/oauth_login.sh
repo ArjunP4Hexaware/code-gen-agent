@@ -34,12 +34,37 @@ check() {
 # /tmp only (mode 600), never the repo; terms counted, never printed.
 DENY_SRC="${CODEGEN_DENYLIST_SRC:-dbfs:/Volumes/d1_dlk/codegen/state/leakgate/denylist_local.txt}"
 DENY_DST="${CODEGEN_LEAKGATE_DENYLIST:-/tmp/cgs/denylist_local.txt}"
+HOOK_DST="${CODEGEN_HOOK_DENYLIST:-/tmp/cgs/denylist_hook.txt}"
 denylist() {
   ( umask 077
     DATABRICKS_CONFIG_FILE="$CFG" databricks fs cp "$DENY_SRC" "$DENY_DST" --overwrite \
       -p "$PROFILE" >/dev/null 2>&1 ) \
     || { echo "denylist: not copied (no access to the state volume?) - the hook stays silent"; return 1; }
   echo "denylist: $(grep -c -v -E '^[[:space:]]*(#|$)' "$DENY_DST") term line(s) -> $DENY_DST"
+  # The hook's copy drops the terms the tracked src/ config/ tools/check/ already spell -
+  # public by AGENTS.md "Client documents" (e.g. a catalog name in a volume path), or it
+  # warns on every path it prints. Line numbers stay those of the full file.
+  ( umask 077; python3 -I - "$DENY_DST" "$HOOK_DST" "$(cd "$(dirname "$0")/../.." && pwd)" <<'PY'
+import subprocess, sys
+src, dst, repo = sys.argv[1:4]
+lines = open(src, encoding="utf-8", errors="replace").read().splitlines()
+kept = dropped = 0
+out = []
+for line in lines:
+    term = line.strip()
+    if term and not term.startswith("#") and len(term) >= 4:
+        hit = subprocess.run(["git", "-C", repo, "grep", "-q", "-i", "-F", term, "--",
+                              "src", "config", "tools/check"], check=False).returncode == 0
+        if hit:
+            dropped += 1
+            out.append("# (public in the repo)")
+            continue
+        kept += 1
+    out.append(line)
+open(dst, "w", encoding="utf-8").write("\n".join(out) + "\n")
+print(f"denylist (hook copy): {kept} term(s), {dropped} public in src/ config/ tools/check skipped -> {dst}")
+PY
+  )
 }
 
 case "${1:-}" in

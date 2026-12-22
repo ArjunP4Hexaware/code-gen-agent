@@ -11,8 +11,8 @@ Moved verbatim from `AGENTS.md` on 2026-11-10 (they load only when needed). The 
   tree and both suites at `(exit 0)`. A docs commit on top of a verified one passes.
 - **Client text in a command's output:** `.claude/hooks/client_term_warn.py` (PostToolUse,
   Bash) warns when an output holds a term of the leak gate's static denylist - the copy
-  `tools/check/oauth_login.sh finish` / `denylist` puts in /tmp/cgs (mode 600); no copy =
-  silent. The warning gives counts and line numbers only. Then: nothing from that output
+  `tools/check/oauth_login.sh finish` / `denylist` puts in /tmp/cgs (mode 600; the hook's
+  copy drops the terms tracked src/ config/ tools/check already spell); no copy = silent. The warning gives counts and line numbers only. Then: nothing from that output
   goes on, and the diagnostic is re-run through `mask.py`.
 - **Message drafts** for Soham (tester / colleague messages): `tools/check/drafts.py add
   <slug> <file>` (Workspace `codegen-state/notes/drafts/`, never git), `list` / `show` /

@@ -94,7 +94,8 @@ Each: what - my recommendation - age. Older than two weeks: re-ask or drop (Soha
    list, and no container since the resets had the list, so the check ran without it
    (CI never has it). Today's added lines: 0 hits. Soham's call: (a) triage - remove or
    alias what is client text, then `scrub_check.py --rebaseline` for the rest; or (b)
-   rebaseline as is. Until then `CODEGEN_LEAKGATE_DENYLIST` stays UNSET for the suites
+   rebaseline as is. Also his: 11 of the 63 terms are spelled in tracked `src/` / `config/`
+   / `tools/check/` (public by the AGENTS.md rule; the hook skips them) - keep, or alias. Until then `CODEGEN_LEAKGATE_DENYLIST` stays UNSET for the suites
    (set, every push is refused) - the hook below uses the copy anyway.
 -24. **Workflow review (2026-12-22): 1, 2, 3, 4, 5, 6 built.** (3) =
    `.claude/hooks/client_term_warn.py` (PostToolUse, Bash: a denylist term in the output

@@ -13,7 +13,7 @@ never merges anything itself; an engineer owns every PR.
 .venv/Scripts/python -m codegen.cli generate \
   --frd-contract "FRD_Medicare Expansion-MIDS - Socially Determined.contract.json" \
   --sttm-contract sttm_mapping_contracts.json \
-  --feed sd_individual_risk
+  --feed mj_dzjtxzullx_sgpd
 ```
 
 Per feed this produces:

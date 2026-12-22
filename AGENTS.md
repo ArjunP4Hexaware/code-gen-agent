@@ -25,7 +25,7 @@ note goes in RESTART.md and then into the history, never here.
 Generates Databricks ingestion artefacts (DDL, the IIG metadata workbook + its review
 copy, optionally a PySpark + Delta notebook) from an FRD + STTM pair, optionally with a
 Vendor Data Dictionary. It is the **second agent** of the three-agent AI-in-Engineering
-program at AmeriHealth Caritas (ACFC): FRD→STTM → **CodeGen** → Code Review. BRD→FRD and
+program at ACFC: FRD→STTM → **CodeGen** → Code Review. BRD→FRD and
 SQL Optimization were dropped (2026-08-21) — do not build them or depend on them.
 
 **Who uses it: a DATA ENGINEER, not a BSA** (Soham, 2026-11-19) - hence its name, the

@@ -709,7 +709,7 @@ three-part names** — the tracked default is still `edo_sfmc`.
   the section's "Name" row; a bare direction word ("Inbound") is not a
   landing path. Real MIDS: 3 feeds, each with its own domain / subdomain /
   landing path / frequency, zero newline cells, one dialog question left
-  (the file for `sd_community_risk`).
+  (the file for `ul_enwombruo_lgol`).
 - **Derivation gate** (`gate/derivations.py`, config `gate.derivations`,
   caps are CONSERVATIVE defaults — the framework's limits are undocumented):
   every IIG cell single-line; identifier columns charset + cap; path
@@ -1552,13 +1552,13 @@ cv_community_demographic_risk --dry-run --skip-tests --output-mode framework
 --profile acfc_prx --iig-template iig_v2`, outputs via
 `CODEGEN_STORAGE_OUTPUTS=local:<scratch>`), then `python scripts/iig_scorecard.py
 --generated <…>_IIG.xlsx --real "IIG test cells.xlsx" --real-table
-sd_community_demographic_risk`.
+ow_oigqyfluz_krajwhgvqie_ffyo`.
 
 **Open / scheduled — do not act without Soham:**
 - **Real client reference files are TRACKED and on origin**: `IIG test
   cells.xlsx` (705e332 — real CREATED_BY user ids), `d1_d1k.stg_doh/`,
   `d1_std.sdoh/` (note the real folder names) and
-  `sd_community_demographic_risk.lvdash.json` (17d1300, e27ef7f), committed
+  `ow_oigqyfluz_krajwhgvqie_ffyo.lvdash.json` (17d1300, e27ef7f), committed
   from ACFC before this session. `.gitignore` now lists them, which does NOT
   untrack them. Untracking / history purge is **scheduled for after the
   demo** — `git rm --cached` would delete them from the ACFC checkout on its
@@ -1652,7 +1652,7 @@ identical to `tojson` when short, a parenthesized implicit
 concatenation when the line would exceed the emitted ruff line length
 (a long "Data Source" cell made every MIDS feed FAIL its own ruff
 check). MIDS in mock mode now runs end to end: 3 feeds
-PASS_WITH_FLAGS, one dialog question (the file for `sd_community_risk`,
+PASS_WITH_FLAGS, one dialog question (the file for `ul_enwombruo_lgol`,
 whose name matches no file). **Client-document rule:** the MIDS/CAQH artefacts are real
 client documents, and a LIVE run sends their content to the model API —
 live runs on client STTM/FRD pairs are permitted only per the program's
@@ -2771,7 +2771,7 @@ is the live-only check: conftest keeps the operator's `CODEGEN_PROVIDER` as
 - `acfc_env.yaml` pins the SD / CAQH family for EVERY feed; a PRX-shaped feed needs a feed overlay on top (splitting it per source family is still open). → §[H3] item 5, §[H4]
 - Src-first: `src/codegen/_srcpath.py` (`ensure_src_first`, `child_env`) — every child launch passes `env=child_env()`; `codegen-watch` (not in this repo) must put `PYTHONPATH=<repo>/src` first itself. → §[H4] ca6bab8
 - ruff is a base dependency; a missing ruff module = flag `ruff_unavailable`, PASS_WITH_FLAGS, never FAIL. → §[H4] 2c3c6d4
-- Real reference files are TRACKED on origin (`IIG test cells.xlsx`, `d1_d1k.stg_doh/`, `d1_std.sdoh/`, `sd_community_demographic_risk.lvdash.json`); untrack / purge is Soham's call after the demo — `git rm --cached` would delete them from the ACFC checkout; never print CREATED_BY / UPDATED_BY. → §[H4] "Open / scheduled"
+- Real reference files are TRACKED on origin (`IIG test cells.xlsx`, `d1_d1k.stg_doh/`, `d1_std.sdoh/`, `ow_oigqyfluz_krajwhgvqie_ffyo.lvdash.json`); untrack / purge is Soham's call after the demo — `git rm --cached` would delete them from the ACFC checkout; never print CREATED_BY / UPDATED_BY. → §[H4] "Open / scheduled"
 - Storage health: `ui/backend/health.py` probes every root (`GET /api/health`: principal, roots); App env + grants in `docs/ACFC_APP_ENV.md`. → §[H4] 9da340a
 - Gotcha: bash heredocs mangle escapes and backticks — write patch scripts with the Write tool and run them as files; write commit messages to a file and `git commit -F`. → §[H3], §[H4]
 - Gotcha: `fixtures/** -text` commits raw bytes — patch fixtures with `read_bytes` / `write_bytes`, keep each file's EOL, check `git diff --cached --stat` for whole-file churn. → §[H3]
@@ -6287,7 +6287,7 @@ FIRST)**; their version numbers move up past post240 when they land.
 - **The unified agent `acfc-unified-agent`** (Arjun's App, this workspace): Soham was given
   CAN_USE (2026-12-08) but the OAuth token still gets the sign-in page (UI) / 401 (API) -
   probably a different identity or not yet applied; ask Arjun to check the grant is on
-  `admz-sb65923`. Never route around it (e.g. reading its Workspace source).
+  `yzdv-ha95829`. Never route around it (e.g. reading its Workspace source).
 - **The time survey** (2026-12-08): Workspace `codegen_time_survey/CodeGen_time_survey.xlsx`
   (a tab per tester + Summary, hours without / with the agent per step); builder
   `tools/check/build_time_survey.py <out> <names...>`. Names only as tab names - strip them

@@ -91,7 +91,7 @@ def test_join_path_normalizes_segments_and_never_concatenates_raw_values():
 
 
 def test_short_token_rejects_prose():
-    assert short_token("Socially Determined - SD 33732", 32) == "Socially_Determined_SD_33732"
+    assert short_token("Alpha Beta - AB 12345", 32) == "Alpha_Beta_AB_12345"
     prose = "Vendor Files = Enrollment, Disenrollment & Individual Risk Reports"
     assert short_token(prose, 32) is None
     assert short_token("two\nlines", 32) is None and short_token("", 32) is None

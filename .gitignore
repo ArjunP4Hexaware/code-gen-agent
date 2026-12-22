@@ -158,7 +158,7 @@ LOOP_LOG.md
 /IIG test cells.xlsx
 /d1_d1k.stg_doh/
 /d1_std.sdoh/
-/sd_community_demographic_risk.lvdash.json
+/*.lvdash.json
 
 # 2026-10-09: external review / analysis artefacts (written outside this
 # repo's workflow) — stay local, never tracked.

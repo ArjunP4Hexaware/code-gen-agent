@@ -2,7 +2,7 @@
 
 Generates production-shaped Databricks ingestion pipelines (PySpark + Delta)
 from approved machine-readable contracts. Second agent in the three-agent
-program (AI in Engineering at AmeriHealth Caritas: FRD→STTM → CodeGen → Code
+program (AI in Engineering at ACFC: FRD→STTM → CodeGen → Code
 Review; BRD→FRD and SQL Optimization were dropped 2026-08-21); sits downstream
 of the FRD→STTM agent (which produces the STTM this agent consumes) and
 upstream of the Code Review Agent (which reviews what this agent emits).

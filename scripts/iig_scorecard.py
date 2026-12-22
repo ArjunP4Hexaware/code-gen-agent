@@ -98,9 +98,9 @@ LIST_COLUMNS = {"SRC_COLUMNS", "SRC_DATA_TYPE", "TGT_COLUMN_NAMES", "TGT_DATA_TY
                 "MANDATORY_FIELD_LIST", "TGT_PRIMARY_KEY", "SRC_COL_LNGTH",
                 "SRC_COL_STRT_END_INDX"}
 NULLS = {"", "null", "none"}
-# The CV golden fixture's anonymisation of the Socially Determined feeds.
-DEFAULT_ALIASES = ["cv_=sd_", "sdh=sdoh", "civic_vantage=socially_determined",
-                   "civic vantage=socially determined"]
+# The CV golden fixture's name aliases (the client's own feed-name pair is passed with
+# --alias on the run, client text - never tracked).
+DEFAULT_ALIASES = ["cv_=sd_", "sdh=sdoh"]
 # Type lists: the real rows mix 'String' / 'string' — compared case-insensitively.
 CASELESS_COLUMNS = {"SRC_DATA_TYPE", "TGT_DATA_TYPE"}
 # Columns the CV fixture anonymised outright (a value, not a name fragment):

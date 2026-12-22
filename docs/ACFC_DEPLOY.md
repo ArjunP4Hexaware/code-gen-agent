@@ -977,8 +977,8 @@ names; `codegen generate` honours `--vdd` / `--profile` / `--iig-template` /
 
 ## Open questions to raise with the document authors
 
-- **MIDS FRD, Structural Metadata → ADLS Location, row "Individual Risk"**:
-  the path ends in a period (`…\care_management\sdoh\socially_determined.`).
+- **MIDS FRD, Structural Metadata → ADLS Location, row "Dyjruxhqpo Oeon"**:
+  the path ends in a period (`…\care_management\sdoh\nlkfmsje_iwwzvnzrlh.`).
   The path gate FAILs a segment that ends in punctuation, so the
   individual-risk feed cannot ship until the FRD is corrected (an FRD typo
   to raise with the author) — the agent does not silently strip it.

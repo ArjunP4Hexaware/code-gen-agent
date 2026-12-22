@@ -1,6 +1,6 @@
 ---
 name: code-gen-agent
-description: Read this when (a) designing an agent — for any client, domain, or artifact type — that must generate code, transformations, or configuration from an already-approved structured specification (an approved mapping document, schema contract, API spec, control matrix, config manifest, etc.) rather than from free-form natural-language prompting, where correctness has to be provable, output must be byte-stable, and a shared verdict vocabulary needs to survive across a multi-agent pipeline; OR (b) working in or asking about the `code-gen-agent` repository itself — the CodeGen / Data Engineer Agent that emits Databricks PySpark + Delta ingestion pipelines from approved FRD + STTM contracts for the AmeriHealth Caritas program (questions about the two-layer trust architecture, `generate-all`, `extract-sttm`, PASS/PASS_WITH_FLAGS/FAIL verdicts, the Run modes demo UI, the live/replay fixtures under `fixtures/replay/`, the Databricks App `codegen-agent` and its live FMAPI Layer 2, or how the unified agent console proxies this backend). Covers the reusable pattern (Part B) as well as the concrete implementation (Part A).
+description: Read this when (a) designing an agent — for any client, domain, or artifact type — that must generate code, transformations, or configuration from an already-approved structured specification (an approved mapping document, schema contract, API spec, control matrix, config manifest, etc.) rather than from free-form natural-language prompting, where correctness has to be provable, output must be byte-stable, and a shared verdict vocabulary needs to survive across a multi-agent pipeline; OR (b) working in or asking about the `code-gen-agent` repository itself — the CodeGen / Data Engineer Agent that emits Databricks PySpark + Delta ingestion pipelines from approved FRD + STTM contracts for the ACFC program (questions about the two-layer trust architecture, `generate-all`, `extract-sttm`, PASS/PASS_WITH_FLAGS/FAIL verdicts, the Run modes demo UI, the live/replay fixtures under `fixtures/replay/`, the Databricks App `codegen-agent` and its live FMAPI Layer 2, or how the unified agent console proxies this backend). Covers the reusable pattern (Part B) as well as the concrete implementation (Part A).
 ---
 
 # code-gen-agent — implementation + reusable pattern
@@ -10,7 +10,7 @@ self-contained, including the complete Databricks Genie Code rebuild
 specification. **Part B** abstracts the design so another team can lift
 it into an unrelated project.
 
-> **Import note.** Only this SKILL.md file travels into the AmeriHealth
+> **Import note.** Only this SKILL.md file travels into the ACFC
 > Databricks workspace — no other file in this repo (`README.md`,
 > `CLAUDE.md`, `docs/`, `references/`) is reachable from inside Genie
 > Code. Part A below is written to be sufficient on its own for that
@@ -646,7 +646,7 @@ https://codegen-agent-7405617821962942.2.azure.databricksapps.com
 
 These files live in this git repo for local development and future Claude
 Code sessions; **none of them are reachable once only this SKILL.md is
-imported into the AmeriHealth Databricks workspace.** Everything Genie
+imported into the ACFC Databricks workspace.** Everything Genie
 Code needs for the actual build is inlined in §1–§8 above.
 
 - [`README.md`](../../../README.md) — quick start, two-layer architecture,
@@ -720,7 +720,7 @@ is deploy-only.
 
 Lift this section when building a different agent that must generate
 code, transformations, or configuration from an *approved* structured
-artifact. The AmeriHealth specifics fall away; the shape survives.
+artifact. The ACFC specifics fall away; the shape survives.
 
 ### When this pattern applies
 

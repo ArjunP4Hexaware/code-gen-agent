@@ -583,7 +583,7 @@ d.cover(
     "CodeGen — the Data Engineer Agent",
     "From approved FRD + STTM contracts to a production-shaped Databricks ingestion pipeline — "
     "PySpark, Delta DDL, tests, job and notebook — with the AI kept out of production code.",
-    ["Prepared for AmeriHealth Caritas Family of Companies (ACFC)",
+    ["Prepared for ACFC",
      "Hexaware · AI-in-Engineering program · Agent 3 of 5 · August 2026",
      "Status: live end-to-end runs on anonymised MIDS / CV fixtures; first real-workspace deployment pending"],
     notes="Opening. What CodeGen does, why ACFC would want it, what has been measured, and an explicitly "

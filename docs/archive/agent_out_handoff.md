@@ -13,7 +13,7 @@ Date: 2026-10-12
 - **`.gitignore`** — `goldens/`, `agent_out/`, docs subdirs.
 - **FRD contracts extracted** (deterministic, in `/tmp/agent_work/<pair>/frd.contract.json`) for pair_1–7. pair_8/9/10 have non-F1/F2 FRDs the extractor can't parse.
 - **pair_1 agent IIG** produced (dry-run, no golden).
-- **pair_2 agent IIGs** copied from `code-gen-agent-multitable/out/` (3 feed IIGs: sd_community_demographic_risk, sd_community_risk, sd_individual_risk).
+- **pair_2 agent IIGs** copied from `code-gen-agent-multitable/out/` (3 feed IIGs: ow_oigqyfluz_krajwhgvqie_ffyo, ul_enwombruo_lgol, mj_dzjtxzullx_sgpd).
 
 ## Goldens built (in `goldens/`)
 

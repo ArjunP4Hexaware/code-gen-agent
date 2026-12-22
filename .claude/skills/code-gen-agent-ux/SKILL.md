@@ -1,13 +1,13 @@
 ---
 name: code-gen-agent-ux
-description: The complete user-experience specification of the CodeGen / Data Engineer Agent demo UI (FastAPI backend + React frontend, deployed as the Databricks App `codegen-agent`). Read this when rebuilding, porting, or reviewing the agent's UI in the AmeriHealth (ACFC) Databricks environment with Genie Code, or when the console that proxies this backend needs the exact screens, states, copy, colours, status codes and gating rules. Companion to the `code-gen-agent` skill (architecture + pipeline); this file covers only what the human sees and clicks.
+description: The complete user-experience specification of the CodeGen / Data Engineer Agent demo UI (FastAPI backend + React frontend, deployed as the Databricks App `codegen-agent`). Read this when rebuilding, porting, or reviewing the agent's UI in the ACFC Databricks environment with Genie Code, or when the console that proxies this backend needs the exact screens, states, copy, colours, status codes and gating rules. Companion to the `code-gen-agent` skill (architecture + pipeline); this file covers only what the human sees and clicks.
 ---
 
 # CodeGen / Data Engineer Agent — UX specification
 
 > **Import note.** This file is written to be sufficient on its own. Only
 > the two SKILL.md files (`code-gen-agent` = architecture, this one = UX)
-> are reachable from inside Genie Code in the AmeriHealth workspace; every
+> are reachable from inside Genie Code in the ACFC workspace; every
 > repo path mentioned here is a *provenance pointer* for a human reading the
 > Hexaware repo, never a build dependency. Where this file and a Genie
 > Code guess disagree, this file wins — it was transcribed from the
@@ -18,7 +18,7 @@ description: The complete user-experience specification of the CodeGen / Data En
 > Part 2 is the screen-by-screen specification. Part 3 is the API contract
 > the screens are built on. Part 4 is copy, tokens, and the acceptance
 > checklist. Appendix A is the manifest of reference files that must be
-> placed in the `code-gen-agent` folder of the AmeriHealth workspace.
+> placed in the `code-gen-agent` folder of the ACFC workspace.
 
 ---
 
@@ -1324,7 +1324,7 @@ number/boolean `--code-number` `#003da5`; function/class/decorator
 
 ---
 
-## Appendix A — Reference files to place in the `code-gen-agent` folder (AmeriHealth workspace)
+## Appendix A — Reference files to place in the `code-gen-agent` folder (ACFC workspace)
 
 Legend: **Channel** = how the file travels. `bundle` = part of the synced
 source tree (`databricks sync` from a staged tree with the repo's

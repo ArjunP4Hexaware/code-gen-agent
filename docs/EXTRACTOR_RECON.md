@@ -148,19 +148,19 @@ capturing into `notes` if seen.
 
 | feed_id | fields | sheet | stage | standard | file | recycle |
 |---|---|---|---|---|---|---|
-| `sd_community_demographic_risk` | 86 | `MAPPING-SD_COMMUNITY_DEMOGRAPHI` | stg_sdoh.sd_community_demographic_risk | sdoh.same | `demographics_package_YYYY_MM.csv`, csv, `,`, twice yearly | None |
-| `sd_community_risk` | 267 | `MAPPING-SD_COMMUNITY_RISK` | stg_sdoh.sd_community_risk | sdoh.same | `analytics_package_YYYY_MM.csv`, csv, `,`, twice yearly | None |
-| `sd_individual_risk` | 46 | `MAPPING-SD_INDIV_RISK` | stg_cm.sd_individual_risk | cm.same | `sd_ind_risk_data_package_amer_MI_YYYYMMDD_HHMM.psv`, psv, `\|`, monthly | yes (member_id, 7 days) |
+| `ow_oigqyfluz_krajwhgvqie_ffyo` | 86 | `EAROOSM-OW_OIGQYFLUZ_KRAJWHGVQI` | stg_sdoh.ow_oigqyfluz_krajwhgvqie_ffyo | sdoh.same | `pgiguhbjymyk_wjzdquu_WFVY_FL.csv`, csv, `,`, twice yearly | None |
+| `ul_enwombruo_lgol` | 267 | `DVJAFDM-UL_ENWOMBRUO_LGOL` | stg_sdoh.ul_enwombruo_lgol | sdoh.same | `rppvwxhld_avtksal_JZJM_QR.csv`, csv, `,`, twice yearly | None |
+| `mj_dzjtxzullx_sgpd` | 46 | `LNOBRVE-MT_BXHSD_UBCO` | stg_cm.mj_dzjtxzullx_sgpd | cm.same | `hh_bun_fage_itds_qftyglv_amer_MI_YYYYMMDD_HHMM.psv`, psv, `\|`, monthly | yes (member_id, 7 days) |
 
 - Population: all core field keys 100% populated; `sample_value` null on a
   handful (4 of 267 / 1 of 46); `value_spec` present **only** on
-  `sd_individual_risk` (46/46 — sourced from that sheet's extra "Comment"
+  `mj_dzjtxzullx_sgpd` (46/46 — sourced from that sheet's extra "Comment"
   column, see §3); no `record_segment`/`stage_table` anywhere.
 - `load_rules`: `not_null_columns` == `mandatory_columns` (single key
-  column per feed); `phi_columns` only `["member_id"]` on individual risk.
+  column per feed); `phi_columns` only `["member_id"]` on dyjruxhqpo oeon.
 - `audit_columns` identical on all feeds: LOB/String, SRC_FILE_NAME/String,
   REC_CREATION_TIME/Timestamp, REC_UPDATED_TIME/Timestamp.
-- Recycle (individual risk): `validation` **"Match member_id against
+- Recycle (dyjruxhqpo oeon): `validation` **"Match member_id against
   SBSB_ID in PR_STD.FACETS.CMC_SBSB_SUBSC where GRGR_CK = 31"** — the
   resolver-parseable phrasing, which is *not* the phrasing found in either
   the FRD (`recycle_rule`: "Recycle Flag enabled for 7 days (Check with
@@ -390,7 +390,7 @@ The two workbook fixtures (frd-to-sttm repo) and the two contract fixtures
 |---|---|---|
 | Vendor/system | Civic Vantage (CV) | Socially Determined (SD) |
 | Tables/columns | `cv_*`, `stg_sdh`/`sdh`, `stg_care`/`care` | `sd_*`, `stg_sdoh`/`sdoh`, `stg_cm`/`cm` |
-| File names | `demographic_extract_YYYY_MM.csv`, `cv_ind_risk_…_mrdn_OH_…` | `demographics_package_YYYY_MM.csv`, `sd_ind_risk_…_amer_MI_…` |
+| File names | `demographic_extract_YYYY_MM.csv`, `cv_ind_risk_…_mrdn_OH_…` | `pgiguhbjymyk_wjzdquu_WFVY_FL.csv`, `sd_ind_risk_…_amer_MI_…` |
 | Recycle reference | `SUBS_ID` / `PR_STD.COREMEMBER.CM_SUBS_MASTER` / `GRP_CK = 47` | `SBSB_ID` / `PR_STD.FACETS.CMC_SBSB_SUBSC` / `GRGR_CK = 31` |
 
 Structurally they are the *same feeds* (86/267/46 fields; same flags,

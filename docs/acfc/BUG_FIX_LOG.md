@@ -65,7 +65,7 @@ number.
   ONLY the old `_srcpath.py` restored (run), passes with the fix.
 - **Verified:** suites `.venv` 3152 / `.venv-d1` 2743 (13 min serial), ruff clean (0.17.0 + 0.17.7); pair check not run (no output path).
 - **Revert:** `git revert` the post260 code commit.
-- **Deployed:** not yet.
+- **Deployed:** staging 25e8d89 (`main`) 2026-12-22 08:39 UTC (with post258-269; health post269); dev not yet (stopped).
 
 ## 0.5.8.post259 — found 2026-12-16 (profiling the suite): the xdist groups never grouped
 
@@ -116,7 +116,7 @@ number.
 - **Verified:** suites `.venv` 3150 / `.venv-d1` 2741, frontend 319, ruff clean in
   0.17.0 / 0.17.6 / 0.17.7.
 - **Revert:** `git revert` the post258 code commit.
-- **Deployed:** not yet.
+- **Deployed:** staging 25e8d89 (`main`) 2026-12-22 08:39 UTC (with post258-269; health post269); dev not yet (stopped).
 
 ## tools (no version) — 2026-12-15: a failed staging deploy left staging DOWN (no retry, no restore)
 

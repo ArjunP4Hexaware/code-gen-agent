@@ -1,0 +1,69 @@
+#!/usr/bin/env bash
+# The Databricks OAuth login for the App's API, in two steps (2026-12-22). The login's
+# callback listens on localhost:8020 INSIDE this container, so Soham's browser cannot reach
+# it: he opens the URL, pastes back where it lands, and this script delivers it. Typed by
+# hand it failed twice (a '<host>' placeholder pasted into a shell is a redirect, 2026-12-07
+# / -08) - so the host is read from the DEFAULT profile, never typed.
+#
+#   tools/check/oauth_login.sh start            starts the login detached, prints the URL
+#   tools/check/oauth_login.sh finish '<url>'   delivers http://localhost:8020/?code=...,
+#                                               waits for the profile, checks current-user
+#   tools/check/oauth_login.sh check            is the profile usable?
+#
+# Profile: CODEGEN_OAUTH_PROFILE (default codegen-oaut) in CODEGEN_OAUTH_CFG (default
+# /tmp/cgs/oauth.cfg) - the same as ship.sh / status.sh. A code works only for the login
+# that issued it: after a failed finish, start again.
+set -uo pipefail
+CFG="${CODEGEN_OAUTH_CFG:-/tmp/cgs/oauth.cfg}"
+PROFILE="${CODEGEN_OAUTH_PROFILE:-codegen-oaut}"
+DIR="$(dirname "$CFG")"; LOG="$DIR/oauth-login.log"; PID="$DIR/oauth-login.pid"
+mkdir -p "$DIR"
+
+check() {
+  if DATABRICKS_CONFIG_FILE="$CFG" databricks current-user me -p "$PROFILE" -o json 2>/dev/null \
+       | grep -q '"userName"'; then
+    echo "OAuth profile $PROFILE: OK"
+  else
+    echo "OAuth profile $PROFILE: not usable - run: $0 start"; return 1
+  fi
+}
+
+case "${1:-}" in
+  start)
+    host=$(awk '/^\[/{s=$0} s=="[DEFAULT]" && $1=="host"{print $3}' \
+           "${DATABRICKS_CONFIG_FILE:-$HOME/.databrickscfg}" 2>/dev/null)
+    [ -n "$host" ] || { echo "no host in the DEFAULT profile (databricks auth profiles)"; exit 1; }
+    if [ -f "$PID" ] && kill -0 "$(cat "$PID")" 2>/dev/null; then kill "$(cat "$PID")"; fi
+    : > "$LOG"
+    BROWSER=echo DATABRICKS_CONFIG_FILE="$CFG" nohup databricks auth login \
+      --host "$host" --profile "$PROFILE" > "$LOG" 2>&1 &
+    echo $! > "$PID"
+    for _ in $(seq 1 30); do
+      url=$(grep -o 'https://[^ ]*oidc/v1/authorize[^ ]*' "$LOG" | head -n 1)
+      [ -n "$url" ] && break
+      sleep 1
+    done
+    [ -n "${url:-}" ] || { echo "the login printed no URL - see $LOG"; exit 1; }
+    echo "Open this URL, sign in, then paste back the http://localhost:8020/?code=... address:"
+    echo "$url"
+    ;;
+  finish)
+    cb="${2:-}"
+    case "$cb" in
+      http://localhost:8020/\?code=*) ;;
+      *) echo "expected the http://localhost:8020/?code=... URL"; exit 2 ;;
+    esac
+    [ -f "$PID" ] && kill -0 "$(cat "$PID")" 2>/dev/null \
+      || { echo "no login waiting (it ended or timed out) - run: $0 start"; exit 1; }
+    curl -s -o /dev/null "$cb" || true
+    for _ in $(seq 1 20); do
+      kill -0 "$(cat "$PID")" 2>/dev/null || break
+      sleep 1
+    done
+    grep -q 'successfully saved' "$LOG" || { echo "the login did not save the profile - see $LOG"; exit 1; }
+    rm -f "$PID"
+    check
+    ;;
+  check) check ;;
+  *) sed -n '2,15p' "$0"; exit 2 ;;
+esac

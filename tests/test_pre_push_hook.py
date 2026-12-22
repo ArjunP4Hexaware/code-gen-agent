@@ -6,6 +6,7 @@ lines on stdin — against a throwaway repository."""
 from __future__ import annotations
 
 import importlib.util
+import os
 import shutil
 import subprocess
 from pathlib import Path
@@ -69,11 +70,16 @@ class _Repo:
         self.git("commit", "-q", "-m", message)
         return self.git("rev-parse", "HEAD")
 
-    def push(self, local: str, remote: str, branch: str = "feature/multi-table"):
+    def push(self, local: str, remote: str, branch: str = "feature/multi-table",
+             env: dict | None = None):
         line = f"refs/heads/{branch} {local} refs/heads/{branch} {remote}\n"
+        # The suites guard is opt-in (dev_bootstrap's wrapper sets it): off unless asked.
+        run_env = {k: v for k, v in os.environ.items()
+                   if k not in ("CODEGEN_SUITES_GUARD", "VERIFY_DIR")}
+        run_env.update(env or {})
         # Bytes, as git writes them (a text-mode pipe on Windows would add CRs).
         done = subprocess.run([SH, str(HOOK), "origin", "url"], input=line.encode(),
-                              cwd=self.path, capture_output=True, check=False)
+                              cwd=self.path, capture_output=True, check=False, env=run_env)
         return subprocess.CompletedProcess(done.args, done.returncode,
                                            done.stdout.decode(), done.stderr.decode())
 
@@ -164,3 +170,61 @@ def test_a_frontend_source_change_without_a_rebuilt_dist_is_refused(repo):
     _bump_module().bump(repo.path)
     head = repo.git("rev-parse", "HEAD")
     assert repo.push(repo.commit("test only"), head).returncode == 0
+
+
+# The suites guard (2026-12-22): a non-doc push needs verify.sh's summary for its tree.
+def _summary(tmp_path: Path, sha: str, suites_ok: int = 2) -> dict:
+    lines = [f"verify {sha[:7]}  vs 0000000 - version = \"x\"", "ruff: clean"]
+    lines += ["suite .venv: 10 passed (exit 0)", "suite .venv-d1: 9 passed (exit 0)"][:suites_ok]
+    if suites_ok < 2:
+        lines.append("suite .venv-d1: 1 failed, 8 passed (exit 1)")
+    out = tmp_path.parent / f"{tmp_path.name}_verify"    # outside the repo (git add -A)
+    out.mkdir(exist_ok=True)
+    (out / "summary.txt").write_text("\n".join(lines) + "\n")
+    return {"CODEGEN_SUITES_GUARD": "1", "VERIFY_DIR": str(out)}
+
+
+def _bumped_change(repo, text: str) -> str:
+    repo.write("src/codegen/x.py", text)
+    _bump_module().bump(repo.path)
+    return repo.commit("code")
+
+
+def test_suites_guard_refuses_a_push_with_no_summary(repo, tmp_path):
+    tip = _bumped_change(repo, "x = 2\n")
+    env = {"CODEGEN_SUITES_GUARD": "1", "VERIFY_DIR": str(tmp_path.parent / "none")}
+    done = repo.push(tip, repo.base, env=env)
+    assert done.returncode == 1 and "no verify.sh summary" in done.stderr
+    assert repo.push(tip, repo.base).returncode == 0          # guard off: as before
+
+
+def test_suites_guard_passes_a_verified_tree_and_a_docs_commit_on_top(repo, tmp_path):
+    tip = _bumped_change(repo, "x = 2\n")
+    env = _summary(tmp_path, tip)
+    assert repo.push(tip, repo.base, env=env).returncode == 0
+    repo.write("docs/a.md", "after the checks\n")
+    repo.write("CHANGELOG.md", "x\n")
+    docs = repo.commit("docs")
+    assert repo.push(docs, repo.base, env=env).returncode == 0   # same non-doc tree
+
+
+def test_suites_guard_refuses_a_tree_changed_after_verify(repo, tmp_path):
+    tip = _bumped_change(repo, "x = 2\n")
+    env = _summary(tmp_path, tip)
+    repo.write("tools/check/y.sh", "echo\n")                   # not docs: needs the suites
+    later = repo.commit("a tool after the checks")
+    done = repo.push(later, repo.base, env=env)
+    assert done.returncode == 1 and "is not this tree" in done.stderr
+
+
+def test_suites_guard_refuses_a_failed_or_unfinished_run(repo, tmp_path):
+    tip = _bumped_change(repo, "x = 2\n")
+    done = repo.push(tip, repo.base, env=_summary(tmp_path, tip, suites_ok=1))
+    assert done.returncode == 1 and "did not finish both suites" in done.stderr
+
+
+def test_suites_guard_lets_docs_only_pushes_through_unverified(repo, tmp_path):
+    repo.write("docs/a.md", "b\n")
+    tip = repo.commit("docs")
+    env = {"CODEGEN_SUITES_GUARD": "1", "VERIFY_DIR": str(tmp_path.parent / "none")}
+    assert repo.push(tip, repo.base, env=env).returncode == 0

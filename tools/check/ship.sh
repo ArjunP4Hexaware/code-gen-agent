@@ -5,7 +5,8 @@
 # 90 s apart: Databricks-side build / git failures pass) -> on a failed deploy the LAST GOOD
 # commit is deployed back at once (a failed deploy takes the App down) -> /api/health
 # names the version in pyproject.toml -> the Playwright smoke (Generate + Results 200,
-# 0 console errors).
+# 0 console errors). An App already on the target commit is not redeployed (health +
+# smoke only); the last line is the "Deployed:" line /handoff records.
 #
 #   tools/check/ship.sh dev
 #   tools/check/ship.sh staging --approved     # only on Soham's word
@@ -68,6 +69,18 @@ if [ "$target" = staging ]; then
   fi
 fi
 
+# 2026-12-22: staging ran post269 for hours before anyone knew (the deploy went unrecorded),
+# and a second deploy of the same commit only risks the build mirror's DNS failure
+# (2026-12-14: staging DOWN). So an App already on the target commit is not redeployed -
+# health + smoke still prove it.
+git -C "$REPO" fetch -q
+target_sha=$(git -C "$REPO" rev-parse "origin/$branch")
+skip_deploy=0
+if [ -n "$last_good" ] && [ "$last_good" = "$target_sha" ]; then
+  say "$app already runs ${target_sha:0:7} ($branch) - not redeploying; checking health + smoke"
+  skip_deploy=1
+fi
+
 deploy() {   # deploy <json>; prints "<state> <commit>"
   # 2026-12-15: a FAILED deploy exits the CLI non-zero; under set -e + pipefail that
   # ended the script here, so the retry and the last-good restore below never ran and
@@ -86,6 +99,7 @@ spec="{\"mode\":\"SNAPSHOT\",\"git_source\":{\"branch\":\"$branch\"}}"
 # "Name or service not known" on setuptools, twice in two days; the next try worked).
 # So: SHIP_DEPLOY_TRIES tries (default 3), SHIP_RETRY_WAIT s apart (default 90).
 tries="${SHIP_DEPLOY_TRIES:-3}"; wait_s="${SHIP_RETRY_WAIT:-90}"
+if [ "$skip_deploy" = 0 ]; then
 result=$(deploy "$spec"); say "deploy 1/$tries: $result"
 n=1
 while [ "${result%% *}" != SUCCEEDED ] && [ "$n" -lt "$tries" ]; do
@@ -105,6 +119,7 @@ if [ "${result%% *}" != SUCCEEDED ]; then
   fi
   say "stop and ask (spiral log 2026-11-06)"; exit 1
 fi
+fi   # skip_deploy
 
 url=$(databricks apps get "$app" -p "$PROFILE" -o json | python3 -c "import sys,json;print(json.load(sys.stdin)['url'].rstrip('/'))")
 version=""
@@ -124,3 +139,7 @@ shots="${TMPDIR:-/tmp}/ship_$target"; mkdir -p "$shots"
 node "$TOOLS/smoke.cjs" "$url/" "$shots/generate.png"
 node "$TOOLS/smoke.cjs" "$url/results" "$shots/results.png"
 say "OK - $app on $want ($(git -C "$REPO" rev-parse --short "origin/$branch" 2>/dev/null || echo "$branch")), smoke green"
+# The line /handoff records (BUG_FIX_LOG "Deployed", RESTART "Start here") - an unrecorded
+# deploy cost a session's start on 2026-12-22.
+when=$(python3 -I "$TOOLS/live_since.py" "$app" | awk '{print $2 " " $3}')   # the first deploy of this commit
+say "for /handoff: Deployed: $target ${target_sha:0:7} (\`$branch\`) $when UTC - health $want, smoke green"

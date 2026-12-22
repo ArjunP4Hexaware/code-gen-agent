@@ -147,7 +147,9 @@ as the Databricks App `codegen-agent` and through the container harness (`docs/R
   `dist` (`npm run build`) — the App serves it.
 - **Tests:** run the affected files while working; run the full suite in BOTH venvs once
   on the locally committed tree and READ the result before `git push` — never chain the
-  push. In parallel: `pytest -n 3 --dist loadgroup` (3, not 4, on this 4-CPU container -
+  push (the pre-push suites guard refuses a non-doc push without `verify.sh`'s green
+  summary for that tree; `--no-verify` only in an emergency, said in the hand-off). In
+  parallel: `pytest -n 3 --dist loadgroup` (3, not 4, on this 4-CPU container -
   the tests' own subprocesses need the 4th CPU; `tools/check/verify.sh` runs the two one
   after the other). `tests/conftest.py` groups by module and keeps the modules listed in
   `tests/shared_state_modules.txt` on one worker: a test that writes inside the checkout,

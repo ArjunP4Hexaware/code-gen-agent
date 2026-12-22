@@ -6877,10 +6877,13 @@ IIG's "insert SQL" (retired post194) -> "review copy"; the history range ยง[H2]โ
 - **Setup after a reset:** `~/bootstrap` built both venvs AFTER switching main -> feature
   (the post260 order fix now on main): pytest 9.2 + xdist 3.9 in both, the groups on.
   OAuth: started in the background, Soham pasted the callback, profile `codegen-oaut` OK.
-- **Process slip:** the session that merged post269 into `main` (2026-12-21 20:01 UTC) or a
-  later one deployed staging (2026-12-22 08:39 UTC) and recorded nothing - RESTART / BUG_FIX_LOG
-  / CHANGELOG still said "not yet". Found only because this session checked `databricks apps
-  get` + `/api/health` before shipping. Prevention: before any /ship-staging, read the App's
+- **Process slip:** the session that merged post269 into `main` (2026-12-21 20:01 UTC) also
+  deployed staging (20:02 UTC) and recorded nothing - RESTART / BUG_FIX_LOG / CHANGELOG still
+  said "not yet". Found only because this session checked `databricks apps get` +
+  `/api/health` before shipping. A second slip on top: this session's /handoff (1bb709c)
+  first wrote the deploy as 2026-12-22 08:39 UTC - `apps get`'s active deployment is the
+  daily ~08:40 UTC redeploy of the same commit (both Apps, every morning 2026-12-16..22);
+  `apps list-deployments` gave 20:02. Fixed in the next commit; `status.sh` reads the list. Prevention: before any /ship-staging, read the App's
   active deployment first (a redeploy of the same commit only risks the mirror-DNS failure);
   a deploy's line goes into that session's /handoff.
 - **Soham's decisions:** "Ship staging, then Arjun" for post269 (already shipped - so only
@@ -6896,6 +6899,13 @@ IIG's "insert SQL" (retired post194) -> "review copy"; the history range ยง[H2]โ
   disabled (HOME-local - recurs after a reset; recipe in RESTART "After a container reset").
 - **Baseline (verify.sh --no-pairs on 0c74432 and ca362ed):** ruff clean (0.17.0 + 0.17.8),
   CI green, frontend 325, `.venv` 3187 / 59 skipped, `.venv-d1` 2772 / 144 skipped, 13 min.
+- **The history's workflow review (Soham: "Analyze HISTORY for workflows we can automate"):**
+  ranked 6 (status in one call + no unrecorded ship; a pre-push suites guard; a leak hook on
+  tool output; the reset routine scripted; a `pgrep -f` / `pkill -f` guard; message drafts
+  that survive). Soham: "go for it" on 1, 2, 4, 5 - built (BUG_FIX_LOG "tools (no version)
+  โ€” 2026-12-22"); 3 (needs the denylist copied locally at bootstrap) and 6 (where drafts
+  live) open. Found on the way: every App is redeployed each morning ~08:40 UTC (same
+  commit; staging and the unified agent, 2026-12-16..22) - who schedules it is not known.
 
 ## Retired RESTART.md block (2026-12-22)
 

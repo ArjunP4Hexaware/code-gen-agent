@@ -24,7 +24,7 @@ download is the PDF, 390 px clean, 0 console errors. Tests:
 `tests/test_user_manual_post269.py` + `ManualLink.test.tsx`. UX skill updated; `dist`
 rebuilt.
 Suites `.venv` 3187 / `.venv-d1` 2772, frontend 325, tsc 0, ruff clean; 20-pair check (old 331cd07): same outcomes (8 / 10 / 2), 434 / 434 files, 0 real changes.
-Deployed: staging 25e8d89 (`main`) 2026-12-22 08:39 UTC (with post258-269; health post269); dev not yet (stopped).
+Deployed: staging 25e8d89 (`main`) 2026-12-21 20:02 UTC (with post258-269; health post269); dev not yet (stopped).
 
 ## 0.5.8.post268 — 2026-12-21 (STTM only: the load draft - the source query per table, every unstated part OPEN)
 
@@ -52,7 +52,7 @@ read, 18 tables): 595 / 4 / 380 / 251 / 28. The draft's own `--` lines ending in
 `tools/check/reach/edh_ddl.py` prints the same on post267 and post268 (EDH and BSL):
 the DDL did not move.
 Suites `.venv` 3187 / `.venv-d1` 2772, frontend 325, tsc 0, ruff clean; 20-pair check (old 331cd07): same outcomes (8 / 10 / 2), 434 / 434 files, 0 real changes.
-Deployed: staging 25e8d89 (`main`) 2026-12-22 08:39 UTC (with post258-269; health post269); dev not yet (stopped).
+Deployed: staging 25e8d89 (`main`) 2026-12-21 20:02 UTC (with post258-269; health post269); dev not yet (stopped).
 
 ## 0.5.8.post267 — 2026-12-21 (the App: STTM only - an EDH / BSL STTM, no FRD -> the target DDL)
 
@@ -73,7 +73,7 @@ names). Every table held = `needs_answers`. Browser check on a local mock App
 console errors. UX skill updated; `dist` rebuilt. Known wording: the answers panel's
 heading still says "feeds" (it counts tables here). Suites `.venv` 3179 / `.venv-d1` 2765 (the App tests skip there: no fastapi), frontend 323, tsc 0, ruff clean;
 20-pair check: same outcomes (8 / 10 / 2), 434 / 434 files, 0 real changes.
-Deployed: staging 25e8d89 (`main`) 2026-12-22 08:39 UTC (with post258-269; health post269); dev not yet (stopped).
+Deployed: staging 25e8d89 (`main`) 2026-12-21 20:02 UTC (with post258-269; health post269); dev not yet (stopped).
 
 ## 0.5.8.post266 — 2026-12-21 (STTM only: the BSL (consumption) STTM's target DDL, tables only)
 
@@ -93,7 +93,7 @@ questions); not read: one workbook states only `(View)` column names, one puts t
 first with no target type. EDH 2.0 (19 workbooks): DDL + log hash identical to post265.
 Load signals for GOLD_STTM_SHAPE §7 re-counted (§10, `tools/check/reach/edh_load_signals.py`).
 Suites `.venv` 3174 / `.venv-d1` 2765, ruff clean; 20-pair check: same outcomes (8 / 10 / 2),
-434 / 434 files, only the report's build line moved (version + run path). Deployed: staging 25e8d89 (`main`) 2026-12-22 08:39 UTC (with post258-269; health post269); dev not yet (stopped).
+434 / 434 files, only the report's build line moved (version + run path). Deployed: staging 25e8d89 (`main`) 2026-12-21 20:02 UTC (with post258-269; health post269); dev not yet (stopped).
 
 ## 0.5.8.post265 — 2026-12-21 (STTM only: a digit-first column name is written in backticks)
 
@@ -103,7 +103,7 @@ question per column (`edh_sttm.backtick_digit_first`, true; false = post264). A 
 space, line break or punctuation stays a question; an answered digit-first name is
 backticked too. Reach on the 19 EDH 2.0 workbooks (old tree vs new): column-name questions
 94 -> 1 (the line break), tables written 175 -> 177 of 179, parse-gate failures 0. Checked
-with post266 (suites / pairs above). Deployed: staging 25e8d89 (`main`) 2026-12-22 08:39 UTC (with post258-269; health post269); dev not yet (stopped).
+with post266 (suites / pairs above). Deployed: staging 25e8d89 (`main`) 2026-12-21 20:02 UTC (with post258-269; health post269); dev not yet (stopped).
 
 ## 0.5.8.post264 — 2026-12-17 (STTM only: an EDH 2.0 gold STTM -> its target DDL)
 
@@ -126,7 +126,7 @@ names, 25 type disagreements across source sheets, 1 line break in a name, 1 unk
 Nullable word). Not built: load SQL, IIG rows for gold, a BSL reader, the App screen.
 The ingestion path is untouched (no pair-check needed: no stage it runs changed; `codegen
 run` with `--frd` unchanged). Suites `.venv` 3171 / `.venv-d1` 2762, ruff clean.
-Deployed: staging 25e8d89 (`main`) 2026-12-22 08:39 UTC (with post258-269; health post269); dev not yet (stopped).
+Deployed: staging 25e8d89 (`main`) 2026-12-21 20:02 UTC (with post258-269; health post269); dev not yet (stopped).
 
 ## 0.5.8.post263 — 2026-12-17 (`codegen run`: several STTMs for one FRD)
 
@@ -142,7 +142,7 @@ Checked on the synthetic CV-golden split (1 + 2 mapping sheets): one combined se
 cells equal to the one-STTM run's; each STTM's FRD contract keeps the FRD's feeds in
 order. No real multi-STTM pair exists yet (Aruna's example still awaited); the 20-pair
 check was not re-run (the harness and the App are untouched; every real pair is one
-STTM). Suites `.venv` 3165 / `.venv-d1` 2756, ruff clean. Deployed: staging 25e8d89 (`main`) 2026-12-22 08:39 UTC (with post258-269; health post269); dev not yet (stopped).
+STTM). Suites `.venv` 3165 / `.venv-d1` 2756, ruff clean. Deployed: staging 25e8d89 (`main`) 2026-12-21 20:02 UTC (with post258-269; health post269); dev not yet (stopped).
 
 ## 0.5.8.post262 — 2026-12-17 (`codegen run`: one pair, one call, one result file)
 
@@ -161,7 +161,7 @@ files each, differences = build stamps + 17 report provenance lines (the side's 
 and version); `tools/check/run_vs_harness.py` - `codegen run` vs the harness on the 20
 pairs: 20 / 20 same outcomes, 6 pairs byte-identical, 14 differ only by
 `answers_template.yaml`'s place (run folder vs `out/`), its questions the same keys on
-20 / 20. Suites `.venv` 3160 / `.venv-d1` 2751, ruff clean. Deployed: staging 25e8d89 (`main`) 2026-12-22 08:39 UTC (with post258-269; health post269); dev not yet (stopped).
+20 / 20. Suites `.venv` 3160 / `.venv-d1` 2751, ruff clean. Deployed: staging 25e8d89 (`main`) 2026-12-21 20:02 UTC (with post258-269; health post269); dev not yet (stopped).
 
 ## 0.5.8.post261 — 2026-12-17 (the pytest cap lifted: pytest-xdist >= 3.9)
 
@@ -182,7 +182,7 @@ thread; removing a duplicate `src` shifted site-packages left under another thre
 import, which then failed with "No module named 'databricks'" (d1 CI, 2 of 40 runs -
 FLAKE_LOG F1, BUG_FIX_LOG post260). Found with a sys.path audit probe on one run, after
 15 plain repeats found nothing. No generated-output change (pair check not run). Suites
-`.venv` 3152 / `.venv-d1` 2743, ruff clean. Deployed: staging 25e8d89 (`main`) 2026-12-22 08:39 UTC (with post258-269; health post269); dev not yet (stopped).
+`.venv` 3152 / `.venv-d1` 2743, ruff clean. Deployed: staging 25e8d89 (`main`) 2026-12-21 20:02 UTC (with post258-269; health post269); dev not yet (stopped).
 
 ## 0.5.8.post259 — 2026-12-16 (the test suite: groups that group, -n 3)
 

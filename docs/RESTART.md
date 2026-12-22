@@ -9,9 +9,11 @@ being current, move it to `docs/CLAUDE_HISTORY.md` (rules still in force go to
 **Who uses the agent: a data engineer, not a BSA** (AGENTS.md "Purpose").
 
 - **staging `codegen-agent-staging` = post269** - `main` 25e8d89 (the identical-tree merge of
-  feature, 2026-12-21 20:01 UTC), deployed 2026-12-22 08:39 UTC (deployment 01f1fde3..., not
-  recorded by the session that ran it - found by `databricks apps get` + `/api/health`
-  2026-12-22). New for testers since post257: `codegen run` (post262-263), STTM only - DDL +
+  feature, 2026-12-21 20:01 UTC), deployed 2026-12-21 20:02 UTC by the session that merged it
+  and not recorded (found 2026-12-22 by `apps list-deployments` + `/api/health`). Every App
+  is also REDEPLOYED each morning ~08:40 UTC (same commit; staging and the unified agent,
+  2026-12-16..22) - `apps get`'s deploy time is that restart: `tools/check/status.sh` shows
+  when the commit first went live. New for testers since post257: `codegen run` (post262-263), STTM only - DDL +
   log, the App's checkbox, the load draft (post264-268), the User manual PDF (post269).
 - **dev `codegen-agent` = post252** (43a86f9, 2026-12-11), STOPPED - starting it bills
   compute (Soham's call).
@@ -19,11 +21,14 @@ being current, move it to `docs/CLAUDE_HISTORY.md` (rules still in force go to
   asked (via Soham) for post269: `main` carries it - Soham tells him (message drafted
   2026-12-22: `refresh.py codegen` from main).
 - **feature `feature/multi-table`** = post269 + ca362ed (AGENTS.md -> pipeline.md: the code /
-  test gotchas moved verbatim) + this hand-off. Suites on ca362ed: `.venv` 3187 / `.venv-d1`
+  test gotchas moved verbatim) + the hand-off + the workflow tools (status.sh, live_since.py,
+  oauth_login.sh, ship.sh's no-redeploy + "Deployed:" line, the pre-push suites guard, the
+  `pgrep -f` / `pkill -f` PreToolUse guard). Suites on ca362ed: `.venv` 3187 / `.venv-d1`
   2772, frontend 325, ruff clean. No wip branches.
-- **First check after a reset:** `~/bootstrap`, then the OAuth login (Claude starts it IN
-  THE BACKGROUND, Soham pastes back the `localhost:8020` URL), then remove the skills the
-  login's aitools auto-install adds (recipe "After a container reset"). `git fetch`.
+- **First check after a reset:** `~/bootstrap`, then `tools/check/oauth_login.sh start`
+  (Soham opens the URL, pastes back the `localhost:8020` one, `... finish '<url>'`), then
+  `tools/check/status.sh` (what each App runs and since when, branches, CI). Every session:
+  status.sh before saying what runs where.
   `npx` is missing here: `node node_modules/typescript/bin/tsc -b` /
   `node node_modules/vitest/vitest.mjs run` (verify.sh does it right).
 - **Pair check = pairs 1-20** (pair_19 / pair_20 = the unified agent's two Feedback pairs,
@@ -81,6 +86,10 @@ Each: what - my recommendation - age. Older than two weeks: re-ask or drop (Soha
 
 **Open, in order:**
 -23. **Tell Arjun `main` = post269** (his ask) - Soham, by message (drafted 2026-12-22).
+-24. **Workflow review leftovers (2026-12-22):** (3) a PostToolUse hook warning on client
+   terms in tool output (needs the leak gate's denylist copied to /tmp at bootstrap) and
+   (6) message drafts kept in the state folder, listed by /handoff - Soham's call. And:
+   who redeploys every App each morning ~08:40 UTC (`apps list-deployments`) - ask Soham.
 -22. **STTM only, open asks (2026-12-21):** (a) the Nikshit message with only GOLD_STTM_SHAPE
    §10's OPEN items (SCD2 / SK mechanics, MERGE keys, default join type, a blank SCD2 cell,
    the 2,075 `No mapping` rows, structured criteria) - Soham sends; (c) BSA: the BSL
@@ -264,19 +273,18 @@ The manual recipe stays here for when it fails.
 - **Venvs** via uv (pip's isolated pyspark build failed 2026-10-23): `scripts/dev_bootstrap.sh`
   builds both (`.venv` = `dev,ui,live,databricks,deck`; `.venv-d1` = `dev,databricks` with
   `-c constraints/acfc_d1.txt`) - re-run it rather than installing by hand.
-- **The OAuth login re-installs Databricks skills** (2026-12-22): `databricks auth login`
-  runs `aitools` auto-install, which added 18 `databricks-*` skills to `~/.claude/skills`
-  (their descriptions ride on every request). After the login: `databricks aitools
-  auto-install disable`, then delete the skill dirs whose mtime is the login's minute (keep
-  the bootstrap's 14 and the template's). HOME is wiped, so this recurs after every reset
-  until the coding App's setup disables it (fold into D12).
-- **OAuth:** the login's `localhost:8020` callback listens IN the container, so CLAUDE
-  starts the login with Bash `run_in_background` - never hand Soham a command to type
-  with `!` (it blocks, and a `<host>` placeholder pasted into a shell is a redirect: it
-  failed that way 2026-12-07 and 2026-12-08). `scripts/dev_bootstrap.sh` prints the
-  command with the DEFAULT profile's host filled in (`mkdir -p /tmp/cgs` first). Soham
-  opens the printed URL and pastes back the `localhost:8020/?code=…` URL; Claude `curl`s
-  it inside the container. A code only works for the login that issued it.
+- **The OAuth login installs Databricks skills** unless `aitools` auto-install is off
+  (2026-12-22: 18 `databricks-*` skills, their descriptions on every request).
+  `scripts/dev_bootstrap.sh` turns it off BEFORE the login (the setting is in HOME, so
+  every reset). If it says it failed: after the login, delete the skill dirs whose mtime
+  is the login's minute (keep the bootstrap's 14 and the template's).
+- **OAuth:** the login's `localhost:8020` callback listens IN the container. Claude runs
+  `tools/check/oauth_login.sh start` (detached; host from the DEFAULT profile - a typed
+  `<host>` placeholder is a redirect, 2026-12-07 / -08) and gives Soham the URL it
+  prints - never a command to type with `!`. Soham pastes back the `localhost:8020/?code=…`
+  URL; Claude runs `tools/check/oauth_login.sh finish '<url>'` (delivers it, waits, checks
+  `current-user me`). A code only works for the login that issued it: after a failed
+  finish, `start` again. `oauth_login.sh check` = is the profile usable.
 - **Git push:** `gh auth setup-git` (git then uses the `gh` login).
 - **Browser checks:** Chromium in `/tmp/pw` + libs in `/tmp/pwlibs`, run with
   `LD_LIBRARY_PATH=/tmp/pwlibs/usr/lib/x86_64-linux-gnu:/tmp/pwlibs/lib/x86_64-linux-gnu:/tmp/pwlibs/usr/lib/x86_64-linux-gnu/nss

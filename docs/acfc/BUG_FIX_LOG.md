@@ -29,6 +29,45 @@ number.
 
 ---
 
+## tools (no version) — 2026-12-22: an unrecorded deploy, chained pushes, self-matching waits (the history's workflow review)
+
+- **Symptom:** (a) staging ran post269 from 2026-12-21 20:02 UTC with every record saying
+  "not yet"; this session's own /handoff then wrote 2026-12-22 08:39 (the daily redeploy
+  `apps get` shows). (b) Three pushes with suites unread (post201 PENDING, 6ff1b33 with a
+  real failure). (c) Three `pgrep -f` / `pkill -f` waits / kills that matched their own
+  shell (an exit 144, two hangs). (d) Every reset: the OAuth login by hand (a `<host>`
+  placeholder broke it twice) and, since 2026-12-22, 18 auto-installed skills.
+- **Root cause:** (a) `ship.sh` printed no record line and redeployed an App already on
+  the target commit; nothing read `apps list-deployments`, and every App is redeployed
+  each morning ~08:40 UTC (2026-12-16..22), so `apps get`'s time is that restart. (b) the
+  rule lived only in AGENTS.md (proposed as a hook 2026-11-09, not built). (c) `-f`
+  matches the full command line. (d) manual recipe steps.
+- **Change:** `tools/check/status.sh` (new: each App's commit, first-live time, health;
+  branches; CI); `tools/check/live_since.py` (new: first deploy of the running commit);
+  `tools/check/ship.sh` (no redeploy of the commit already running - health + smoke only;
+  ends with the `Deployed:` line); `scripts/git-hooks/pre-push` (the suites guard, on
+  under `CODEGEN_SUITES_GUARD=1`); `scripts/dev_bootstrap.sh` (sets that var in the hook
+  wrapper; `databricks aitools auto-install disable` before the login; the OAuth TODO
+  names the script); `tools/check/oauth_login.sh` (new: start / finish / check);
+  `.claude/hooks/self_match_guard.py` + `.claude/settings.json` PreToolUse (blocks a Bash
+  call running `pgrep -f` / `pkill -f`).
+- **Reach:** this container's workflow only - no `src/`, no App, no generated output (pair
+  check not run: no output path). The guard only acts where the bootstrap's wrapper runs;
+  CI's version-guard job and the tests run the hook without it.
+- **Side effects:** a push that changes tools / tests / config needs a fresh `verify.sh`
+  run for its tree (that is the point); a docs commit on top of a verified one passes.
+- **Unchanged:** the version / marker / dist / deploy-stamp checks of the pre-push hook;
+  ship.sh's retry and restore; `--no-verify` still skips every hook (emergency only).
+- **Tests:** `tests/test_pre_push_hook.py` +5 (no summary / verified tree + docs on top /
+  tree changed after verify / a failed run / docs-only) - the 3 refusal tests fail with
+  only the hook reverted; `tests/test_live_since.py` (2); `tests/test_self_match_guard.py`
+  (16). `status.sh` and `oauth_login.sh start` / `check` / `finish` refusals run by hand
+  against the workspace; ship.sh's skip path not run (no deploy this session).
+- **Verified:** see the push's verify.sh summary (CHANGELOG / RESTART).
+- **Revert:** `git revert` the tools commit; re-run `scripts/dev_bootstrap.sh` (rewrites
+  the hook wrapper).
+- **Deployed:** n/a (tools).
+
 ## 0.5.8.post260 — FLAKE_LOG F1 (found 2026-12-16 in CI): d1 "No module named 'databricks'"
 
 - **Symptom:** d1 CI (2 of 40 runs, both on worker gw0):
@@ -65,7 +104,7 @@ number.
   ONLY the old `_srcpath.py` restored (run), passes with the fix.
 - **Verified:** suites `.venv` 3152 / `.venv-d1` 2743 (13 min serial), ruff clean (0.17.0 + 0.17.7); pair check not run (no output path).
 - **Revert:** `git revert` the post260 code commit.
-- **Deployed:** staging 25e8d89 (`main`) 2026-12-22 08:39 UTC (with post258-269; health post269); dev not yet (stopped).
+- **Deployed:** staging 25e8d89 (`main`) 2026-12-21 20:02 UTC (with post258-269; health post269); dev not yet (stopped).
 
 ## 0.5.8.post259 — found 2026-12-16 (profiling the suite): the xdist groups never grouped
 
@@ -116,7 +155,7 @@ number.
 - **Verified:** suites `.venv` 3150 / `.venv-d1` 2741, frontend 319, ruff clean in
   0.17.0 / 0.17.6 / 0.17.7.
 - **Revert:** `git revert` the post258 code commit.
-- **Deployed:** staging 25e8d89 (`main`) 2026-12-22 08:39 UTC (with post258-269; health post269); dev not yet (stopped).
+- **Deployed:** staging 25e8d89 (`main`) 2026-12-21 20:02 UTC (with post258-269; health post269); dev not yet (stopped).
 
 ## tools (no version) — 2026-12-15: a failed staging deploy left staging DOWN (no retry, no restore)
 

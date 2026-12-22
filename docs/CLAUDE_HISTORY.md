@@ -6905,7 +6905,14 @@ IIG's "insert SQL" (retired post194) -> "review copy"; the history range §[H2]�
   that survive). Soham: "go for it" on 1, 2, 4, 5 - built (BUG_FIX_LOG "tools (no version)
   — 2026-12-22"); 3 (needs the denylist copied locally at bootstrap) and 6 (where drafts
   live) open. Found on the way: every App is redeployed each morning ~08:40 UTC (same
-  commit; staging and the unified agent, 2026-12-16..22) - who schedules it is not known.
+  commit; staging and the unified agent, 2026-12-16..22) - Soham's own (he: "me").
+- **Items 3 + 6 (Soham: "sure"):** the client-term hook and `drafts.py` built. Copying the
+  volume's denylist showed the tracked-scrub test fails with it: 72 hits of 16 terms in 24
+  old tracked files under config/ + docs/acfc/ (ledger rebuilt last 2026-10-19 on a
+  smaller list; every container since the resets ran the check without the list; CI
+  never has it). Today's 879 added lines: 0 hits. Left for Soham (RESTART -25). The
+  stored Arjun draft says "since last night" - the chat draft's "since this morning" was
+  wrong (staging went live 2026-12-21 20:02 UTC).
 
 ## Retired RESTART.md block (2026-12-22)
 

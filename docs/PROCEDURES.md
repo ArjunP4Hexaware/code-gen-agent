@@ -9,6 +9,14 @@ Moved verbatim from `AGENTS.md` on 2026-11-10 (they load only when needed). The 
   without): a push to a deploy branch that changes anything but `docs/` / `*.md` needs
   `$VERIFY_DIR/summary.txt` (default /tmp/t/verify) for a commit with the same non-doc
   tree and both suites at `(exit 0)`. A docs commit on top of a verified one passes.
+- **Client text in a command's output:** `.claude/hooks/client_term_warn.py` (PostToolUse,
+  Bash) warns when an output holds a term of the leak gate's static denylist - the copy
+  `tools/check/oauth_login.sh finish` / `denylist` puts in /tmp/cgs (mode 600); no copy =
+  silent. The warning gives counts and line numbers only. Then: nothing from that output
+  goes on, and the diagnostic is re-run through `mask.py`.
+- **Message drafts** for Soham (tester / colleague messages): `tools/check/drafts.py add
+  <slug> <file>` (Workspace `codegen-state/notes/drafts/`, never git), `list` / `show` /
+  `sent`; /handoff lists the unsent ones with their age.
 - **Before a deploy, what runs:** `tools/check/status.sh` (each App's commit, when it first
   went live - `apps get` shows the daily ~08:40 UTC redeploy instead -, health, branches, CI).
   `ship.sh` does not redeploy an App already on the target commit (health + smoke only) and

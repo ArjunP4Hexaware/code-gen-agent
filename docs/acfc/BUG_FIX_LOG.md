@@ -67,6 +67,14 @@ number.
 - **Revert:** `git revert` the tools commit; re-run `scripts/dev_bootstrap.sh` (rewrites
   the hook wrapper).
 - **Deployed:** n/a (tools).
+- **Then (same day, Soham: "sure"):** items 3 and 6 - `.claude/hooks/client_term_warn.py`
+  (PostToolUse on Bash; the static denylist copied to /tmp/cgs by `oauth_login.sh
+  finish` / `denylist`; counts and line numbers only, never a term) and
+  `tools/check/drafts.py` (drafts in the Workspace state folder; /handoff step 4c0).
+  Found on the way: the scrub ledger is behind the volume's list (RESTART -25: 72 hits in
+  old tracked files, 0 in today's additions) - not rebaselined (Soham's call). Tests:
+  `tests/test_client_term_warn.py` (2), `tests/test_drafts_tool.py` (2); `drafts.py`
+  add / list / show / sent run live once.
 
 ## 0.5.8.post260 — FLAKE_LOG F1 (found 2026-12-16 in CI): d1 "No module named 'databricks'"
 

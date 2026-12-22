@@ -86,10 +86,21 @@ Each: what - my recommendation - age. Older than two weeks: re-ask or drop (Soha
 
 **Open, in order:**
 -23. **Tell Arjun `main` = post269** (his ask) - Soham, by message (drafted 2026-12-22).
--24. **Workflow review leftovers (2026-12-22):** (3) a PostToolUse hook warning on client
-   terms in tool output (needs the leak gate's denylist copied to /tmp at bootstrap) and
-   (6) message drafts kept in the state folder, listed by /handoff - Soham's call. And:
-   who redeploys every App each morning ~08:40 UTC (`apps list-deployments`) - ask Soham.
+-25. **The scrub ledger is behind the volume's denylist (found 2026-12-22):** with the
+   state volume's static list (63 lines; `oauth_login.sh denylist` copies it to /tmp)
+   `tests/test_tracked_scrub.py` finds 72 NEW hits of 16 terms in 24 tracked files under
+   `config/` + `docs/acfc/` (most in `docs/acfc/review/` and old report files; 2 in
+   BUG_FIX_LOG, 3 in config.yaml) - the ledger was last rebuilt 2026-10-19 on a smaller
+   list, and no container since the resets had the list, so the check ran without it
+   (CI never has it). Today's added lines: 0 hits. Soham's call: (a) triage - remove or
+   alias what is client text, then `scrub_check.py --rebaseline` for the rest; or (b)
+   rebaseline as is. Until then `CODEGEN_LEAKGATE_DENYLIST` stays UNSET for the suites
+   (set, every push is refused) - the hook below uses the copy anyway.
+-24. **Workflow review (2026-12-22): 1, 2, 3, 4, 5, 6 built.** (3) =
+   `.claude/hooks/client_term_warn.py` (PostToolUse, Bash: a denylist term in the output
+   -> a warning naming only counts / line numbers); (6) = `tools/check/drafts.py`
+   (Workspace `codegen-state/notes/drafts/`, /handoff lists them). The daily ~08:40 UTC
+   redeploy of every App is Soham's (2026-12-22: "me").
 -22. **STTM only, open asks (2026-12-21):** (a) the Nikshit message with only GOLD_STTM_SHAPE
    §10's OPEN items (SCD2 / SK mechanics, MERGE keys, default join type, a blank SCD2 cell,
    the 2,075 `No mapping` rows, structured criteria) - Soham sends; (c) BSA: the BSL

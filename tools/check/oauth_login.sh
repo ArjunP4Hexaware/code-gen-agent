@@ -9,6 +9,8 @@
 #   tools/check/oauth_login.sh finish '<url>'   delivers http://localhost:8020/?code=...,
 #                                               waits for the profile, checks current-user
 #   tools/check/oauth_login.sh check            is the profile usable?
+#   tools/check/oauth_login.sh denylist         (re)copy the leak gate's static denylist
+#                                               from the state volume (finish does it too)
 #
 # Profile: CODEGEN_OAUTH_PROFILE (default codegen-oaut) in CODEGEN_OAUTH_CFG (default
 # /tmp/cgs/oauth.cfg) - the same as ship.sh / status.sh. A code works only for the login
@@ -26,6 +28,18 @@ check() {
   else
     echo "OAuth profile $PROFILE: not usable - run: $0 start"; return 1
   fi
+}
+
+# The leak gate's static denylist for .claude/hooks/client_term_warn.py (2026-12-22): to
+# /tmp only (mode 600), never the repo; terms counted, never printed.
+DENY_SRC="${CODEGEN_DENYLIST_SRC:-dbfs:/Volumes/d1_dlk/codegen/state/leakgate/denylist_local.txt}"
+DENY_DST="${CODEGEN_LEAKGATE_DENYLIST:-/tmp/cgs/denylist_local.txt}"
+denylist() {
+  ( umask 077
+    DATABRICKS_CONFIG_FILE="$CFG" databricks fs cp "$DENY_SRC" "$DENY_DST" --overwrite \
+      -p "$PROFILE" >/dev/null 2>&1 ) \
+    || { echo "denylist: not copied (no access to the state volume?) - the hook stays silent"; return 1; }
+  echo "denylist: $(grep -c -v -E '^[[:space:]]*(#|$)' "$DENY_DST") term line(s) -> $DENY_DST"
 }
 
 case "${1:-}" in
@@ -62,8 +76,9 @@ case "${1:-}" in
     done
     grep -q 'successfully saved' "$LOG" || { echo "the login did not save the profile - see $LOG"; exit 1; }
     rm -f "$PID"
-    check
+    check && denylist
     ;;
   check) check ;;
-  *) sed -n '2,15p' "$0"; exit 2 ;;
+  denylist) denylist ;;
+  *) sed -n '2,17p' "$0"; exit 2 ;;
 esac

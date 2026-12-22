@@ -68,21 +68,34 @@ LEDGER_ROOTS = ("config", "docs/acfc")
 class HashedWord:
     """A pattern for a client word that must not be SPELLED in this tracked file
     (2026-12-22): a generic ``candidate`` regex finds words, a match counts only when the
-    sha256 of its casefolded ``group(1)`` is one of ``digests``. Offers the two calls the
-    scanners make - ``search(text)`` and ``sub(fn, text)``."""
+    sha256 of its casefolded ``group(1)`` is one of ``digests``. A drop-in for the
+    ``re.Pattern`` calls the scanners make (``search``, ``finditer``, ``findall``,
+    ``sub`` with a function or a replacement string) - tools/iig_diff.py counts and masks
+    through every GENERIC_PATTERNS entry."""
 
     def __init__(self, candidate: str, *digests: str):
         self._rx = re.compile(candidate)
         self._digests = frozenset(digests)
+        self.pattern = self._rx.pattern
 
     def _hit(self, m: re.Match[str]) -> bool:
         return hashlib.sha256(m.group(1).casefold().encode("utf-8")).hexdigest() in self._digests
 
-    def search(self, text: str) -> re.Match[str] | None:
-        return next((m for m in self._rx.finditer(text) if self._hit(m)), None)
+    def finditer(self, text: str):
+        return (m for m in self._rx.finditer(text) if self._hit(m))
 
-    def sub(self, fn, text: str) -> str:
-        return self._rx.sub(lambda m: fn(m) if self._hit(m) else m.group(0), text)
+    def findall(self, text: str) -> list[str]:
+        return [m.group(1) for m in self.finditer(text)]
+
+    def search(self, text: str) -> re.Match[str] | None:
+        return next(self.finditer(text), None)
+
+    def sub(self, repl, text: str) -> str:
+        def one(m: re.Match[str]) -> str:
+            if not self._hit(m):
+                return m.group(0)
+            return repl(m) if callable(repl) else m.expand(repl)
+        return self._rx.sub(one, text)
 
 
 GENERIC_PATTERNS: list[tuple[str, re.Pattern[str] | HashedWord]] = [

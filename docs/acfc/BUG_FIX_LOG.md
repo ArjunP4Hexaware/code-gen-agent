@@ -89,6 +89,27 @@ number.
   the index on the state root. Tests: `tests/test_iig_index_state.py` (2); the scrub
   tests pass WITH and WITHOUT the list. Unchanged: git history (no rewrite). Revert: `git
   revert` the commit (the state copies stay).
+- **Then (Soham: "fix stuff", same day) - the rest of the repo (RESTART -26):** root
+  cause: the scrub test's roots are `config/` + `docs/acfc/` only, so terms elsewhere were
+  never counted. Change (700ee82): `tools/check/alias_terms.py` (new: a same-shape random
+  stand-in per chosen denylist line - letters for letters, digits for digits, the rest and
+  a file extension kept, case kept per character; counts only); 6 prose docs aliased (29);
+  the company name -> "ACFC" as a standalone word in the 2 skills, AGENTS.md, README,
+  DESIGN.md and the deck script (resource names kept: a spreadsheet file name, a schema -
+  9 hits in 3 docs); `scripts/scrub_check.py` / `scrub_reference.py`: the email-domain
+  and client-name rules match by sha256 of the word (`HashedWord`) instead of spelling it;
+  `scripts/iig_scorecard.py :: DEFAULT_ALIASES` loses the client feed-name pair (pass it
+  with `--alias`); `tests/test_derivations.py`'s short_token input synthetic;
+  `.gitignore` ignores the root dashboard export by shape. Reach: no `src/`, no output.
+  Side effect: a hash of a single word can be guessed with a word list - better than the
+  word, not a secret. Left: `app.yaml` (25, functional - decision owed), 12 test files
+  (136) + 2 fixture contracts (8): byte-pinned, a per-test pass on Soham's word. Tests:
+  `tests/test_alias_terms.py` (3); the scrub, scorecard and derivations tests pass; the
+  added lines hold 0 hook terms. Unchanged: git history. Revert: `git revert 700ee82` (with d24b5c7).
+  Found by verify.sh on the committed tree, before the push: `HashedWord` offered only
+  `search` / `sub(fn)`, while `tools/iig_diff.py` calls `finditer` and `sub(str)` on every
+  GENERIC_PATTERNS entry - 21 tests failed in each venv. d24b5c7 makes it a full
+  drop-in; `tests/test_scrub_hashed_word.py` (2, fail with only that fix reverted).
 
 ## 0.5.8.post260 — FLAKE_LOG F1 (found 2026-12-16 in CI): d1 "No module named 'databricks'"
 

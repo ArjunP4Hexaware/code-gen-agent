@@ -86,14 +86,11 @@ Each: what - my recommendation - age. Older than two weeks: re-ask or drop (Soha
 
 **Open, in order:**
 -23. **Tell Arjun `main` = post269** (his ask) - Soham, by message (drafted 2026-12-22).
--26. **The rest of the repo vs the static denylist (found 2026-12-22):** the scrub test
-   covers only `config/` + `docs/acfc/` (now clean of non-public terms). Elsewhere 33
-   tracked files hold 22 of the list's 51 non-public terms: tests 12, docs/ (outside
-   acfc) 8, the root 4, scripts 4, fixtures 2, .claude 2, codegen-outputs 1 (counts from
-   `git grep` per term, the hook's copy of the list). The scrub also counts an overlapping
-   match once (a non-public identifier holding a public term hid behind it). Next, on
-   Soham's word: widen the triage (tests / fixtures are byte-pinned - an alias is a
-   deliberate snapshot change), then maybe widen the scrub test's roots.
+-26. **The rest of the repo vs the static denylist:** prose, skills, README, AGENTS.md
+   and the scrub tools done 2026-12-22 (700ee82 + d24b5c7). Left: `app.yaml` (25 hits, functional -
+   decision owed), 12 test files (136) + 2 fixture contracts (8), byte-pinned - alias them
+   test by test (`tools/check/alias_terms.py`, a deliberate snapshot change), then widen
+   the scrub test's roots? Soham's call. 9 hits in 3 docs are resource names, kept.
 -25. **DONE 2026-12-22 (Soham: "Triage"): the scrub ledger caught up with the volume's
    denylist.** Of 72 new hits in 24 tracked files: 11 files deleted (the 10-08 review
    deliverables, the retired insert SQL, a stray table-creation .txt), the two pair-group

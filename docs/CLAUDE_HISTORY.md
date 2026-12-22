@@ -6922,6 +6922,16 @@ IIG's "insert SQL" (retired post194) -> "review copy"; the history range ยง[H2]โ
   A third term in the aliased doc hid behind an overlapping public one (the scrub counts
   one match); found by the hook-style scan, aliased. Outside the scrub's roots: 33 tracked
   files with 22 non-public terms - RESTART -26, Soham's call.
+- **The rest of the repo (Soham: "fix stuff"):** RESTART -26 done for prose / tools
+  (700ee82, BUG_FIX_LOG tools 2026-12-22). A first blanket alias of tests + fixtures broke
+  12 tests (extensions randomised, names derived from others) - reverted with `git
+  checkout`; the tool now keeps extensions, and tests / fixtures wait for a per-test pass.
+  A first company-name pass also changed resource names - redone on standalone words.
+  The hook fired once on this session's own grep of a script line (a feed-name alias);
+  re-run masked, nothing went on. Slip: the new scrub matcher was tested only through
+  the scrub tools, not iig_diff's use of the same list - verify.sh caught 21 failures
+  before the push (d24b5c7). A stand-in for a library type gets every call its callers
+  make (grep the callers first).
 
 ## Retired RESTART.md block (2026-12-22)
 

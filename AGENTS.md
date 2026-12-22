@@ -64,10 +64,8 @@ as the Databricks App `codegen-agent` and through the container harness (`docs/R
 - **Never invent IDs.** PIPELINE_ID, PARENT_PIPELINE_ID, GROUP_ID and the other
   framework-assigned IDs (`always_blank` columns; the run's `_LOG.md` lists them) are
   assigned by the client's framework or by client instruction — the agent leaves them
-  blank. The one exception (Soham, 2026-11-04, post166): under `placeholder_pipeline_ids`
-  the IIG WORKBOOK shows placeholder PIPELINE_IDs that only show the flow (grand master 0
-  with a blank parent - NULL, Soham's decision, not 0 - master 1, children on, parent =
-  their master), flagged `iig_placeholder_id`; no other artefact carries them. Connection
+  blank. The one exception (Soham, 2026-11-04, post166): flagged placeholder PIPELINE_IDs
+  in the IIG WORKBOOK only, under `placeholder_pipeline_ids` (pipeline.md). Connection
   IDs come from the environment profile, never guessed. A `SYN_` template is never
   written.
 - **The agent never creates tables, never runs jobs, never writes back** beyond the
@@ -240,20 +238,9 @@ as the Databricks App `codegen-agent` and through the container harness (`docs/R
   the hotspots they rank, every finding verified before it is believed.
 - **`.venv-d1`** mirrors ACFC's D1 environment: Python 3.12, `-e ".[dev,databricks]"`, no
   `ui` extra, pinned by `constraints/acfc_d1.txt` (pydantic 2.8.2 / openpyxl 3.1.2 / ruff
-  0.17.0 …; `docs/acfc/ENVIRONMENT_ACFC.md` §0). `model_*` pydantic fields need
-  `protected_namespaces=()`; byte-pinned xlsx fixtures compare cell by cell when openpyxl
-  ≠ 3.1.5; fastapi-only tests `importorskip`; a `ui/backend` module the runner (`demo.py`)
-  imports never imports fastapi - routes go in `main.py`. openpyxl 3.1.2 keeps a
-  `load_workbook(path)` file open — read workbooks on the generate path from bytes. Never
-  `copy.deepcopy` an openpyxl workbook: it empties the style lists (`cell.font` ->
-  IndexError) - copy by pickle.
-- **The test suite blocks every live model call** (`tests/conftest.py` sets
-  `CODEGEN_BLOCK_LIVE_MODEL`; `CODEGEN_ALLOW_LIVE_TESTS=1` opts in) and runs WITHOUT the
-  ACFC overlay (`CODEGEN_SKIP_ENV_OVERLAY=1`) on its own synthetic D1 profile
-  (`tests/environment_profiles/d1.yaml`). A test that wants the overlay passes
-  `overlays=[…]`.
-- **`tests/test_remote_run_e2e.py`** is the only run test on remote storage roles —
-  extend it when touching the run path. Nothing may assume a run lives under REPO_ROOT.
+  0.17.0 …; `docs/acfc/ENVIRONMENT_ACFC.md` §0); its code gotchas are in pipeline.md. A
+  `ui/backend` module the runner (`demo.py`) imports never imports fastapi - routes go in
+  `main.py`.
 - **Client-facing text names no person** (Soham, 2026-10-29): the App, generated files
   and the shared spreadsheet never say whose estimate / ask a thing was ("a conservative
   estimate", not "<name>'s"); the spreadsheet is in Soham's voice ("I", never "Soham").
@@ -288,9 +275,10 @@ as the Databricks App `codegen-agent` and through the container harness (`docs/R
 
 ## Setup / run / test
 
+The venvs (`.venv` = `dev,ui,live,databricks,deck`; `.venv-d1` as above) are built by
+`scripts/dev_bootstrap.sh` - re-run it rather than installing by hand.
+
 ```bash
-uv venv --python 3.12 .venv && uv pip install --python .venv/bin/python -e ".[dev,ui,live,databricks]"
-uv venv --python 3.12 .venv-d1 && uv pip install --python .venv-d1/bin/python -e ".[dev,databricks]" -c constraints/acfc_d1.txt
 .venv/bin/python -m pytest -q             # no Spark, no network
 .venv/bin/ruff check src/ tests/
 
@@ -300,7 +288,7 @@ PYTHONUTF8=1 .venv/bin/python -m codegen.cli generate --feed <id> --output-mode 
     --profile acfc_prx --iig-template iig_v2 --skip-tests --dry-run …
 ```
 
-Python ≥ 3.10 is supported (`requires-python`); the venvs above use 3.12. `contracts.pairs`
+Python ≥ 3.10 is supported (`requires-python`); the venvs use 3.12. `contracts.pairs`
 is `[]`, so `generate-all` refuses loudly — generate with explicit inputs or the harness.
 Running the *generated* Spark tests (no `--skip-tests`) needs Java 17 (`JAVA_HOME`) and
 `PYSPARK_PYTHON` → the venv interpreter.

@@ -33,7 +33,6 @@ as-is; listed so the purge decision covers them.
 | --- | --- | --- | --- |
 | `app.yaml` | email_address + workspace_user_path | 8 | the four ACFC storage roots (6f14a2d, committed on explicit instruction) — the App needs them; a purge would have to move them to App env |
 | `.claude/skills/spiral-breaker/evals/baseline.json` | email_address | 3 | git author lines captured in an eval baseline |
-| `docs/acfc/iig_goldens/01_pair_group_index.csv` | harvested_raw_value (6-digit prod GROUP_IDs) | 4 | pair → GROUP_ID index (0080c94, ACFC) |
 | `tools/build_goldens.py` | harvested_raw_value (6-digit prod GROUP_IDs) | 2 | `PAIR_GROUPS` (860a798, D1) |
 | `codegen-outputs/iig_validation/round2/routing_observed.md` | harvested_raw_value (6-digit prod GROUP_IDs) | 2 | round 2 notes (0b0e080, D1) |
 
@@ -69,21 +68,11 @@ class (a deny-listed SD document title phrase). Files and counts only:
 | --- | --- |
 | `config/config.yaml` | 1 |
 | `config/overlays/acfc_env.yaml` | 1 |
-| `docs/acfc/IIG_SCORECARD_2026-10-07.md` | 1 |
-| `docs/acfc/METADATA_DB_SEMANTICS.md` | 1 |
-| `docs/acfc/metadata_inserts.sql` | 1 |
-| `docs/acfc/review/ADDITION %287%29.md` | 1 |
-| `docs/acfc/review/config_inserts %287%29.xlsx` | 16 |
-| `docs/acfc/review/config_rows %2810%29.xlsx` | 18 |
-| `docs/acfc/review/metadata_inserts %281%29.sql` | 1 |
-| `docs/acfc/review/sd_community_demographic_risk_IIG.xlsx` | 11 |
-| `docs/acfc/review/sd_community_demographic_risk_IIG_REVIEW.xlsx` | 11 |
-| `docs/acfc/sd_community_demographic_risk_standard_table_creation %287%29.txt` | 1 |
+| `docs/acfc/IIG_SCORECARD_2026-10-07.md` | 0 (aliased 2026-12-22) |
+| `docs/acfc/METADATA_DB_SEMANTICS.md` | 0 (aliased 2026-12-22) |
 
-The other 4: `harvested_raw_value` in `docs/acfc/iig_goldens/01_pair_group_index.csv`
-(already in the table above). Scrubbing these is a backlog item; until then they are
-baselined below. Paths in this section are written with `(` / `)` as `%28` / `%29`: a
-copy-suffixed document name is itself a scrub pattern, and the ledger adds no hit.
+**2026-12-22 triage (Soham: "Triage"):** the `docs/acfc/review/` deliverables, the retired `docs/acfc/metadata_inserts.sql` and the stray table-creation `.txt` were DELETED from the tree (still in git history); the two pair-group index `.csv` files MOVED to the state volume + the Workspace state copy (`iig_goldens/`, byte-checked; `tools/iig_keys.yaml` `state:` entries); two prose terms aliased `<client-term>`; the root `IIG test cells.xlsx` untracked. The rest are terms the tracked `src/` / `config/` / `tools/check/` already spell, rebaselined. History is unchanged (a rewrite is a force-push - not done).
+
 
 ## Known-hit baseline (2026-10-15)
 
@@ -101,22 +90,32 @@ writes. This file itself is not scanned (it holds only hashes).
 <!-- known-hit baseline: begin -->
 ```
 config/config.yaml	document_title_phrase	aa5ba889e06d6ba11931bc8aefd6ce5582456803046c1de93a7e01ebfeb6845f	1
+config/config.yaml	local_denylist	42a50435b61a9db456faf324eb28831a590d62f2a499ebb629dfbdb238a78e26	1
+config/config.yaml	local_denylist	d49cebb68e022339520468af9654645f06c2016e0059b3bdaf935e8b8c3ea563	1
+config/config.yaml	local_denylist	e6fad0c139e1680d2749daf9ccf58e605350064ee29a407d071af27988fb75af	1
 config/overlays/acfc_env.yaml	document_title_phrase	754350e1cd2f1b5159f33de64a1e85a597cbfb81f6d9783a59011c66273a537c	1
+config/overlays/acfc_env.yaml	local_denylist	42a50435b61a9db456faf324eb28831a590d62f2a499ebb629dfbdb238a78e26	1
+config/overlays/acfc_env.yaml	local_denylist	754350e1cd2f1b5159f33de64a1e85a597cbfb81f6d9783a59011c66273a537c	1
+docs/acfc/BUG_FIX_LOG.md	local_denylist	d49cebb68e022339520468af9654645f06c2016e0059b3bdaf935e8b8c3ea563	1
+docs/acfc/BUG_FIX_LOG.md	local_denylist	e6fad0c139e1680d2749daf9ccf58e605350064ee29a407d071af27988fb75af	1
+docs/acfc/EDH_E2E_EXTRACTION_REPORT.md	local_denylist	42a50435b61a9db456faf324eb28831a590d62f2a499ebb629dfbdb238a78e26	1
+docs/acfc/EDH_E2E_READER_RUN.md	local_denylist	42a50435b61a9db456faf324eb28831a590d62f2a499ebb629dfbdb238a78e26	1
+docs/acfc/FRIDAY_2026-10-09.md	local_denylist	42a50435b61a9db456faf324eb28831a590d62f2a499ebb629dfbdb238a78e26	1
+docs/acfc/FRIDAY_2026-10-09.md	local_denylist	dc023b861330468461d465b2474e7ba41c262edd8aa4c1cb990f3faf2833897c	1
+docs/acfc/FRIDAY_2026-10-09.md	local_denylist	e6fad0c139e1680d2749daf9ccf58e605350064ee29a407d071af27988fb75af	1
+docs/acfc/HEDIS_CONSUMPTION_STTM_SHAPE.md	local_denylist	42a50435b61a9db456faf324eb28831a590d62f2a499ebb629dfbdb238a78e26	1
 docs/acfc/IIG_SCORECARD_2026-10-07.md	document_title_phrase	754350e1cd2f1b5159f33de64a1e85a597cbfb81f6d9783a59011c66273a537c	1
-docs/acfc/METADATA_DB_SEMANTICS.md	document_title_phrase	754350e1cd2f1b5159f33de64a1e85a597cbfb81f6d9783a59011c66273a537c	1
-docs/acfc/iig_goldens/01_pair_group_index.csv	harvested_raw_value	1a2f059d2b983cf6149403857bd7e70d05e2d4e24fdc9e6bc298458779e53a93	1
-docs/acfc/iig_goldens/01_pair_group_index.csv	harvested_raw_value	74e6a6aa3db53c4a94f99138b1b7416546452f6a6c061251c97bb0114b62f6d6	1
-docs/acfc/iig_goldens/01_pair_group_index.csv	harvested_raw_value	763c6b4d710a6120c44064018b9bdbfbd4e0db1937f9651cac2bc9e4d54a0ae1	1
-docs/acfc/iig_goldens/01_pair_group_index.csv	harvested_raw_value	9c831775ac11b8d67ae05d68bb272ef493dde8ce7f5cad3293549e693ac85bd3	1
-docs/acfc/metadata_inserts.sql	document_title_phrase	aa5ba889e06d6ba11931bc8aefd6ce5582456803046c1de93a7e01ebfeb6845f	1
-docs/acfc/review/ADDITION %287%29.md	document_title_phrase	aa5ba889e06d6ba11931bc8aefd6ce5582456803046c1de93a7e01ebfeb6845f	1
-docs/acfc/review/config_inserts %287%29.xlsx	document_title_phrase	754350e1cd2f1b5159f33de64a1e85a597cbfb81f6d9783a59011c66273a537c	14
-docs/acfc/review/config_inserts %287%29.xlsx	document_title_phrase	aa5ba889e06d6ba11931bc8aefd6ce5582456803046c1de93a7e01ebfeb6845f	2
-docs/acfc/review/config_rows %2810%29.xlsx	document_title_phrase	754350e1cd2f1b5159f33de64a1e85a597cbfb81f6d9783a59011c66273a537c	16
-docs/acfc/review/config_rows %2810%29.xlsx	document_title_phrase	aa5ba889e06d6ba11931bc8aefd6ce5582456803046c1de93a7e01ebfeb6845f	2
-docs/acfc/review/metadata_inserts %281%29.sql	document_title_phrase	aa5ba889e06d6ba11931bc8aefd6ce5582456803046c1de93a7e01ebfeb6845f	1
-docs/acfc/review/sd_community_demographic_risk_IIG.xlsx	document_title_phrase	754350e1cd2f1b5159f33de64a1e85a597cbfb81f6d9783a59011c66273a537c	11
-docs/acfc/review/sd_community_demographic_risk_IIG_REVIEW.xlsx	document_title_phrase	754350e1cd2f1b5159f33de64a1e85a597cbfb81f6d9783a59011c66273a537c	11
-docs/acfc/sd_community_demographic_risk_standard_table_creation %287%29.txt	document_title_phrase	aa5ba889e06d6ba11931bc8aefd6ce5582456803046c1de93a7e01ebfeb6845f	1
+docs/acfc/IIG_SCORECARD_2026-10-07.md	local_denylist	42a50435b61a9db456faf324eb28831a590d62f2a499ebb629dfbdb238a78e26	1
+docs/acfc/IIG_SCORECARD_2026-10-07.md	local_denylist	754350e1cd2f1b5159f33de64a1e85a597cbfb81f6d9783a59011c66273a537c	1
+docs/acfc/MULTI_TABLE_DESIGN.md	local_denylist	42a50435b61a9db456faf324eb28831a590d62f2a499ebb629dfbdb238a78e26	1
+docs/acfc/MULTI_TABLE_DESIGN.md	local_denylist	dc023b861330468461d465b2474e7ba41c262edd8aa4c1cb990f3faf2833897c	1
+docs/acfc/MULTI_TABLE_DESIGN.md	local_denylist	e6fad0c139e1680d2749daf9ccf58e605350064ee29a407d071af27988fb75af	1
+docs/acfc/OVERNIGHT_2026-10-08.md	local_denylist	e6fad0c139e1680d2749daf9ccf58e605350064ee29a407d071af27988fb75af	1
+docs/acfc/rfc_capture/rfc_capture/goldens/pair_1/ACCUM_DDL.txt	local_denylist	d6f1b030f39b913f26d5329c0ed4963af04bb47f9822ca673fa06104878c6d31	1
+docs/acfc/rfc_capture/rfc_capture/goldens/pair_1/ACCUM_DDL.txt	local_denylist	dc023b861330468461d465b2474e7ba41c262edd8aa4c1cb990f3faf2833897c	1
+docs/acfc/rfc_capture/rfc_capture/goldens/pair_1/SCRUB_REPORT.md	local_denylist	d49cebb68e022339520468af9654645f06c2016e0059b3bdaf935e8b8c3ea563	1
+docs/acfc/rfc_capture/rfc_capture/goldens/pair_1/SCRUB_REPORT.md	local_denylist	d6f1b030f39b913f26d5329c0ed4963af04bb47f9822ca673fa06104878c6d31	1
+docs/acfc/rfc_capture/rfc_capture/goldens/pair_1/SCRUB_REPORT.md	local_denylist	dc023b861330468461d465b2474e7ba41c262edd8aa4c1cb990f3faf2833897c	1
+docs/acfc/rfc_capture/rfc_capture/goldens/pair_1/SCRUB_REPORT.md	local_denylist	e6fad0c139e1680d2749daf9ccf58e605350064ee29a407d071af27988fb75af	1
 ```
 <!-- known-hit baseline: end -->

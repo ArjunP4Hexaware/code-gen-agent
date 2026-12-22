@@ -199,3 +199,14 @@ docs/acfc/iig_goldens_round2/email_template_config_by_pipeline.csv
 # hit-lookup candidates (tools/hit_lookup.py, CODEGEN_HIT_CANDIDATES), if kept here
 /codegen-state/scrub_terms.txt
 /codegen-state/hit_candidates.txt
+
+# 2026-12-22 scrub triage (Soham): client-derived files out of git. The review deliverables
+# and the retired insert SQL were deleted; the pair-group index files live on the state
+# volume (iig_goldens/, tools/iig_keys.yaml state: entries) - a D1 checkout may place a copy
+# here; `IIG test cells.xlsx` stays local only (read in place).
+docs/acfc/review/
+docs/acfc/metadata_inserts.sql
+docs/acfc/*_standard_table_creation*.txt
+docs/acfc/iig_goldens/*.csv
+docs/acfc/iig_goldens_round2/*.csv
+/IIG test cells.xlsx

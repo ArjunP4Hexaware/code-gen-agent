@@ -43,7 +43,7 @@ Score history for the CV pair against the real row:
 Current output (committed overlay, default-loaded, no env set):
 
 ```
-ADLS_DELTA_INGESTION_DETAILS: real sd_community_demographic_risk vs generated cv_community_demographic_risk
+ADLS_DELTA_INGESTION_DETAILS: real <client-term> vs generated cv_community_demographic_risk
 OPEN  GROUP_ID                   owner: Engineer
 OPEN  OBJECT_ID                  owner: Engineer
 DIFF  OBJECT_NAME                real 'demographics_package' | generated 'demographic_extract_CCYY_MM'
@@ -190,7 +190,7 @@ python -m codegen.cli generate --frd-contract work/frd.contract.json \
 python scripts/iig_scorecard.py \
     --generated out/<feed>/framework/<feed>_IIG.xlsx \
     --real "IIG test cells.xlsx" --sheet ADLS_DELTA_INGESTION_DETAILS \
-    --real-table sd_community_demographic_risk --generated-table <generated name>
+    --real-table <client-term> --generated-table <generated name>
 
 # 5. score EVERY sheet (rows paired by key) against a golden or a real full IIG
 #    workbook (multi-table step 7, 2026-10-08)
@@ -233,7 +233,7 @@ deviations.
 
 `<feed>` is the feed slug `generate` prints on its verdict line (`PASS_WITH_FLAGS
 <feed> — …`); `<generated name>` is that feed's `TGT_TABLE_NAME` — on the real
-documents the STTM stage table, `sd_community_demographic_risk`. Both IIG
+documents the STTM stage table, `<client-term>`. Both IIG
 workbooks land in `out/<feed>/framework/` (`<feed>_IIG.xlsx`, the clean copy;
 `<feed>_IIG_REVIEW.xlsx`, the review copy). With `CODEGEN_STORAGE_OUTPUTS` set,
 `out/` is that role's working copy. The real workbook has one sheet, so

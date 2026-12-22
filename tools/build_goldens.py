@@ -629,10 +629,14 @@ def main(argv: list[str] | None = None) -> int:
                     default=Path("docs/acfc/iig_goldens/goldens"))
     ap.add_argument("--round2-dir", type=Path,
                     default=Path("docs/acfc/iig_goldens_round2/goldens"))
+    # 2026-12-22: the index files hold client table names - on the state volume, not git
+    # (a D1 checkout with its corpus copy under docs/acfc/ passes --index / --addendum)
+    from codegen.config import state_root
+
     ap.add_argument("--index", type=Path,
-                    default=Path("docs/acfc/iig_goldens/01_pair_group_index.csv"))
+                    default=state_root() / "iig_goldens" / "01_pair_group_index.csv")
     ap.add_argument("--addendum", type=Path,
-                    default=Path("docs/acfc/iig_goldens_round2/01_pair_group_index_addendum.csv"))
+                    default=state_root() / "iig_goldens" / "01_pair_group_index_addendum.csv")
     ap.add_argument("--email-cfg", type=Path, default=None,
                     help="email_template_config_by_pipeline.csv (auto-detected if absent)")
     ap.add_argument("--out", type=Path, default=Path("goldens"))

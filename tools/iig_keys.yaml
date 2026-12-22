@@ -223,9 +223,14 @@ name_components: [TGT_TABLE_NAME, TGT_TABLE, "@file"]
 segment_columns: {ADLS_FIXED_WIDTH_HANDLER: [SEGMENT]}
 segment_codes_profile: acfc_prx
 
-# Golden GROUP_ID / PIPELINE_ID -> flow_type + matched_table (repo-relative;
-# the files missing are skipped). --group-index replaces the list.
-group_index: [docs/acfc/iig_goldens/01_pair_group_index.csv,
+# Golden GROUP_ID / PIPELINE_ID -> flow_type + matched_table (repo-relative, or
+# state:<path> under the state root; the files missing are skipped). --group-index
+# replaces the list. 2026-12-22: both files hold client table names - they live on the
+# state volume (iig_goldens/), out of git; the repo paths stay for a D1 checkout that
+# places its corpus copy there (gitignored).
+group_index: [state:iig_goldens/01_pair_group_index.csv,
+              state:iig_goldens/01_pair_group_index_addendum.csv,
+              docs/acfc/iig_goldens/01_pair_group_index.csv,
               docs/acfc/iig_goldens_round2/01_pair_group_index_addendum.csv]
 
 # CROSS-TEMPLATE SHEETS (2026-10-13): a golden sheet the agent's template does

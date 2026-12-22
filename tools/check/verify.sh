@@ -24,6 +24,11 @@ REPO="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 cd "$REPO"
 OUT="${VERIFY_DIR:-/tmp/t/verify}"; mkdir -p "$OUT"
 MODE="${SUITES_MODE:-serial}"
+# 2026-12-22: the scrub test reads the leak gate's static denylist when it is named; the
+# container's copy (oauth_login.sh) is used by default - without it the check ran blind.
+if [ -z "${CODEGEN_LEAKGATE_DENYLIST:-}" ] && [ -f /tmp/cgs/denylist_local.txt ]; then
+  export CODEGEN_LEAKGATE_DENYLIST=/tmp/cgs/denylist_local.txt
+fi
 OLD=""; ROB=""; PAIRS=1
 while [ $# -gt 0 ]; do
   case "$1" in
@@ -46,6 +51,7 @@ if [ -z "$OLD" ]; then
   [ -n "$OLD" ] && git diff --quiet "$OLD" HEAD -- src config scripts && OLD="$OLD~1"
 fi
 say "verify $(git log --oneline -1 HEAD | cut -c1-8) vs $(git rev-parse --short "$OLD") - $(grep -m1 '^version' pyproject.toml)"
+say "scrub: static denylist $([ -n "${CODEGEN_LEAKGATE_DENYLIST:-}" ] && echo loaded || echo 'NOT loaded (oauth_login.sh denylist)')"
 
 # 2 lint
 if .venv/bin/ruff check src/ tests/ > "$OUT/ruff.log" 2>&1; then say "ruff: clean"

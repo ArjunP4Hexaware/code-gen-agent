@@ -4,7 +4,7 @@ Where the work is now. Update this file at the end of a session; when a block st
 being current, move it to `docs/CLAUDE_HISTORY.md` (rules still in force go to
 `AGENTS.md`, the rules file - `CLAUDE.md` until 2026-11-03). What each version did: `CHANGELOG_ACFC.md`.
 
-## Start here (2026-12-22 close - feature = post269 + docs; staging = post269; the unified agent = post257; dev = post252, STOPPED)
+## Start here (2026-12-23 close - feature = post269 + docs; staging = post269; the unified agent = post269; dev = post252, STOPPED)
 
 **Who uses the agent: a data engineer, not a BSA** (AGENTS.md "Purpose").
 
@@ -17,9 +17,10 @@ being current, move it to `docs/CLAUDE_HISTORY.md` (rules still in force go to
   log, the App's checkbox, the load draft (post264-268), the User manual PDF (post269).
 - **dev `codegen-agent` = post252** (43a86f9, 2026-12-11), STOPPED - starting it bills
   compute (Soham's call).
-- **The unified agent `acfc-unified-agent`** (Arjun's) = post257 (Arjun, 2026-12-15). Arjun
-  asked (via Soham) for post269: `main` carries it - Soham tells him (message drafted
-  2026-12-22: `refresh.py codegen` from main).
+- **The unified agent `acfc-unified-agent`** (Arjun's) = **post269** - its CodeGen copy
+  refreshed 2026-12-23 19:27 UTC, deployed 19:30 UTC (SUCCEEDED; version read from the copy's
+  pyproject, status.sh shows no health there). Its Usage records (post252 on): 4 runs, 2 users
+  (Soham + one other), the last 2026-12-15 - none on post269 yet.
 - **feature `feature/multi-table`** = post269 + ca362ed (AGENTS.md -> pipeline.md: the code /
   test gotchas moved verbatim) + the hand-off + the workflow tools (status.sh, live_since.py,
   oauth_login.sh, ship.sh's no-redeploy + "Deployed:" line, the pre-push suites guard, the
@@ -85,7 +86,7 @@ Each: what - my recommendation - age. Older than two weeks: re-ask or drop (Soha
   and pair_20 re-run (items -15 / -16); Arjun's refresh.
 
 **Open, in order:**
--23. **Tell Arjun `main` = post269** (his ask) - Soham, by message (drafted 2026-12-22).
+-23. **DONE 2026-12-23: the unified agent = post269** (Arjun refreshed + deployed).
 -26. **The rest of the repo vs the static denylist:** prose, skills, README, AGENTS.md
    and the scrub tools done 2026-12-22 (700ee82 + d24b5c7). Left: `app.yaml` (25 hits, functional -
    decision owed), 12 test files (136) + 2 fixture contracts (8), byte-pinned - alias them
@@ -117,7 +118,7 @@ Each: what - my recommendation - age. Older than two weeks: re-ask or drop (Soha
    written yes).
 -17. **Tell the staging tester of the 2026-12-10 GATE_FAIL** (spaced ColumnName cells) that
    post249's "(use underscores)" choice is on staging - Soham, by message (drafted 12-10).
--16. **The unified agent runs post257 since 2026-12-15** (Arjun). Aruna's rerun of pair_20's
+-16. **The unified agent runs post269 since 2026-12-23** (Arjun). Aruna's rerun of pair_20's
    documents - WAITING; on a failure: the run card's error line + time, reproduce on her
    documents (mock, /tmp) first (§[H44]). The post243 tree 84adb718ffcb is unexplained.
 -15. **One FRD + several STTMs -> ONE IIG + ONE DDL (Aruna via Soham, 2026-12-09) - ON

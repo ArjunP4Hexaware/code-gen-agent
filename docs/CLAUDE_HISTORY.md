@@ -7096,3 +7096,24 @@ the bootstrap. `git fetch` - `origin/feature/multi-table` = **post255** + docs; 
    November split test's reasoning stands): 340 -> 325 lines, -8% words; the 42 removed
    back-stories verbatim in CLAUDE_HISTORY "AGENTS.md trim 2026-12-17". ~200 is not
    reachable without moving rules out - not to be re-raised without a new reason.
+
+## §[H48] Session 2026-12-23: setup after a reset, status questions, the unified agent on post269
+
+- Setup: `~/bootstrap` (checkout restored on `main` -> switched to `feature/multi-table`,
+  both venvs on xdist 3.9, Chromium, hooks), `tools/check/oauth_login.sh start/finish`
+  (first code worked), `status.sh`. No code change, no suites run (docs-only session).
+- Soham asked: can it run STTM only (EDH)? - yes, post264-269 on staging (DDL + load draft +
+  log; 177 / 179 EDH 2.0 tables with catalog + schema answered). Staging current? - yes,
+  post269; main vs feature differ only in docs / tools / scrub (0 files under src, ui,
+  config, requirements, pyproject, app.yaml).
+- The unified agent: post257 at the first check (its CodeGen copy's pyproject), then
+  post269 on "check again" - Arjun refreshed at 19:27 UTC and deployed at 19:30 UTC. Its
+  Usage records: 2 users (Soham + one other), last run 2026-12-15.
+- Process slips: (1) a raw `databricks workspace list` of the unified agent's folder printed
+  full Workspace paths (user name + client terms) - the client_term_warn hook caught it;
+  list Workspace paths only through `tools/check/mask.py`. (2) I offered to tell Soham the
+  other Usage user's name "here", then had to refuse when he asked - a user's address is
+  client text: never offer it; point to the App's Usage page, or answer yes / no on a
+  name he gives. (3) a process-name wait loop was blocked by the self-match guard - wait
+  on the background task's output file instead.
+

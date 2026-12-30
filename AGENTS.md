@@ -132,6 +132,12 @@ as the Databricks App `codegen-agent` and through the container harness (`docs/R
   policy: never route around it; ask Soham to look in that workspace's UI, run the CLI
   from his own machine, or run a read-only Genie Code prompt there (the values it returns
   go to the state folder, never git).
+- **ACFC's Azure DevOps (the unified agent's repo) refuses a sign-in from this container**
+  (the org's Conditional Access, 2026-12-30) - a policy: never route around it. Read it
+  through Databricks Git folders (`databricks repos create <url> azureDevOpsServices`, then
+  `repos update --branch`, export, delete the folder); Soham commits / merges / pushes with
+  git in the Databricks web terminal inside his Git folder (a script the lead writes, with
+  guards) and opens or completes PRs in his browser. Never merge into its `main` yourself.
 - **Pushing / deploying / the App's identity and grants / gotchas:** `docs/PROCEDURES.md`.
   Deploy with `/ship-dev` and, on Soham's word only, `/ship-staging`
   (`tools/check/ship.sh`); the 12-pair check is `/pair-check`

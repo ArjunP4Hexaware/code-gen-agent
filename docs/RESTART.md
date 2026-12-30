@@ -4,6 +4,26 @@ Where the work is now. Update this file at the end of a session; when a block st
 being current, move it to `docs/CLAUDE_HISTORY.md` (rules still in force go to
 `AGENTS.md`, the rules file - `CLAUDE.md` until 2026-11-03). What each version did: `CHANGELOG_ACFC.md`.
 
+## Open now (2026-12-30): the unified agent's one PR into its Azure DevOps `main`
+
+The unified agent's source now lives in ACFC's Azure DevOps repo (Rama owns it; Arjun handed it over). Its
+CodeGen part was worked on branch `soham_dev` there (not in this repo): C49-C53 of that repo's own
+change list, renumbered C52-C56 when Arjun's `arjun_dev` (his C48-C51: the data root moved to a Shared
+Workspace folder, the audit job in the bundle) was merged in - ONE PR, `soham_dev` -> `main` (#19183),
+Arjun's own PR abandoned. State at close: PR open, waiting for approvals; nothing deployed by it yet.
+- **Read first in a new session:** `soham_merge_pack/after_deploy/README.md` in Soham's Workspace home
+  (the client-side detail: branch heads, the backup, the four steps after the pipeline deploys, what is
+  still open for Rama / an admin). The same folder holds `catchup.py` and the data check's listing.
+- **Once Soham says the PR is merged:** run that README's steps (catch-up copy old data folder ->
+  Shared, `datacheck.py after`, the live checks), then record the deploy in that repo's HISTORY.
+- **Gotchas learned:** that `main` was SQUASH-merged once, so a branch cut from the squashed branch
+  showed 30 false conflicts - fixed with `git merge -s ours origin/main` after proving `main`'s tree
+  equals the branch's starting commit; complete PRs as "Merge (no fast-forward)". A `git merge ...
+  || true` in a script hides a merge that never started: check `MERGE_HEAD` (and the whole tree's
+  hashes) before committing.
+- In this repo: `59910f4` (a test's temp path named a developer's account) is pushed on feature; the
+  mirror there loses its last pointer to Soham's account at the next `main` merge + refresh.
+
 ## Start here (2026-12-23 close - feature = post269 + docs; staging = post269; the unified agent = post269; dev = post252, STOPPED)
 
 **Who uses the agent: a data engineer, not a BSA** (AGENTS.md "Purpose").

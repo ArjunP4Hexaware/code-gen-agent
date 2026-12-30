@@ -18,9 +18,10 @@ Arjun's own PR abandoned. State at close: PR open, waiting for approvals; nothin
   Shared, `datacheck.py after`, the live checks), then record the deploy in that repo's HISTORY.
 - **Gotchas learned:** that `main` was SQUASH-merged once, so a branch cut from the squashed branch
   showed 30 false conflicts - fixed with `git merge -s ours origin/main` after proving `main`'s tree
-  equals the branch's starting commit; complete PRs as "Merge (no fast-forward)". A `git merge ...
-  || true` in a script hides a merge that never started: check `MERGE_HEAD` (and the whole tree's
-  hashes) before committing.
+  equals the branch's starting commit. That `main` allows ONLY squash merges (its admin's rule): after a
+  merge the branch is deleted and new work is cut fresh from `main` - never keep building on a merged
+  branch. A `git merge ... || true` in a script hides a merge that never started: check `MERGE_HEAD`
+  (and the whole tree's hashes) before committing.
 - In this repo: `59910f4` (a test's temp path named a developer's account) is pushed on feature; the
   mirror there loses its last pointer to Soham's account at the next `main` merge + refresh.
 

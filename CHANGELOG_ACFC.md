@@ -4,6 +4,16 @@ What each version marker changes for a run inside ACFC. Newest first. Values tha
 must not enter git (storage account, containers, notebook names, status sets) are
 named by field only — see `docs/acfc/OVERLAY_FIELDS.md`.
 
+## 0.5.8.post270 — 2026-12-31 (the App: a held-back feed no longer reads as a dead end)
+
+Soham, 2026-12-31 (unified App): a finished run with one feed held back for an open
+question showed "1 blocking question is still open" and a disabled "Re-run with 0
+answers" button - "makes the user think you can't move forwards at all". Copy only: the
+run card's bar now says the run is finished, names the held-back feed(s) as the only
+thing missing and says leaving the question unanswered is fine ("Answer the open
+questions"); the answers box says the same under its button; the card's sub-line says a
+held-back feed has no file yet. No backend, payload or gate change. BUG_FIX_LOG post270.
+
 ## 0.5.8.post269 — 2026-12-21 (the App: a "User manual" download in the header)
 
 Soham, 2026-12-21: "do the same" as the unified console's STTM agent, whose header has a

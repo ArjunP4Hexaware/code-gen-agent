@@ -25,6 +25,16 @@ Arjun's own PR abandoned. State at close: PR open, waiting for approvals; nothin
 - In this repo: `59910f4` (a test's temp path named a developer's account) is pushed on feature; the
   mirror there loses its last pointer to Soham's account at the next `main` merge + refresh.
 
+## Today (2026-12-31): post270 (UI copy) on feature; the unified PR looks deployed
+
+- **post270** (feature, not on staging): a finished run's held-back feed no longer reads as
+  a dead end (BUG_FIX_LOG post270). Deployed: not yet - staging on Soham's word; the
+  unified App only through its own repo (its codegen copy = our post269 byte for byte in
+  the three files, so the post270 diff applies as is - a new branch cut from its `main`).
+- **The unified PR #19183** looks merged and deployed: a service-principal deploy at
+  2026-12-30 19:58 UTC, and the live app.yaml names the Shared data root. Its after-deploy
+  steps (catch-up copy first) are not recorded as run - ask Soham before running them.
+
 ## Start here (2026-12-23 close - feature = post269 + docs; staging = post269; the unified agent = post269; dev = post252, STOPPED)
 
 **Who uses the agent: a data engineer, not a BSA** (AGENTS.md "Purpose").

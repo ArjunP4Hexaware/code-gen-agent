@@ -29,6 +29,38 @@ number.
 
 ---
 
+## 0.5.8.post270 — Soham, 2026-12-31 (unified App): a held-back feed read as a dead end
+
+- Symptom:      a finished run with one feed held back for an open QUESTION (column names
+                with spaces) showed "1 blocking question is still open" beside a disabled
+                "Re-run with 0 answers" button; the tester read it as "cannot move
+                forward", though every other feed was generated and View results worked.
+- Reproduced:   from the tester's screenshots (unified App, post269); the code path read,
+                then the state rendered in a local mock App (Playwright, synthetic names).
+- Root cause:   UI copy only. ModesPage's done-state bar counted "blocking" questions and
+                said nothing about what was already generated; the card's sub-line said
+                open cells stay "blank and flagged", wrong for a held-back feed (no file);
+                NeedsAnswersPanel's disabled button had only a hover title.
+- Change:       ui/frontend/src/pages/ModesPage.tsx :: ModesPage - `heldBackFeeds` (the
+                done run's needs_answers feeds); the bar reads "The run is finished - N
+                question(s) still open", names the held-back feeds as the only thing
+                missing and says leaving them unanswered is fine; button "Answer the open
+                questions"; the sub-line says a held-back feed has no file yet.
+                ui/frontend/src/components/NeedsAnswersPanel.tsx :: NeedsAnswersPanel - with
+                nothing picked, a line under the button (done: answering is optional;
+                needs_answers: nothing could be generated without an answer).
+- Reach:        12-pair check: same outcomes (8 / 10 / 2), 434 files both sides; 17 report
+                .md differ only on a run-folder path line (not this change: frontend only).
+- Side effects: none - no backend, payload or guard change.
+- Unchanged:    the question, the re-run gate (still needs >= 1 answer: a re-run with none
+                gives the same result) and the never-guess rule.
+- Tests:        ui/frontend/src/pages/ModesPage.test.tsx :: "a held-back feed reads as one
+                feed left out, never a dead end" - failed with ONLY the fix reverted (yes);
+                two tests' strings updated to the new copy.
+- Verified:     vitest 326 + tsc; suites .venv 3221 / .venv-d1 2806; pair check as above.
+- Revert:       git revert of the post270 code commit (dist included).
+- Deployed:     not yet (the unified App gets it through its own repo).
+
 ## tools (no version) — 2026-12-22: an unrecorded deploy, chained pushes, self-matching waits (the history's workflow review)
 
 - **Symptom:** (a) staging ran post269 from 2026-12-21 20:02 UTC with every record saying

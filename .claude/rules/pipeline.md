@@ -350,3 +350,24 @@ offline — **do not call Graph or Databricks from inside the extractors or the 
   generated Spark code is executed here (no Java).
 - Generated job JSON cluster shape / schedule is a config guess; output targets plain
   PySpark + Workflows, structured for a mechanical DLT port.
+
+## Code and test gotchas (moved verbatim from AGENTS.md, 2026-12-22)
+
+- **IIG placeholder PIPELINE_IDs** (the one exception to "Never invent IDs"; Soham,
+  2026-11-04, post166): under `placeholder_pipeline_ids` the IIG WORKBOOK shows
+  placeholder PIPELINE_IDs that only show the flow (grand master 0 with a blank parent -
+  NULL, Soham's decision, not 0 - master 1, children on, parent = their master), flagged
+  `iig_placeholder_id`; no other artefact carries them.
+- **`.venv-d1` (ACFC D1 pins):** `model_*` pydantic fields need
+  `protected_namespaces=()`; byte-pinned xlsx fixtures compare cell by cell when openpyxl
+  ≠ 3.1.5; fastapi-only tests `importorskip`. openpyxl 3.1.2 keeps a
+  `load_workbook(path)` file open — read workbooks on the generate path from bytes. Never
+  `copy.deepcopy` an openpyxl workbook: it empties the style lists (`cell.font` ->
+  IndexError) - copy by pickle.
+- **The test suite blocks every live model call** (`tests/conftest.py` sets
+  `CODEGEN_BLOCK_LIVE_MODEL`; `CODEGEN_ALLOW_LIVE_TESTS=1` opts in) and runs WITHOUT the
+  ACFC overlay (`CODEGEN_SKIP_ENV_OVERLAY=1`) on its own synthetic D1 profile
+  (`tests/environment_profiles/d1.yaml`). A test that wants the overlay passes
+  `overlays=[…]`.
+- **`tests/test_remote_run_e2e.py`** is the only run test on remote storage roles —
+  extend it when touching the run path. Nothing may assume a run lives under REPO_ROOT.

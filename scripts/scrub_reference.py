@@ -33,6 +33,9 @@ from pathlib import Path
 
 import openpyxl
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from scrub_check import HashedWord  # noqa: E402  (a client word, matched by hash)
+
 REPO = Path(__file__).resolve().parent.parent
 RAW = REPO / "inputs" / "reference_raw"
 OUT = REPO / "fixtures" / "reference"
@@ -106,7 +109,11 @@ REGEX_RULES: list[tuple[str, re.Pattern[str], str]] = [
      "syn-user-{n:03d}"),
     ("share_path", re.compile(r"[A-Z]:\\[^\s'\"]+"),
      r"O:\\SYN-INTERNAL-SHARE\\{n:03d}"),
-    ("client_name", re.compile(r"(?i)amerihealth\s?caritas"),
+    ("client_name", HashedWord(
+        r"(?i)\b([a-z]+)\s?caritas",
+        "d905b1f088fc5b692fbb2131856f7a25"
+        "28f7e1f1ec42f53874d2feec2604ca49",
+    ),
      "SyntheticPayer"),
 ]
 

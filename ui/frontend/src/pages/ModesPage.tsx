@@ -565,6 +565,11 @@ export function ModesPage({
     ...(status?.needs_answers ?? []).map((item) => item.key),
     ...(status?.inputs_needed ?? []).filter((item) => item.required).map((item) => item.key),
   ]).size;
+  // the feeds a finished run held back for an unanswered question (no file for them):
+  // the rest of the run is ready, so the page says so instead of reading as a dead end
+  const heldBackFeeds = status?.state === "done"
+    ? [...new Set((status.needs_answers ?? []).map((item) => item.feed_name ?? item.key))]
+    : [];
   // M2.5 layout dialog: one answer per open question (components/
   // LayoutQuestions): a column for an STTM / VDD role, a layer for a band
   // (Chunk A: source | stage | standard), a table cell for an FRD field, a
@@ -1113,9 +1118,12 @@ export function ModesPage({
               "Paused before generating — answer the blocking questions and the run generates once:"}
             {status.state === "needs_layout" && status.pause_kind !== "before_generate" &&
               "Paused — the layout needs a human decision before any value is read:"}
-            {status.state === "done" && blocking &&
-              "The run generated what the documents state. The questions left open keep "
-              + "their cells blank and flagged — answer them and run again to fill them."}
+            {status.state === "done" && blocking && (heldBackFeeds.length
+              ? "The run is finished and generated every feed it could. A feed whose question "
+                + "is still open was held back (no file for it yet) — view the results as they "
+                + "are, or answer and re-run to add it."
+              : "The run generated what the documents state. The questions left open keep "
+                + "their cells blank and flagged — answer them and run again to fill them.")}
             {status.state === "done" && !blocking && status.sttm_only_result ? (
               "Last run completed. Download the DDL and its log below."
             ) : status.state === "done" && !blocking &&
@@ -1368,16 +1376,24 @@ export function ModesPage({
           {status.state === "done" && blocking ? (
             <div className="note-line" role="status">
               <strong>
-                {openBlocking} blocking question{openBlocking === 1 ? " is" : "s are"} still
-                open.
+                The run is finished — {openBlocking} question{openBlocking === 1 ? " is" : "s are"}{" "}
+                still open.
               </strong>{" "}
+              <span data-testid="open-questions-effect">
+                {heldBackFeeds.length
+                  ? `Only ${heldBackFeeds.length === 1 ? "the feed it holds" : "the feeds they hold"}`
+                    + ` back (${heldBackFeeds.join(", ")}) ${heldBackFeeds.length === 1
+                      ? "is" : "are"} missing; everything else is under View results. `
+                    + `Leaving ${openBlocking === 1 ? "it" : "them"} unanswered is fine.`
+                  : "Their cells are blank and flagged; View results shows everything generated."}
+              </span>{" "}
               {unlisted.length < (status.blocking ?? []).length
                 || !(status.blocking ?? []).length ? (
                 <button
                   className="btn primary"
                   onClick={() => blockingRef.current?.scrollIntoView?.({ behavior: "smooth" })}
                 >
-                  Go to the blocking questions
+                  Answer the open questions
                 </button>
               ) : null}
               {unlisted.length ? (

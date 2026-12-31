@@ -29,6 +29,120 @@ number.
 
 ---
 
+## 0.5.8.post270 — Soham, 2026-12-31 (unified App): a held-back feed read as a dead end
+
+- Symptom:      a finished run with one feed held back for an open QUESTION (column names
+                with spaces) showed "1 blocking question is still open" beside a disabled
+                "Re-run with 0 answers" button; the tester read it as "cannot move
+                forward", though every other feed was generated and View results worked.
+- Reproduced:   from the tester's screenshots (unified App, post269); the code path read,
+                then the state rendered in a local mock App (Playwright, synthetic names).
+- Root cause:   UI copy only. ModesPage's done-state bar counted "blocking" questions and
+                said nothing about what was already generated; the card's sub-line said
+                open cells stay "blank and flagged", wrong for a held-back feed (no file);
+                NeedsAnswersPanel's disabled button had only a hover title.
+- Change:       ui/frontend/src/pages/ModesPage.tsx :: ModesPage - `heldBackFeeds` (the
+                done run's needs_answers feeds); the bar reads "The run is finished - N
+                question(s) still open", names the held-back feeds as the only thing
+                missing and says leaving them unanswered is fine; button "Answer the open
+                questions"; the sub-line says a held-back feed has no file yet.
+                ui/frontend/src/components/NeedsAnswersPanel.tsx :: NeedsAnswersPanel - with
+                nothing picked, a line under the button (done: answering is optional;
+                needs_answers: nothing could be generated without an answer).
+- Reach:        12-pair check: same outcomes (8 / 10 / 2), 434 files both sides; 17 report
+                .md differ only on a run-folder path line (not this change: frontend only).
+- Side effects: none - no backend, payload or guard change.
+- Unchanged:    the question, the re-run gate (still needs >= 1 answer: a re-run with none
+                gives the same result) and the never-guess rule.
+- Tests:        ui/frontend/src/pages/ModesPage.test.tsx :: "a held-back feed reads as one
+                feed left out, never a dead end" - failed with ONLY the fix reverted (yes);
+                two tests' strings updated to the new copy.
+- Verified:     vitest 326 + tsc; suites .venv 3221 / .venv-d1 2806; pair check as above.
+- Revert:       git revert of the post270 code commit (dist included).
+- Deployed:     not yet (the unified App gets it through its own repo).
+
+## tools (no version) — 2026-12-22: an unrecorded deploy, chained pushes, self-matching waits (the history's workflow review)
+
+- **Symptom:** (a) staging ran post269 from 2026-12-21 20:02 UTC with every record saying
+  "not yet"; this session's own /handoff then wrote 2026-12-22 08:39 (the daily redeploy
+  `apps get` shows). (b) Three pushes with suites unread (post201 PENDING, 6ff1b33 with a
+  real failure). (c) Three `pgrep -f` / `pkill -f` waits / kills that matched their own
+  shell (an exit 144, two hangs). (d) Every reset: the OAuth login by hand (a `<host>`
+  placeholder broke it twice) and, since 2026-12-22, 18 auto-installed skills.
+- **Root cause:** (a) `ship.sh` printed no record line and redeployed an App already on
+  the target commit; nothing read `apps list-deployments`, and every App is redeployed
+  each morning ~08:40 UTC (2026-12-16..22), so `apps get`'s time is that restart. (b) the
+  rule lived only in AGENTS.md (proposed as a hook 2026-11-09, not built). (c) `-f`
+  matches the full command line. (d) manual recipe steps.
+- **Change:** `tools/check/status.sh` (new: each App's commit, first-live time, health;
+  branches; CI); `tools/check/live_since.py` (new: first deploy of the running commit);
+  `tools/check/ship.sh` (no redeploy of the commit already running - health + smoke only;
+  ends with the `Deployed:` line); `scripts/git-hooks/pre-push` (the suites guard, on
+  under `CODEGEN_SUITES_GUARD=1`); `scripts/dev_bootstrap.sh` (sets that var in the hook
+  wrapper; `databricks aitools auto-install disable` before the login; the OAuth TODO
+  names the script); `tools/check/oauth_login.sh` (new: start / finish / check);
+  `.claude/hooks/self_match_guard.py` + `.claude/settings.json` PreToolUse (blocks a Bash
+  call running `pgrep -f` / `pkill -f`).
+- **Reach:** this container's workflow only - no `src/`, no App, no generated output (pair
+  check not run: no output path). The guard only acts where the bootstrap's wrapper runs;
+  CI's version-guard job and the tests run the hook without it.
+- **Side effects:** a push that changes tools / tests / config needs a fresh `verify.sh`
+  run for its tree (that is the point); a docs commit on top of a verified one passes.
+- **Unchanged:** the version / marker / dist / deploy-stamp checks of the pre-push hook;
+  ship.sh's retry and restore; `--no-verify` still skips every hook (emergency only).
+- **Tests:** `tests/test_pre_push_hook.py` +5 (no summary / verified tree + docs on top /
+  tree changed after verify / a failed run / docs-only) - the 3 refusal tests fail with
+  only the hook reverted; `tests/test_live_since.py` (2); `tests/test_self_match_guard.py`
+  (16). `status.sh` and `oauth_login.sh start` / `check` / `finish` refusals run by hand
+  against the workspace; ship.sh's skip path not run (no deploy this session).
+- **Verified:** see the push's verify.sh summary (CHANGELOG / RESTART).
+- **Revert:** `git revert` the tools commit; re-run `scripts/dev_bootstrap.sh` (rewrites
+  the hook wrapper).
+- **Deployed:** n/a (tools).
+- **Then (same day, Soham: "sure"):** items 3 and 6 - `.claude/hooks/client_term_warn.py`
+  (PostToolUse on Bash; the static denylist copied to /tmp/cgs by `oauth_login.sh
+  finish` / `denylist`; counts and line numbers only, never a term) and
+  `tools/check/drafts.py` (drafts in the Workspace state folder; /handoff step 4c0).
+  Found on the way: the scrub ledger is behind the volume's list (RESTART -25: 72 hits in
+  old tracked files, 0 in today's additions) - not rebaselined (Soham's call). Tests:
+  `tests/test_client_term_warn.py` (2), `tests/test_drafts_tool.py` (2); `drafts.py`
+  add / list / show / sent run live once.
+- **Then (Soham: "Triage", same day) - the scrub ledger behind the volume's list:**
+  root cause: `tests/test_tracked_scrub.py` reads the static denylist only when
+  `CODEGEN_LEAKGATE_DENYLIST` names it, and no container since the resets (nor CI) had a
+  copy, so the ledger (last rebuilt 2026-10-19) never saw the list's later terms. Change:
+  `tools/check/scrub_triage.py` (new, masked: per file the hits by denylist line number,
+  public or not, referenced or not); 11 client-derived files deleted, 2 index files moved
+  to the state root (`tools/iig_diff.py :: index_path` + the `state:` entries in
+  `tools/iig_keys.yaml`, `tools/build_goldens.py` defaults), 2 prose terms aliased, the
+  root xlsx untracked, `.gitignore` keeps them out, `scrub_check.py --rebaseline` (29
+  rows), LEAK_LEDGER's backlog table updated; `tools/check/verify.sh` exports the list
+  when `/tmp/cgs/denylist_local.txt` exists. Reach: no `src/`, no output; scoring finds
+  the index on the state root. Tests: `tests/test_iig_index_state.py` (2); the scrub
+  tests pass WITH and WITHOUT the list. Unchanged: git history (no rewrite). Revert: `git
+  revert` the commit (the state copies stay).
+- **Then (Soham: "fix stuff", same day) - the rest of the repo (RESTART -26):** root
+  cause: the scrub test's roots are `config/` + `docs/acfc/` only, so terms elsewhere were
+  never counted. Change (700ee82): `tools/check/alias_terms.py` (new: a same-shape random
+  stand-in per chosen denylist line - letters for letters, digits for digits, the rest and
+  a file extension kept, case kept per character; counts only); 6 prose docs aliased (29);
+  the company name -> "ACFC" as a standalone word in the 2 skills, AGENTS.md, README,
+  DESIGN.md and the deck script (resource names kept: a spreadsheet file name, a schema -
+  9 hits in 3 docs); `scripts/scrub_check.py` / `scrub_reference.py`: the email-domain
+  and client-name rules match by sha256 of the word (`HashedWord`) instead of spelling it;
+  `scripts/iig_scorecard.py :: DEFAULT_ALIASES` loses the client feed-name pair (pass it
+  with `--alias`); `tests/test_derivations.py`'s short_token input synthetic;
+  `.gitignore` ignores the root dashboard export by shape. Reach: no `src/`, no output.
+  Side effect: a hash of a single word can be guessed with a word list - better than the
+  word, not a secret. Left: `app.yaml` (25, functional - decision owed), 12 test files
+  (136) + 2 fixture contracts (8): byte-pinned, a per-test pass on Soham's word. Tests:
+  `tests/test_alias_terms.py` (3); the scrub, scorecard and derivations tests pass; the
+  added lines hold 0 hook terms. Unchanged: git history. Revert: `git revert 700ee82` (with d24b5c7).
+  Found by verify.sh on the committed tree, before the push: `HashedWord` offered only
+  `search` / `sub(fn)`, while `tools/iig_diff.py` calls `finditer` and `sub(str)` on every
+  GENERIC_PATTERNS entry - 21 tests failed in each venv. d24b5c7 makes it a full
+  drop-in; `tests/test_scrub_hashed_word.py` (2, fail with only that fix reverted).
+
 ## 0.5.8.post260 — FLAKE_LOG F1 (found 2026-12-16 in CI): d1 "No module named 'databricks'"
 
 - **Symptom:** d1 CI (2 of 40 runs, both on worker gw0):
@@ -65,7 +179,7 @@ number.
   ONLY the old `_srcpath.py` restored (run), passes with the fix.
 - **Verified:** suites `.venv` 3152 / `.venv-d1` 2743 (13 min serial), ruff clean (0.17.0 + 0.17.7); pair check not run (no output path).
 - **Revert:** `git revert` the post260 code commit.
-- **Deployed:** not yet.
+- **Deployed:** staging 25e8d89 (`main`) 2026-12-21 20:02 UTC (with post258-269; health post269); dev not yet (stopped).
 
 ## 0.5.8.post259 — found 2026-12-16 (profiling the suite): the xdist groups never grouped
 
@@ -116,7 +230,7 @@ number.
 - **Verified:** suites `.venv` 3150 / `.venv-d1` 2741, frontend 319, ruff clean in
   0.17.0 / 0.17.6 / 0.17.7.
 - **Revert:** `git revert` the post258 code commit.
-- **Deployed:** not yet.
+- **Deployed:** staging 25e8d89 (`main`) 2026-12-21 20:02 UTC (with post258-269; health post269); dev not yet (stopped).
 
 ## tools (no version) — 2026-12-15: a failed staging deploy left staging DOWN (no retry, no restore)
 

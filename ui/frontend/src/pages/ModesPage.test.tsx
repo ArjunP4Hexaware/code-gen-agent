@@ -140,13 +140,13 @@ describe("blocking questions and the layout dialog", () => {
     });
     await renderPage();
     expect(host.textContent).not.toContain("Complete the blocking questions first.");
-    expect(host.textContent).toContain("1 blocking question is still open");
+    expect(host.textContent).toContain("1 question is still open");
     expect(host.textContent).toContain("blank and flagged");
     expect(host.textContent).toContain("Generated, with open questions");
     expect(host.textContent).toContain("View results");
     const target = host.querySelector<HTMLElement>("#blocking-questions")!;
     target.scrollIntoView = vi.fn();
-    await act(async () => { button("Go to the blocking questions").click(); });
+    await act(async () => { button("Answer the open questions").click(); });
     expect(target.scrollIntoView).toHaveBeenCalled();
   });
 
@@ -164,6 +164,28 @@ describe("blocking questions and the layout dialog", () => {
       expect(posts.some((u) => u.includes("/api/demo/load-live-run"))).toBe(false);
       delete ROUTES["GET /api/feeds"];
     });
+
+  /* A finished run that held one feed back (2026-12-31, Soham: "makes the user think you
+     can't move forwards at all"): the page says the run is finished, names the feed
+     left out, and says leaving the question unanswered is fine. */
+  it("a held-back feed reads as one feed left out, never a dead end", async () => {
+    const item = { key: "feeds[0].x", label: "QUESTION", section: "gaps", answer_as: "text",
+                   feed_name: "zq_held", sheet: null, reason: "spaces",
+                   question: "Write them with underscores?" };
+    withStatus({ outcome: "PASS_WITH_OPEN_INPUTS", last_run_label: "demo_x",
+                 needs_answers: [item],
+                 blocking: [{ key: item.key, scope: "feed", feed: "zq_held" }] });
+    await renderPage();
+    expect(host.textContent).toContain("The run is finished — 1 question is still open");
+    const effect = host.querySelector('[data-testid="open-questions-effect"]')!;
+    expect(effect.textContent).toContain("(zq_held) is missing");
+    expect(effect.textContent).toContain("Leaving it unanswered is fine.");
+    expect(host.querySelector('[data-testid="unanswered-is-fine"]')?.textContent)
+      .toContain("You do not have to answer");
+    expect(host.textContent).toContain("held back (no file for it yet)");
+    expect(host.textContent).not.toContain("blank and flagged");
+    expect(host.textContent).toContain("View results");
+  });
 
   it("a run without one still offers View results", async () => {
     withStatus({ outcome: "PASS_WITH_OPEN_INPUTS", last_run_label: "demo_x" });
@@ -216,9 +238,9 @@ describe("blocking lines the page lists nowhere else", () => {
     const note = host.querySelector('[aria-label="blocking not answerable here"]')!;
     expect(note.textContent).toContain("feeds[0].src_adls_path");
     expect(note.textContent).not.toContain("storage_account");
-    expect(host.textContent).toContain("Go to the blocking questions");
+    expect(host.textContent).toContain("Answer the open questions");
     // post256: the two keys counted once each (storage_account is in both lists)
-    expect(host.textContent).toContain("2 blocking questions are still open");
+    expect(host.textContent).toContain("2 questions are still open");
     expect(host.textContent).toContain("View results");
   });
 

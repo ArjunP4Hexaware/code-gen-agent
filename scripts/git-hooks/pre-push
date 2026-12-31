@@ -58,6 +58,34 @@ while read -r local_ref local_sha remote_ref remote_sha; do
         status=1
         continue
     fi
+    # The suites guard (2026-12-22; proposed 2026-11-09): a push that changes anything
+    # but docs needs tools/check/verify.sh's summary for a commit with the same non-doc
+    # tree, both suites at exit 0 - "never chain the push" was broken three times
+    # (post201's PENDING entry, 6ff1b33 with a red suite unread). Opt-in by
+    # CODEGEN_SUITES_GUARD=1, which dev_bootstrap's hook wrapper sets: CI and the tests'
+    # throwaway repos run without it. Emergency: git push --no-verify, said in the hand-off.
+    if [ "${CODEGEN_SUITES_GUARD:-0}" = 1 ]; then
+        nondoc=$(git diff --name-only "$remote_sha" "$local_sha" -- . ':(exclude)docs' ':(exclude)*.md')
+        if [ -n "$nondoc" ]; then
+            summary="${VERIFY_DIR:-/tmp/t/verify}/summary.txt"
+            verified=$(sed -n 's/^verify \([0-9a-f]\{7,40\}\) .*/\1/p' "$summary" 2>/dev/null | head -n 1)
+            why=""
+            if [ -z "$verified" ] || ! git cat-file -e "$verified^{commit}" 2>/dev/null; then
+                why="no verify.sh summary ($summary)"
+            elif ! git diff --quiet "$verified" "$local_sha" -- . ':(exclude)docs' ':(exclude)*.md'; then
+                why="the last verify.sh run ($verified) is not this tree (non-doc files differ)"
+            elif [ "$(grep -c '^suite .*(exit 0)$' "$summary")" -lt 2 ]; then
+                why="verify.sh on $verified did not finish both suites at exit 0 - read $summary"
+            fi
+            if [ -n "$why" ]; then
+                echo "pre-push: refused ($branch): $why." >&2
+                echo "  Run tools/check/verify.sh (--no-pairs only where output cannot move) on the" >&2
+                echo "  committed tree, READ its summary, then push in a separate command." >&2
+                status=1
+                continue
+            fi
+        fi
+    fi
     # shellcheck disable=SC2086 — CODE_PATHS is a word list on purpose
     changed=$(git diff --name-only "$remote_sha" "$local_sha" -- $CODE_PATHS)
     [ -z "$changed" ] && continue                          # docs / tools / tests only

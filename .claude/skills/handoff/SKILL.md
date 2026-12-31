@@ -23,6 +23,9 @@ week's commits).
    session's own scripts in /tmp (`ls -t /tmp/*/*.py /tmp/*/*.sh`): one used twice goes into
    `tools/check/` / `tools/deck/` (no client text in it) before the commit - 2026-12-04 left
    two there until the review found them.
+4c0. **Unsent message drafts:** `python -I tools/check/drafts.py list` - each one with its
+   age goes into the reply (and into RESTART's open items when older than a week); a draft
+   written this session goes there with `drafts.py add <slug> <file>` (never only in chat).
 4a. **Soham's daily update** (give it in the reply, his voice, plain lines, no container /
    VM chatter): `MM/DD/YYYY Updates:` = what HE did today (from the session's commits and
    decks, not a colleague's), then `MM/DD/YYYY Action Items:` dated the NEXT WORKING DAY

@@ -131,7 +131,7 @@ export function NeedsAnswersPanel({
         <button
           className="btn primary"
           disabled={disabled || answered === 0}
-          title={answered === 0 ? "Answer at least one question first" : undefined}
+          title={answered === 0 ? "Pick an answer above to re-run with it" : undefined}
           onClick={() => onRerun(answersPayload(questions, picks), answered)}
         >
           Re-run with {answered} answer{answered === 1 ? "" : "s"}…
@@ -140,6 +140,16 @@ export function NeedsAnswersPanel({
           {answered} of {items.length} answered
         </span>
       </div>
+      {answered === 0 && (state === "done" || state === "needs_answers") ? (
+        <p className="hint" data-testid="unanswered-is-fine" style={{ margin: "6px 0 0" }}>
+          {state === "needs_answers"
+            ? "Nothing could be generated without an answer: pick one above to re-run, or "
+              + "cancel the run and have the documents fixed."
+            : `You do not have to answer. Left unanswered, only ${
+                groups.size === 1 ? "this feed is" : "these feeds are"} left out — the rest `
+              + "of the run is ready under View results."}
+        </p>
+      ) : null}
     </div>
   );
 }

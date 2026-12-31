@@ -4,6 +4,23 @@ Moved verbatim from `AGENTS.md` on 2026-11-10 (they load only when needed). The 
 
 ## Working rules (procedures)
 
+- **The pre-push suites guard** (2026-12-22, `scripts/git-hooks/pre-push`, on where
+  `CODEGEN_SUITES_GUARD=1` - dev_bootstrap's hook wrapper sets it; CI and the tests run
+  without): a push to a deploy branch that changes anything but `docs/` / `*.md` needs
+  `$VERIFY_DIR/summary.txt` (default /tmp/t/verify) for a commit with the same non-doc
+  tree and both suites at `(exit 0)`. A docs commit on top of a verified one passes.
+- **Client text in a command's output:** `.claude/hooks/client_term_warn.py` (PostToolUse,
+  Bash) warns when an output holds a term of the leak gate's static denylist - the copy
+  `tools/check/oauth_login.sh finish` / `denylist` puts in /tmp/cgs (mode 600; the hook's
+  copy drops the terms tracked src/ config/ tools/check already spell); no copy = silent. The warning gives counts and line numbers only. Then: nothing from that output
+  goes on, and the diagnostic is re-run through `mask.py`.
+- **Message drafts** for Soham (tester / colleague messages): `tools/check/drafts.py add
+  <slug> <file>` (Workspace `codegen-state/notes/drafts/`, never git), `list` / `show` /
+  `sent`; /handoff lists the unsent ones with their age.
+- **Before a deploy, what runs:** `tools/check/status.sh` (each App's commit, when it first
+  went live - `apps get` shows the daily ~08:40 UTC redeploy instead -, health, branches, CI).
+  `ship.sh` does not redeploy an App already on the target commit (health + smoke only) and
+  ends with the `Deployed:` line for /handoff.
 - **Pushing:** the App deploys from GitHub, so an unpushed commit never reaches it —
   after a deploy, `/api/health` must name the pushed version. The App deploys FROM
   `feature/multi-table`, but a push alone does NOT redeploy it (verified 2026-11-02: the

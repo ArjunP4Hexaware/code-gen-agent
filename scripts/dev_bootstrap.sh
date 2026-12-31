@@ -149,6 +149,8 @@ input=\$(mktemp)
 trap 'rm -f "\$input"' EXIT
 cat > "\$input"
 status=0
+# the pre-push suites guard (scripts/git-hooks/pre-push) is on in this container only
+export CODEGEN_SUITES_GUARD=1
 for hook in "$REPO/scripts/git-hooks/$name" "$GLOBAL_HOOKS/$name"; do
     if [ -x "\$hook" ]; then
         "\$hook" "\$@" < "\$input" || status=\$?
@@ -171,6 +173,16 @@ else
     todo "git push: run 'gh auth login', then re-run this script"
 fi
 
+# -- Databricks AI tools: no auto-install (2026-12-22) ----------------------------
+# `databricks auth login` otherwise installs ~18 databricks-* skills into ~/.claude/skills
+# (their descriptions ride on every request). The setting lives in HOME, so every reset.
+step "databricks aitools"
+if command -v databricks >/dev/null && databricks aitools auto-install disable >/dev/null 2>&1; then
+    ok "databricks aitools auto-install disabled (before the OAuth login)"
+else
+    todo "databricks aitools auto-install disable failed - after the login, remove the skills it adds"
+fi
+
 # -- things that need a person ----------------------------------------------------
 if [ ! -f /tmp/cgs/oauth.cfg ]; then
     # The host is filled in here, never left as a placeholder: '<...>' pasted into a shell is a
@@ -178,10 +190,9 @@ if [ ! -f /tmp/cgs/oauth.cfg ]; then
     mkdir -p /tmp/cgs
     OAUTH_HOST=$(awk '/^\[/{s=$0} s=="[DEFAULT]" && $1=="host"{print $3}' \
         "${DATABRICKS_CONFIG_FILE:-$HOME/.databrickscfg}" 2>/dev/null || true)
-    todo "Databricks OAuth (the App's API) - Claude runs this IN THE BACKGROUND (never '!'), Soham opens \
-the printed URL and pastes back the localhost:8020 URL, Claude curls it (docs/RESTART.md): \
-BROWSER=echo DATABRICKS_CONFIG_FILE=/tmp/cgs/oauth.cfg databricks auth login \
---host ${OAUTH_HOST:-<no DEFAULT host found: databricks auth profiles>} --profile codegen-oaut"
+    todo "Databricks OAuth (the App's API): Claude runs tools/check/oauth_login.sh start IN THE \
+BACKGROUND (never '!'), Soham opens the URL it prints and pastes back the localhost:8020 URL, \
+Claude runs tools/check/oauth_login.sh finish '<that URL>' (host ${OAUTH_HOST:-<no DEFAULT host found>})"
 fi
 SETTINGS=/app/python/source_code/.claude/settings.json
 if [ -f "$SETTINGS" ] && "$REPO/.venv/bin/python" -c "

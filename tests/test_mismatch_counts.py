@@ -91,7 +91,7 @@ def test_a_missing_contract_names_the_pair_folder_only(tmp_path, capsys):
 
 
 def test_path_hint_keeps_only_a_pair_folder():
-    assert path_hint("/tmp/codegen-work-sb65923-5d36896f/pair_07/x.json") == \
+    assert path_hint("/tmp/codegen-work-user1-5d36896f/pair_07/x.json") == \
         "<workdir>/pair_07/\u2026"
     assert path_hint(r"C:\work\pair_12\sub\SYN_name.json") == "<workdir>/pair_12/\u2026"
     assert path_hint("/tmp/SYN_feed/x.json") == "<workdir>/\u2026"

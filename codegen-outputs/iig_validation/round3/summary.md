@@ -96,7 +96,7 @@ No pairs excluded.
 
 **pair_2**: `pair` (exit 0) → `layout` (exit 3, 1 gap: `feeds[0].file_format`) → answered
 "delimited" → `layout` (exit 0) → `extract-sttm` (exit 1: FRD contract has empty
-`file_name_patterns`; FILE_DETAILS cell `demographics_package_CCYY_MM.csv; demographics_package_YYYY_MM.csv`
+`file_name_patterns`; FILE_DETAILS cell `demographics_package_CCYY_MM.csv; pgiguhbjymyk_wjzdquu_WFVY_FL.csv`
 contains semicolon-separated patterns the matcher doesn't split). **Blocker**: the FRD parser
 does not extract individual file names for multi-file feeds.
 

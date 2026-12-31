@@ -26,7 +26,7 @@ row with the agent row that describes the SAME THING, never by a generated name
 in the EDO standard — zero rows paired on pair_2):
 
 * each golden row's FEED and FLOW come from the group index
-  (``docs/acfc/iig_goldens/01_pair_group_index.csv``: GROUP_ID / PIPELINE_ID ->
+  (``<state root>/iig_goldens/01_pair_group_index.csv``: GROUP_ID / PIPELINE_ID ->
   flow_type file_to_stg / stg_to_std + matched_table), the feed matched to the
   agent workbook (one per feed) whose name or target table it is — a golden row
   of a feed the agent did not write is out of scope; each agent row's feed is its
@@ -627,8 +627,19 @@ def _id(value: object) -> str:
     return _ID_TEXT.sub("", _raw(value).strip())
 
 
+def index_path(rel: str) -> Path:
+    """A ``group_index`` entry of iig_keys.yaml: ``state:<rel>`` = under the state root
+    (2026-12-22: the index holds client table names, so it lives on the state volume, not
+    in git), anything else repo-relative. A missing file is skipped by GroupIndex."""
+    if rel.startswith("state:"):
+        from codegen.config import state_root
+
+        return state_root() / rel[len("state:"):]
+    return REPO_ROOT / rel
+
+
 class GroupIndex:
-    """docs/acfc/iig_goldens/01_pair_group_index.csv (+ the round-2 addendum):
+    """<state root>/iig_goldens/01_pair_group_index.csv (+ the round-2 addendum):
     a golden GROUP_ID / PIPELINE_ID -> (flow_type, matched_table). Rows the
     extraction did not match (NOT_FOUND) are skipped."""
 
@@ -1926,7 +1937,7 @@ def diff_workbooks(
     tables = (ObjectTables(g, keys), ObjectTables(a, keys))
     scope = FeedScope(a, g, keys, enabled=scope_mode == "feeds")
     index_paths = (group_index if group_index is not None
-                   else [REPO_ROOT / rel for rel in keys.group_index])
+                   else [index_path(rel) for rel in keys.group_index])
     feeds = {feed_of_agent_row(n) for sheet in a.values() for n, _row in sheet.rows}
     ctx = FeedContext(GroupIndex(index_paths), agent_feed_names(paths, a), scope, keys,
                       feeds or {1 if len(paths) > 1 else 0}, self_check=self_check)
@@ -3485,7 +3496,7 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--group-index", type=Path, action="append", metavar="CSV",
                     help="golden GROUP_ID / PIPELINE_ID -> flow_type + matched_table "
                          "(default: iig_keys.yaml group_index, "
-                         "docs/acfc/iig_goldens/01_pair_group_index.csv + addendum)")
+                         "<state root>/iig_goldens/01_pair_group_index.csv + addendum)")
     ap.add_argument("--scope", choices=SCOPE_MODES, default="feeds",
                     help="feeds (default): golden rows of feeds the agent did not write "
                          "are 'out of scope', not missing; all: score every golden row")

@@ -45,6 +45,7 @@ scan_hits(), active_denylist(), ledger_baseline().
 
 from __future__ import annotations
 
+import hashlib
 import os
 import re
 import subprocess
@@ -64,7 +65,40 @@ LEDGER_BEGIN = "<!-- known-hit baseline: begin -->"
 LEDGER_END = "<!-- known-hit baseline: end -->"
 LEDGER_ROOTS = ("config", "docs/acfc")
 
-GENERIC_PATTERNS: list[tuple[str, re.Pattern[str]]] = [
+class HashedWord:
+    """A pattern for a client word that must not be SPELLED in this tracked file
+    (2026-12-22): a generic ``candidate`` regex finds words, a match counts only when the
+    sha256 of its casefolded ``group(1)`` is one of ``digests``. A drop-in for the
+    ``re.Pattern`` calls the scanners make (``search``, ``finditer``, ``findall``,
+    ``sub`` with a function or a replacement string) - tools/iig_diff.py counts and masks
+    through every GENERIC_PATTERNS entry."""
+
+    def __init__(self, candidate: str, *digests: str):
+        self._rx = re.compile(candidate)
+        self._digests = frozenset(digests)
+        self.pattern = self._rx.pattern
+
+    def _hit(self, m: re.Match[str]) -> bool:
+        return hashlib.sha256(m.group(1).casefold().encode("utf-8")).hexdigest() in self._digests
+
+    def finditer(self, text: str):
+        return (m for m in self._rx.finditer(text) if self._hit(m))
+
+    def findall(self, text: str) -> list[str]:
+        return [m.group(1) for m in self.finditer(text)]
+
+    def search(self, text: str) -> re.Match[str] | None:
+        return next(self.finditer(text), None)
+
+    def sub(self, repl, text: str) -> str:
+        def one(m: re.Match[str]) -> str:
+            if not self._hit(m):
+                return m.group(0)
+            return repl(m) if callable(repl) else m.expand(repl)
+        return self._rx.sub(one, text)
+
+
+GENERIC_PATTERNS: list[tuple[str, re.Pattern[str] | HashedWord]] = [
     ("databricks_workspace_host", re.compile(r"adb-\d{6,}\.\d+\.azuredatabricks\.net")),
     ("real_adls_host", re.compile(r"[\w-]+\.dfs\.core\.windows\.net")),
     ("real_sqlserver_host", re.compile(r"[\w-]+\.database\.windows\.net")),
@@ -72,7 +106,11 @@ GENERIC_PATTERNS: list[tuple[str, re.Pattern[str]]] = [
     ("real_webhook_host", re.compile(r"[\w-]+\.azurewebsites\.net")),
     ("cluster_id_shape", re.compile(r"\b\d{4}-\d{6}-[a-z0-9]{4,8}\b")),
     ("client_rfc_number", re.compile(r"\bRFC[ _-]?\d{5,6}\b")),
-    ("client_email_domain", re.compile(r"(?i)@amerihealthcaritas")),
+    ("client_email_domain", HashedWord(
+        r"(?i)@([a-z0-9]+)",
+        "6287b5cda70f054240a2fa99d82bfeb7"
+        "ed861767c6bc40dd0b5f4ed2fe0eac81",
+    )),
     ("client_storage_prefix", re.compile(r"(?i)zuseprdlkst\d+|z-use-pr-dlk")),
     ("client_vm_prefix", re.compile(r"\bzy[a-z0-9]{8,}\b")),
     # 2026-10-13 (round5 RUN.md named the pair's documents): a downloaded copy's

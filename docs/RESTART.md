@@ -25,15 +25,36 @@ Arjun's own PR abandoned. State at close: PR open, waiting for approvals; nothin
 - In this repo: `59910f4` (a test's temp path named a developer's account) is pushed on feature; the
   mirror there loses its last pointer to Soham's account at the next `main` merge + refresh.
 
-## Today (2026-12-31): post270 (UI copy) on feature; the unified PR looks deployed
+## Close 2026-12-31: post270 on main; CodeGen now lives in the unified repo (from its C57)
 
-- **post270** (feature, not on staging): a finished run's held-back feed no longer reads as
-  a dead end (BUG_FIX_LOG post270). Deployed: not yet - staging on Soham's word; the
-  unified App only through its own repo (its codegen copy = our post269 byte for byte in
-  the three files, so the post270 diff applies as is - a new branch cut from its `main`).
-- **The unified PR #19183** looks merged and deployed: a service-principal deploy at
-  2026-12-30 19:58 UTC, and the live app.yaml names the Shared data root. Its after-deploy
-  steps (catch-up copy first) are not recorded as run - ask Soham before running them.
+- **post270** (a finished run's held-back feed no longer reads as a dead end; UI copy only,
+  BUG_FIX_LOG post270): feature `f4c1ea0`, main `e7c6a2f` (identical-tree merge, 2026-12-31).
+  Staging NOT redeployed (still post269, STOPPED); dev STOPPED (post252).
+- **Unified repo (Azure DevOps, Rama's): CodeGen's home from its C57 on** (agreed 2026-12-31 with
+  Arjun's Claude; Soham hands CodeGen over to the people working there). Its `code-gen-agent/`
+  is its own source, edited there; `refresh.py` retired (their C59); this repo = the reference.
+  CodeGen's suites (both venvs, run from INSIDE `code-gen-agent/`) + vitest are required before a
+  PR touching it (their docs; not in their pipeline - it only deploys via a shared template).
+  Checked on a copy with C57: .venv 3217 passed / 63 skipped, .venv-d1 2802 / 148, vitest 326;
+  4 tests skip only there (need `code-gen-agent/` as its own git checkout - expected).
+- **Their C57** = CodeGen post270 (PR `soham_c57_codegen_post270` -> main, auto-complete, waiting
+  for approval at close; base main `3f568e0`). Built OUTSIDE the Git folder (its web terminal has
+  no node / gh / app deps): a copy of the folder (export-dir, `.git` included - a partial clone:
+  `GIT_NO_LAZY_FETCH=1`, blobs only once fetched there), `refresh.py codegen`, build + smoke 84/84,
+  applied in the web terminal as a pre-image-checked patch (Workspace `soham_merge_pack/post270/`).
+  After it deploys: `/codegen/api/health` = post270, then record the deploy in their HISTORY.
+- **#19183 deployed** (2026-12-30 19:58 UTC): its after-deploy steps run 2026-12-31 - catch-up:
+  nothing to copy (old folder unchanged since 12-30 16:57 UTC); `datacheck.py after`: nothing lost
+  (582 records); live checks pass (pages 200, Shared data root, five usage admins).
+- **Queue in their repo:** Arjun's C58 (Code Review scopes) + C59 (agent folders are own source),
+  fresh branch from main after C57; then **C60 = ours: the `dev` (sandbox) target's own data_root**
+  (Rama and Arjun said yes: today the sandbox's Code Review writes into production's
+  `codereview/app_data/`). `databricks.yml` allows one data_root on purpose (the build rejects a
+  per-target value): C60 changes `build.py` / `datafolder.py` / smoke for it; the sandbox's service
+  principal needs CAN_MANAGE on the new folder (an admin, Share dialog). Sandbox test: `bundle
+  deploy -t dev` + `bundle run acfc_unified_agent -t dev` in `acfc-unified-agent/`, stop it after.
+- Gotchas: a command pasted into the web terminal breaks on a long line (give a script in the
+  Workspace + one short paste line); the web terminal's cluster stops after 60 min idle.
 
 ## Start here (2026-12-23 close - feature = post269 + docs; staging = post269; the unified agent = post269; dev = post252, STOPPED)
 

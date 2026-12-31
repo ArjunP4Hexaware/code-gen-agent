@@ -39,6 +39,9 @@ means goes to them), not the App.
 implementation; the production agent is rebuilt inside ACFC from the contracts, config and
 docs — anything not re-derivable from those does not survive the hand-off. ACFC runs it
 as the Databricks App `codegen-agent` and through the container harness (`docs/RESTART.md`).
+Since the unified agent's C57 (2026-12-31) CodeGen's production source is the unified repo's
+`code-gen-agent/` (edited there; no more refreshes from here): a fix made here reaches it only
+if someone carries it over there - say so when one is made.
 
 ## Rules that never bend
 
